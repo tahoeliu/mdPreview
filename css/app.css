@@ -372,6 +372,10 @@ body.has-edit-bar .toc-toggle, body.has-source-bar .toc-toggle { top: calc(52px 
 .edit-bar { top: var(--titlebar-h, 0px); }
 .find-bar { top: var(--titlebar-h, 0px); }
 .read-progress { top: var(--titlebar-h, 0px); }
+.modal-overlay { padding: calc(var(--titlebar-h, 0px) + 16px) 0 16px; }
+.modal-box { max-height: calc(100vh - var(--titlebar-h, 0px) - 32px); }
+.goto-overlay { padding-top: max(14vh, calc(var(--titlebar-h, 0px) + 16px)); }
+.image-lightbox { padding-top: var(--titlebar-h, 0px); }
 
 /* 页尾：名称两侧各一条很淡的细线，明确"文章到此结束" */
 .read-end { margin-top: 88px; }

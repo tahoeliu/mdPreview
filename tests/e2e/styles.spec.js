@@ -129,3 +129,45 @@ test('T03 样式资源顺序与输出浅色隔离', async ({ page }) => {
   await page.evaluate(() => document.documentElement.style.setProperty('--content-font-size', '22px'));
   expect(await page.locator('#content').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(10.75 * 4 / 3, 3);
 });
+
+test('弹窗与全屏浮层避让原生标题栏高度', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 320 });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    window.pywebview = { api: { set_dirty() {}, store_content() {}, startup_ready() {} } };
+    await loadContent('/tmp/titlebar.md', '# Heading 1\n\nBody text', 720, false, true);
+    document.documentElement.style.setProperty('--titlebar-h', '38px');
+    const longList = Array.from({ length: 30 }, (_, i) => `<p>Release item ${i + 1}: improved layout and stability.</p>`).join('');
+    setModal('Release Notes 2.0.14', longList, '');
+  });
+
+  const modalMetrics = await page.evaluate(() => {
+    const box = document.querySelector('.modal-box').getBoundingClientRect();
+    const body = document.getElementById('modalBody');
+    return {
+      top: box.top,
+      bottom: box.bottom,
+      vh: window.innerHeight,
+      scrollHeight: body.scrollHeight,
+      clientHeight: body.clientHeight
+    };
+  });
+  expect(modalMetrics.top).toBeGreaterThanOrEqual(38 + 16 - 0.5);
+  expect(modalMetrics.bottom).toBeLessThanOrEqual(modalMetrics.vh - 16 + 0.5);
+  expect(modalMetrics.scrollHeight).toBeGreaterThan(modalMetrics.clientHeight);
+
+  await page.evaluate(() => {
+    closeModal();
+    document.getElementById('imageLightbox').classList.add('visible');
+  });
+  const toolbarTop = await page.locator('.image-viewer-toolbar').evaluate(el => el.getBoundingClientRect().top);
+  expect(toolbarTop).toBeGreaterThanOrEqual(38 - 0.5);
+
+  await page.setViewportSize({ width: 800, height: 260 });
+  await page.evaluate(() => {
+    document.getElementById('imageLightbox').classList.remove('visible');
+    GoToHeading.open();
+  });
+  const gotoTop = await page.locator('.goto-box').evaluate(el => el.getBoundingClientRect().top);
+  expect(gotoTop).toBeGreaterThanOrEqual(38 + 16 - 0.5);
+});

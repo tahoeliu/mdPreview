@@ -2,6 +2,11 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.15] - 2026-11-30
+
+### Fixed
+- Modals (such as Release Notes and Settings), the heading jump overlay, and the image preview toolbar stay cleanly below the macOS title bar instead of overlapping the window title.
+
 ## [2.0.14] - 2026-11-23
 
 ### Improved
