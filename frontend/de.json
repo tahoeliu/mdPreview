@@ -391,5 +391,13 @@
   "Paste to Preview": "Einfügen und ansehen",
   "Download manually": "Manuell herunterladen",
   "Could not open the link. Please try again.": "Der Link konnte nicht geöffnet werden. Bitte erneut versuchen.",
-  "Report an Issue": "Problem melden"
+  "Report an Issue": "Problem melden",
+  "Row actions": "Zeilenaktionen",
+  "Column actions": "Spaltenaktionen",
+  "Insert row above": "Zeile oberhalb einfügen",
+  "Insert row below": "Zeile unterhalb einfügen",
+  "Insert column left": "Spalte links einfügen",
+  "Insert column right": "Spalte rechts einfügen",
+  "Row {n} actions": "Aktionen für Zeile {n}",
+  "Column {n} actions": "Aktionen für Spalte {n}"
 }

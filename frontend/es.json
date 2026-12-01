@@ -391,5 +391,13 @@
   "Paste to Preview": "Pegar para previsualizar",
   "Download manually": "Descargar manualmente",
   "Could not open the link. Please try again.": "No se pudo abrir el enlace. Inténtalo de nuevo.",
-  "Report an Issue": "Informar de un problema"
+  "Report an Issue": "Informar de un problema",
+  "Row actions": "Acciones de fila",
+  "Column actions": "Acciones de columna",
+  "Insert row above": "Insertar fila arriba",
+  "Insert row below": "Insertar fila debajo",
+  "Insert column left": "Insertar columna a la izquierda",
+  "Insert column right": "Insertar columna a la derecha",
+  "Row {n} actions": "Acciones de la fila {n}",
+  "Column {n} actions": "Acciones de la columna {n}"
 }

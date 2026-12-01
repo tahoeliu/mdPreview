@@ -92,6 +92,7 @@ window.SourceToolbar = (() => {
       kit.addButton(bar, item);
     }
     kit.fitIcons(bar);
+    kit.observeBar(bar);
     // buttons take no focus so the caret and selection stay in the text
     bar.addEventListener('mousedown', e => { if (!e.target.closest('input')) e.preventDefault(); });
   }
@@ -103,6 +104,7 @@ window.SourceToolbar = (() => {
     if (show && bar.hidden) { bar.hidden = false; kit.fitIcons(bar); }
     else if (!show && !bar.hidden) { kit.closeMenu(); bar.hidden = true; }
     document.body.classList.toggle('has-source-bar', show);
+    if (show) kit.layoutBar(bar);
   }
   return { sync, get bar() { return bar; } };
 })();

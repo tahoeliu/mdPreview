@@ -391,5 +391,13 @@
   "Paste to Preview": "貼上預覽",
   "Download manually": "手動下載",
   "Could not open the link. Please try again.": "無法開啟連結，請重試。",
-  "Report an Issue": "回報問題"
+  "Report an Issue": "回報問題",
+  "Row actions": "列操作",
+  "Column actions": "欄操作",
+  "Insert row above": "在上方插入列",
+  "Insert row below": "在下方插入列",
+  "Insert column left": "在左側插入欄",
+  "Insert column right": "在右側插入欄",
+  "Row {n} actions": "第 {n} 列操作",
+  "Column {n} actions": "第 {n} 欄操作"
 }

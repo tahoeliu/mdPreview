@@ -404,3 +404,101 @@ test('a blank document opens in Preview, ready to type, and writes clean Markdow
   await page.evaluate(()=>{window.pywebview.api.get_recent_files=()=>[];return loadContent('Untitled.md','',720,false,false);});
   await expect(page.locator('#welcomeOverlay .welcome-recents')).toBeHidden();
 });
+
+const rail = (page, axis, index) => page.locator(`.table-handle[data-axis="${axis}"][data-index="${index}"]`);
+const tableSample = '| A | B |\n| --- | --- |\n| one | two |\n| three | four |';
+test('table hover rails select rows and columns without changing Markdown', async ({page}) => {
+  await load(page, tableSample);
+  const before = await page.evaluate(md);
+  await expect(page.locator('.table-controls')).toBeHidden();
+  await page.locator('#content td').first().hover();
+  await expect(page.locator('.table-handle[data-axis="row"]')).toHaveCount(3);
+  await expect(page.locator('.table-handle[data-axis="column"]')).toHaveCount(2);
+  await rail(page, 'row', 1).click();
+  await expect(page.locator('.table-actions button')).toHaveCount(3);
+  await expect(page.locator('.table-selection span')).toHaveCount(2);
+  await expect(rail(page, 'row', 1)).toHaveClass(/selected/);
+  expect(await page.evaluate(md)).toBe(before);
+  await rail(page, 'column', 1).click();
+  await expect(page.locator('.table-selection span')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.table-actions')).toBeHidden();
+  await expect(rail(page, 'column', 1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.table-actions button').first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.table-actions [data-operation="after"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(5, 700);
+  await expect(page.locator('.table-controls')).toBeHidden();
+  // Re-entering and leaving a second time must also dismiss the rails.
+  await page.locator('#content td').first().hover();
+  await page.mouse.move(5, 700);
+  await expect(page.locator('.table-controls')).toBeHidden();
+});
+for (const axis of ['row', 'column']) for (const operation of ['before', 'after', 'delete']) {
+  test(`table rail ${axis} ${operation} saves Markdown and supports undo and redo`, async ({page}) => {
+    await load(page, tableSample);
+    const before = await page.evaluate(md);
+    await page.locator('#content td').first().hover();
+    await rail(page, axis, 1).click();
+    await page.locator(`.table-actions [data-operation="${operation}"]`).click();
+    const expectedRows = axis === 'row' ? (operation === 'delete' ? 2 : 4) : 3;
+    const expectedCols = axis === 'column' ? (operation === 'delete' ? 1 : 3) : 2;
+    const shape = () => page.evaluate(() => { const t = document.querySelector('#content table'); return [t.rows.length, t.rows[0].cells.length]; });
+    expect(await shape()).toEqual([expectedRows, expectedCols]);
+    const after = await page.evaluate(md);
+    expect(after).not.toBe(before);
+    expect(after).not.toMatch(/table-controls|table-selection|table-handle|<table/);
+    if (axis === 'row' && operation !== 'delete') {
+      const rows = await page.locator('#content tr').allTextContents();
+      expect(rows[operation === 'before' ? 2 : 1]).toContain('one');
+    }
+    if (axis === 'column' && operation !== 'delete') {
+      expect(await page.locator('#content tbody tr').first().locator('td').allTextContents())
+        .toEqual(operation === 'before' ? ['one', '', 'two'] : ['one', 'two', '']);
+    }
+    await page.keyboard.press('Meta+z');
+    expect(await page.evaluate(md)).toBe(before);
+    await page.keyboard.press('Meta+Shift+z');
+    expect(await page.evaluate(md)).toBe(after);
+    // Re-rendering the saved Markdown must retain the same rectangular table.
+    await load(page, after);
+    expect(await shape()).toEqual([expectedRows, expectedCols]);
+  });
+}
+test('table rails protect the header and final column and hide in source mode', async ({page}) => {
+  await load(page, '| A |\n| --- |\n| one |');
+  await page.locator('#content th').hover();
+  await rail(page, 'row', 0).click();
+  await expect(page.locator('.table-actions [data-operation="before"]')).toBeDisabled();
+  await expect(page.locator('.table-actions [data-operation="delete"]')).toBeDisabled();
+  await expect(page.locator('.table-actions [data-operation="after"]')).toBeEnabled();
+  await page.locator('.table-actions [data-operation="after"]').click();
+  await expect(page.locator('#content tbody tr')).toHaveCount(2);
+  await page.locator('#content th').hover();
+  await rail(page, 'column', 0).click();
+  await expect(page.locator('.table-actions [data-operation="delete"]')).toBeDisabled();
+  await page.evaluate(() => toggleView());
+  await expect(page.locator('.table-controls')).toBeHidden();
+});
+test('table controls follow the scrolling document and clear after document replacement', async ({page}) => {
+  await load(page, '# Title\n\n' + tableSample + '\n\n' + 'More text\n\n'.repeat(40));
+  await page.locator('#content td').first().hover();
+  await rail(page, 'column', 1).click();
+  const before = await rail(page, 'column', 1).boundingBox();
+  await page.locator('.scroll-wrap').evaluate(el => { el.scrollTop = 60; });
+  await expect.poll(async () => Math.round((await rail(page, 'column', 1).boundingBox()).y)).toBe(Math.round(before.y - 60));
+  await page.setViewportSize({width: 540, height: 650});
+  await expect.poll(async () => {
+    const handle = await rail(page, 'column', 1).boundingBox();
+    const cell = await page.locator('#content th').nth(1).boundingBox();
+    return Math.abs(handle.x - cell.x) < 1;
+  }).toBe(true);
+  await expect.poll(async () => {
+    const menu = await page.locator('.table-actions').boundingBox();
+    return menu.x >= 0 && menu.x + menu.width <= 540;
+  }).toBe(true);
+  await load(page, 'Replacement document');
+  await expect(page.locator('.table-controls')).toBeHidden();
+});

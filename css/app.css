@@ -199,6 +199,21 @@ body:not(.has-toc) .page { margin: 0 auto; max-width: var(--page-width, 720px); 
 /* ── Selection toolbar for the rendered view ── */
 .edit-bar { position: fixed; top: 0; left: 0; right: 0; height: 42px; z-index: 950; display: flex; align-items: center; gap: 2px; padding: 0 12px; overflow-x: auto; overflow-y: hidden; background: var(--bg); color: #3c3c43; border-bottom: 1px solid rgba(0,0,0,.12); user-select: none; -webkit-user-select: none; scrollbar-width: none; }
 .edit-bar::-webkit-scrollbar { display: none; }
+/* Table rails and selection are UI overlays, never editable table content. */
+.table-controls { position: fixed; inset: 0; z-index: 945; pointer-events: none; }
+.table-controls[hidden], .table-actions[hidden] { display: none; }
+.table-handle { position: fixed; box-sizing: border-box; padding: 0; border: 1px solid var(--border); background: #f1f1f3; cursor: pointer; pointer-events: auto; }
+.table-handle.selected { background: #5078ff; border-color: #5078ff; }
+.table-handle:focus-visible, .table-actions button:focus-visible { outline: 2px solid #0062cc; outline-offset: 2px; }
+.table-selection span { position: fixed; background: rgba(80,120,255,.1); }
+.table-actions { position: fixed; display: flex; align-items: center; gap: 4px; padding: 6px; max-width: calc(100vw - 16px); box-sizing: border-box; border: 1px solid rgba(0,0,0,.12); border-radius: 12px; background: #fff; color: #48484a; box-shadow: 0 4px 16px rgba(0,0,0,.14); pointer-events: auto; }
+.table-actions button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.table-actions button:disabled { opacity: .3; cursor: default; }
+.table-actions .table-action-delete { margin-left: 6px; border-left: 1px solid var(--border); border-radius: 0 6px 6px 0; }
+.table-actions .table-action-before svg { transform: rotate(180deg); }
+@media (hover: hover) { .table-handle:hover:not(.selected) { background: #dce0e8; } .table-actions button:hover:not(:disabled) { background: rgba(0,98,204,.1); } }
+@media (prefers-color-scheme: dark) { .table-handle { background: #353538; border-color: #505054; } .table-handle.selected { background: #5078ff; border-color: #5078ff; } .table-actions { background: #2c2c2e; color: #d1d1d6; border-color: rgba(255,255,255,.14); } .table-actions .table-action-delete { border-left-color: #505054; } .table-selection span { background: rgba(108,178,255,.15); } }
+@media print { .table-controls { display: none !important; } }
 .edit-bar > :first-child { margin-left: auto; } .edit-bar > :last-child { margin-right: auto; }
 .edit-bar[hidden], .edit-table-group[hidden] { display: none; }
 .edit-table-group { display: flex; align-items: center; gap: 2px; }
@@ -207,6 +222,9 @@ body:not(.has-toc) .page { margin: 0 auto; max-width: var(--page-width, 720px); 
 .edit-bar button { flex: none; min-width: 32px; height: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; white-space: nowrap; }
 .edit-bar button svg { display: block; }
 .edit-bar .edit-menu-btn { padding: 0 8px; }
+.edit-bar.edit-compact-insert .edit-menu-btn[data-kind="insert"] { width: 32px; padding: 0 6px; }
+.edit-bar.edit-compact-insert [data-kind="insert"] .edit-label,
+.edit-bar.edit-compact-insert [data-kind="insert"] .edit-caret { display: none; }
 .edit-bar .edit-menu-btn[data-kind="insert"] { color: #6e6e73; } .edit-bar .edit-menu-btn[data-kind="insert"]:hover:not(:disabled) { color: #3c3c43; }
 .edit-caret { opacity: .55; margin-left: 1px; }
 .edit-bar button:hover:not(:disabled) { background: rgba(0,0,0,.06); }

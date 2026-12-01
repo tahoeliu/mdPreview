@@ -2,6 +2,14 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.16] - 2026-12-01
+
+### Added
+- Hover over a table to show row and column handles. Click a handle to insert or delete rows and columns, with undo and redo. The header row and final column are protected from deletion.
+
+### Improved
+- The Insert button switches to an icon when the toolbar runs out of room and restores its label when the window is widened, in both Preview and Source views.
+
 ## [2.0.15] - 2026-11-30
 
 ### Fixed

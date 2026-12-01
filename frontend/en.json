@@ -391,5 +391,13 @@
   "Paste to Preview": "Paste to Preview",
   "Download manually": "Download manually",
   "Could not open the link. Please try again.": "Could not open the link. Please try again.",
-  "Report an Issue": "Report an Issue"
+  "Report an Issue": "Report an Issue",
+  "Row actions": "Row actions",
+  "Column actions": "Column actions",
+  "Insert row above": "Insert row above",
+  "Insert row below": "Insert row below",
+  "Insert column left": "Insert column left",
+  "Insert column right": "Insert column right",
+  "Row {n} actions": "Row {n} actions",
+  "Column {n} actions": "Column {n} actions"
 }

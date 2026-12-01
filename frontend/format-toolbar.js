@@ -319,6 +319,7 @@ window.FormatToolbar = (() => {
       if (spec.type === 'menu') {
         button.className = 'edit-menu-btn';
         button.innerHTML = (spec.icon ? icon(spec.icon) : '') + '<span class="edit-label"></span>' + CARET;
+        if (spec.kind === 'insert') button.title = spec.title;
         const label = button.querySelector('.edit-label');
         const paint = () => { const text = spec.label(); label.textContent = text; button.setAttribute('aria-label', spec.kind === 'style' ? text + ', ' + spec.title : text); };
         paint(); button.labelFn = paint; button.setAttribute('aria-haspopup', 'menu');
@@ -331,6 +332,21 @@ window.FormatToolbar = (() => {
       }
       parent.append(button);
     }
+    // Measure the full toolbar each time, so table tools and translated labels
+    // also count. Restore the text as soon as the full layout fits again.
+    function layoutBar(target) {
+      if (target.hidden || target.querySelector('input')) return;
+      target.classList.remove('edit-compact-insert');
+      target.classList.toggle('edit-compact-insert', target.scrollWidth > target.clientWidth + 1);
+    }
+    const resizeObserver = window.ResizeObserver ? new ResizeObserver(entries => {
+      for (const entry of entries) layoutBar(entry.target);
+    }) : null;
+    function observeBar(target) {
+      if (resizeObserver) resizeObserver.observe(target);
+      else window.addEventListener('resize', () => layoutBar(target));
+    }
+    observeBar(bar);
     function build() {
       bar.textContent = '';
       for (const item of buttons) {
@@ -362,6 +378,7 @@ window.FormatToolbar = (() => {
         button.disabled = off || (kind === 'undo' && !enabled('undo')) || (kind === 'redo' && !enabled('redo')) || (kind === 'outdent' && !canOutdent());
       }
       const group = bar.querySelector('.edit-table-group'); if (group) group.hidden = !inside('table');
+      layoutBar(bar);
     }
     function show() {
       if (content.classList.contains('hidden')) return;
@@ -465,7 +482,171 @@ window.FormatToolbar = (() => {
     bar.addEventListener('mouseover', e => { const b = e.target.closest('button'); if (b && bar.contains(b)) tipFor(b); });
     bar.addEventListener('mouseout', e => { if (e.target.closest('button')) hideTip(); });
     bar.addEventListener('mousedown', hideTip);
-    window.FormatToolbarKit = { icon, fitIcons, CARET, openMenu, closeMenu, addButton };
+    // Table controls live outside the editable document: neither the rails nor
+    // the selection highlight can leak into saved Markdown or undo snapshots.
+    function setupTableControls() {
+      const overlay = document.createElement('div'); overlay.className = 'table-controls'; overlay.hidden = true;
+      const highlights = document.createElement('div'); highlights.className = 'table-selection';
+      const rails = document.createElement('div'); rails.className = 'table-rails';
+      const actions = document.createElement('div'); actions.className = 'table-actions'; actions.setAttribute('role', 'menu'); actions.hidden = true;
+      overlay.append(highlights, rails, actions); document.body.append(overlay);
+      let table = null, selected = null, dismissTimer = 0, frame = 0;
+      function cancelDismiss() { clearTimeout(dismissTimer); dismissTimer = 0; }
+      const usable = () => table && content.contains(table) && !content.classList.contains('hidden') && table.isContentEditable && !table.closest(BLOCKED);
+      function dismiss() {
+        cancelDismiss(); table = null; selected = null; overlay.hidden = true;
+        actions.hidden = true; rails.replaceChildren(); highlights.replaceChildren();
+      }
+      function rect(el, box) {
+        Object.assign(el.style, { left: box.left + 'px', top: box.top + 'px', width: Math.max(0, box.width) + 'px', height: Math.max(0, box.height) + 'px' });
+      }
+      function position() {
+        frame = 0;
+        if (!usable()) { dismiss(); return; }
+        const bounds = table.getBoundingClientRect();
+        const top = Math.max(0, parseFloat(getComputedStyle(bar).top) || 0) + (!bar.hidden ? bar.offsetHeight : 0);
+        // Clip the rails at the viewport/chrome, rather than letting a scrolled
+        // table's controls cover the title bar or unrelated content.
+        overlay.style.clipPath = 'inset(' + top + 'px 0 0 0)';
+        if (bounds.bottom < top || bounds.top > innerHeight) { dismiss(); return; }
+        for (const handle of rails.children) {
+          const index = +handle.dataset.index, axis = handle.dataset.axis;
+          const cell = axis === 'column' ? table.rows[0]?.cells[index] : table.rows[index];
+          if (!cell) continue;
+          const box = cell.getBoundingClientRect();
+          rect(handle, axis === 'column'
+            ? { left: box.left, top: bounds.top - 12, width: box.width, height: 12 }
+            : { left: bounds.left - 12, top: box.top, width: 12, height: box.height });
+          handle.classList.toggle('selected', !!selected && selected.axis === axis && selected.index === index);
+          handle.setAttribute('aria-expanded', String(!!selected && selected.axis === axis && selected.index === index));
+        }
+        highlights.replaceChildren();
+        if (!selected) return;
+        const cells = selected.axis === 'row' ? [...(table.rows[selected.index]?.cells || [])]
+          : [...table.rows].map(row => row.cells[selected.index]).filter(Boolean);
+        for (const cell of cells) {
+          const shade = document.createElement('span'); rect(shade, cell.getBoundingClientRect()); highlights.append(shade);
+        }
+        const anchor = rails.querySelector('[data-axis="' + selected.axis + '"][data-index="' + selected.index + '"]');
+        if (!anchor) return;
+        const box = anchor.getBoundingClientRect();
+        const left = selected.axis === 'row' ? bounds.left + 8 : box.left;
+        const preferredTop = selected.axis === 'row' ? box.top + (box.height - actions.offsetHeight) / 2 : box.top - actions.offsetHeight - 8;
+        actions.style.left = Math.max(8, Math.min(left, innerWidth - actions.offsetWidth - 8)) + 'px';
+        actions.style.top = Math.max(top + 8, Math.min(preferredTop, innerHeight - actions.offsetHeight - 8)) + 'px';
+      }
+      function schedulePosition() { if (table && !frame) frame = requestAnimationFrame(position); }
+      function perform(operation) {
+        if (!usable() || !selected) { dismiss(); return; }
+        const { axis, index } = selected;
+        const rowIndex = axis === 'row' ? index : 0, colIndex = axis === 'column' ? index : 0;
+        const row = table.rows[rowIndex], cell = row?.cells[colIndex];
+        if (!cell) { dismiss(); return; }
+        const inHead = row.parentElement.tagName === 'THEAD' || rowIndex === 0;
+        if (axis === 'row' && inHead && operation !== 'after') return;
+        if (axis === 'column' && operation === 'delete' && row.cells.length <= 1) return;
+        const info = { table, row, cell, rowIndex, index: colIndex };
+        dismiss(); closeMenu();
+        rewrite(info, copy => {
+          if (axis === 'row') {
+            if (operation === 'delete') copy.rows[index].remove();
+            else {
+              const fresh = document.createElement('tr');
+              for (let i = 0; i < row.cells.length; i++) fresh.append(blankCell(false));
+              if (inHead) (copy.tBodies[0] || copy.createTBody()).prepend(fresh);
+              else if (operation === 'before') copy.rows[index].before(fresh);
+              else copy.rows[index].after(fresh);
+            }
+          } else {
+            for (const target of copy.rows) {
+              if (operation === 'delete') target.cells[index].remove();
+              else {
+                const fresh = blankCell(target.parentElement.tagName === 'THEAD');
+                if (operation === 'before') target.cells[index].before(fresh); else target.cells[index].after(fresh);
+              }
+            }
+          }
+        }, axis === 'row' && operation === 'after' ? rowIndex + 1 : rowIndex,
+        axis === 'column' && operation === 'after' ? colIndex + 1 : colIndex);
+        show();
+      }
+      function select(axis, index) {
+        closeMenu(); hideTip(); cancelDismiss();
+        selected = { axis, index }; actions.replaceChildren();
+        actions.setAttribute('aria-label', axis === 'row' ? t('Row actions', '行操作') : t('Column actions', '列操作'));
+        const specs = axis === 'row' ? [
+          ['before', t('Insert row above', '在上方插入行'), 'rowAdd'],
+          ['after', t('Insert row below', '在下方插入行'), 'rowAdd'],
+          ['delete', t('Delete row', '删除行'), 'trash'],
+        ] : [
+          ['before', t('Insert column left', '在左侧插入列'), 'colAdd'],
+          ['after', t('Insert column right', '在右侧插入列'), 'colAdd'],
+          ['delete', t('Delete column', '删除列'), 'trash'],
+        ];
+        for (const [operation, label, name] of specs) {
+          const button = document.createElement('button'); button.type = 'button'; button.dataset.operation = operation;
+          button.setAttribute('role', 'menuitem'); button.setAttribute('aria-label', label); button.title = label;
+          button.innerHTML = icon(name); button.className = 'table-action-' + operation;
+          if (axis === 'row' && index === 0) button.disabled = operation !== 'after';
+          if (axis === 'column' && table.rows[0].cells.length === 1) button.disabled = operation === 'delete';
+          button.addEventListener('click', () => perform(operation)); actions.append(button);
+        }
+        actions.hidden = false; fitIcons(actions); position();
+      }
+      function reveal(next) {
+        cancelDismiss();
+        if (next === table) return;
+        table = next; selected = null; actions.hidden = true; rails.replaceChildren();
+        const make = (axis, index) => {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'table-handle';
+          button.dataset.axis = axis; button.dataset.index = index;
+          button.setAttribute('aria-label', axis === 'row' ? t('Row {n} actions', '第 {n} 行操作').replace('{n}', index + 1) : t('Column {n} actions', '第 {n} 列操作').replace('{n}', index + 1));
+          button.setAttribute('aria-haspopup', 'menu');
+          button.addEventListener('click', () => select(axis, index));
+          button.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+              event.preventDefault(); select(axis, index); actions.querySelector('button:not(:disabled)')?.focus();
+            }
+          });
+          rails.append(button);
+        };
+        for (let i = 0; i < (table.rows[0]?.cells.length || 0); i++) make('column', i);
+        for (let i = 0; i < table.rows.length; i++) make('row', i);
+        overlay.hidden = false; position();
+      }
+      overlay.addEventListener('mousedown', event => event.preventDefault());
+      actions.addEventListener('keydown', event => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const buttons = [...actions.querySelectorAll('button:not(:disabled)')], index = buttons.indexOf(document.activeElement);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      });
+      document.addEventListener('mousemove', event => {
+        if (overlay.contains(event.target)) { cancelDismiss(); return; }
+        const next = event.target.closest?.('table');
+        if (next && content.contains(next) && next.isContentEditable && !content.classList.contains('hidden') && !next.closest(BLOCKED)) {
+          if (!selected) reveal(next); else cancelDismiss();
+        } else if (!selected && table && !dismissTimer) dismissTimer = setTimeout(dismiss, 160);
+      });
+      document.addEventListener('mousedown', event => { if (table && !overlay.contains(event.target)) dismiss(); }, true);
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && selected) {
+          event.preventDefault(); event.stopImmediatePropagation();
+          const { axis, index } = selected; selected = null; actions.hidden = true; position();
+          rails.querySelector('[data-axis="' + axis + '"][data-index="' + index + '"]')?.focus();
+        }
+      }, true);
+      document.addEventListener('mouseleave', () => { if (!selected) dismiss(); });
+      window.addEventListener('blur', dismiss);
+      window.addEventListener('resize', schedulePosition);
+      document.addEventListener('scroll', schedulePosition, true);
+      content.addEventListener('input', dismiss);
+      new MutationObserver(schedulePosition).observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'contenteditable'] });
+      if (window.ResizeObserver) new ResizeObserver(schedulePosition).observe(content);
+    }
+    setupTableControls();
+    window.FormatToolbarKit = { icon, fitIcons, CARET, openMenu, closeMenu, addButton, layoutBar, observeBar };
     return { refresh, bar, safeHref, setPinned, togglePinned, isEditing: () => editing, isPinned: () => pinned, leave };
   }
   return { create, safeHref };
