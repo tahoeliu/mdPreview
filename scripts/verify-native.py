@@ -8,8 +8,13 @@ import time
 from pathlib import Path
 
 root=Path(__file__).resolve().parent.parent
-parser=argparse.ArgumentParser();parser.add_argument('--app',default=str(root/'WorkSpace/dist'/('release-'+(root/'VERSION').read_text().strip())/'mdPreview.app'))
-args=parser.parse_args();app=Path(args.app)
+parser=argparse.ArgumentParser(description='Visible native acceptance; opens a test window and may take focus.')
+parser.add_argument('--app',default=str(root/'WorkSpace/dist'/('release-'+(root/'VERSION').read_text().strip())/'mdPreview.app'))
+parser.add_argument('--allow-visible-windows', action='store_true', help='explicitly allow test windows and focus changes')
+args=parser.parse_args()
+if not args.allow_visible_windows:
+    parser.error('This check opens application windows. Run it in a dedicated desktop session with --allow-visible-windows.')
+app=Path(args.app)
 data=root/'WorkSpace/native-verification'/str(time.time_ns());data.mkdir(parents=True)
 source=data/'native.md';source.write_text('# Native verification\n\nInitial document',encoding='utf-8')
 environment=dict(os.environ,MDPREVIEW_DATA_DIR=str(data),MDPREVIEW_DISABLE_UPDATES='1')

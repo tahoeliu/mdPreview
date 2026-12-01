@@ -18,12 +18,18 @@ Distribution is GitHub Releases with an **ad-hoc code signature** (no Apple Deve
    ```bash
    git diff --stat --diff-filter=A "$(git describe --tags --abbrev=0)" HEAD
    ```
-3. Build and verify locally on an Apple Silicon Mac:
+3. Run quiet local checks, then let the existing GitHub release workflow build and verify both native architectures:
+   ```bash
+   scripts/verify-all.sh
+   ```
+   Quiet local checks cover static and supply-chain checks, JavaScript tests, headless browser regression, and browser performance/accessibility. Full Python tests, packaged native exports and the signed-update pipeline remain mandatory in GitHub Actions. A local quiet pass is not full native acceptance.
+
+   Visible-window acceptance and cold-start profiling remain separate checks. They must not run automatically on the maintainer's active desktop. When the user explicitly agrees to a dedicated desktop test session, build the candidate and opt in once:
    ```bash
    scripts/build_dmg.sh
-   MDPREVIEW_VERIFY_APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app" MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh
+   MDPREVIEW_VERIFY_APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app" MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh --allow-visible-windows
    ```
-   It runs the static and supply-chain checks, every test suite, the native acceptance scripts (headless export of all formats, native self-test, the signed-update pipeline on the real bundle), the cold-start measurement, and the performance and accessibility budgets. It never installs or publishes.
+   This explicit mode includes all original local gates, real window acceptance and five fresh-process cold-start samples. Do not repeat cold-start sampling or launch older comparison builds without a separately agreed session. Without this mode, record visible acceptance and cold start as deferred or retain evidence already collected for the exact bundle; do not report them as passed. No mode installs or publishes the app.
 4. Commit, then tag with exactly `v` + the contents of `VERSION` and push the tag:
    ```bash
    git tag "v$(cat VERSION)" && git push origin "v$(cat VERSION)"
@@ -42,7 +48,7 @@ The repository is public. Before every release, check that it holds only what a 
 | Scripts used by the build, CI, the release or the documentation | Working notes, plans, review and delivery records |
 | The website (`docs/`), README, CHANGELOG, contributor and release docs | Anything with a personal path, a real document, a token or a private key |
 
-`tests/test_repo_contents.py` enforces the mechanical part with every test run (CI, the release build and `scripts/verify-all.sh`): nothing committed under the local-only folders, no logs, backups or keys, no personal home-folder paths, and no file in `scripts/` or `tests/` that nothing runs or mentions. A helper that is published on purpose without being referenced goes into the `STANDALONE` list in that file, with the reason. The review in step 2 covers what a script cannot judge: whether a new file is useful to anyone but the person who wrote it.
+`tests/test_repo_contents.py` enforces the mechanical part in the full Python suite and in quiet `scripts/verify-all.sh` checks: nothing committed under the local-only folders, no logs, backups or keys, no personal home-folder paths, and no file in `scripts/` or `tests/` that nothing runs or mentions. A helper that is published on purpose without being referenced goes into the `STANDALONE` list in that file, with the reason. The review in step 2 covers what a script cannot judge: whether a new file is useful to anyone but the person who wrote it.
 
 Removing a file from the repository does not remove it from earlier commits. If something sensitive was ever pushed, treat it as disclosed (rotate the key or token) rather than relying on deletion.
 
