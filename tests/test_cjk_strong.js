@@ -87,6 +87,21 @@ const KYA_LINES = [
     await w.toggleView();
     check(w.document.querySelector('#content strong') !== null, 'Source/render toggle keeps bold');
 
+    // ── J. Double-tilde strikethrough only (no single-~ range misparse) ───
+    const rangeHtml = parse('有硬件芯片保护的有效期 **90 天**（60~80 天触发临期轮换），无芯片的有效期 **14 天**（7~10 天触发轮换）。');
+    check(!rangeHtml.includes('<del>'), 'Single ~ numeric ranges must not render as <del>');
+    check(rangeHtml.includes('60~80') && rangeHtml.includes('7~10'), 'Single ~ ranges stay literal');
+    check(parse('~~删除线~~').includes('<del>删除线</del>'), 'Double ~~ still renders as <del>');
+    check(parse('~~带~波浪~~').includes('<del>带~波浪</del>'), 'Double ~~ containing single ~ renders as <del>');
+    check(!parse('~~~三波浪~~~').includes('<del>'), 'Triple ~~~ stays literal');
+
+    // ── K. Bare GFM autolinks stop before CJK full-width punctuation ──────
+    check(parse('参见 https://example.com/a，然后继续').includes('<a href="https://example.com/a">https://example.com/a</a>，然后继续'), 'Autolink stops before CJK comma');
+    check(parse('参见 https://example.com/a（见附录）').includes('<a href="https://example.com/a">https://example.com/a</a>（见附录）'), 'Autolink stops before CJK parens');
+    check(parse('参见 https://example.com/a。下一句').includes('<a href="https://example.com/a">https://example.com/a</a>。下一句'), 'Autolink stops before CJK period');
+    check(parse('参见 https://zh.wikipedia.org/wiki/人工智能，挺好').includes('>https://zh.wikipedia.org/wiki/人工智能</a>，挺好'), 'Autolink keeps Han path before CJK comma');
+    check(parse('参见 www.example.com/a，然后').includes('<a href="http://www.example.com/a">www.example.com/a</a>，然后'), 'www autolink stops before CJK comma');
+
     console.log('CJK strong: ' + assertions + ' assertions PASS');
   } finally { app.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

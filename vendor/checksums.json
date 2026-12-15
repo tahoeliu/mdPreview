@@ -1,8 +1,8 @@
 {
-  "THIRD_PARTY_NOTICES.md": "db3cbada20e81c51a52ddb22d7209d7313d5fe004df8eaeb1b564879d492a779",
-  "vendor/Credits.rtf": "c426cc5e7f1793ab5f73ffd782dd18f20366c672c8246c0a117e9e37d88c4ba2",
+  "THIRD_PARTY_NOTICES.md": "f4bdf59b325a593246981f6ef6a91223167ed85beb740cc73319d7bcede59dd4",
+  "vendor/Credits.rtf": "162038aaa20ea4ff91dd3611ac0043d57ff0dc6c71d7f3d92649d5726b18d2d3",
   "vendor/bundled-notices/docx.txt": "c2698f826782a84e5a41d092a50e74dbdc73594e9f4d529ce4e72cd4197a855c",
-  "vendor/bundled-notices/dompurify.txt": "aeab340264af5f33eb8cedf67f3e9c893f820c7368c945e8b1ae50f68d88183c",
+  "vendor/bundled-notices/dompurify.txt": "a495c5607e138e0790010eda274bf000cc99359a881a2b346a1aba3c9ddd4ffe",
   "vendor/bundled-notices/marked.txt": "3c855fe1e2962f41f079fd06ba7c8efc12e90530f1a51911c1e70b4d1483d94f",
   "vendor/bundled-notices/mermaid.txt": "e54db89d07069e755117f57e1310ea1ad120233328da0ad00f9b64df14bf2bbc",
   "vendor/bundled-notices/turndown.txt": "2e98387cb4a8de27c42324aa6413d7a1cf99d9ea8d68a275bcfd3974c8bdb36e",
@@ -120,7 +120,7 @@
   "vendor/licenses/dayjs@1.11.23.txt": "4b364a1967fc8bb3636a4dea0259aba5438c307df33bcd65246141c3e20c6b4b",
   "vendor/licenses/delaunator@5.1.0.txt": "b0ba0709d201f965e4f2eaa912c25d15c617178115c5881c60ab797cee6a93ed",
   "vendor/licenses/docx@9.15.3.txt": "607629476278ab07e1a83922aeabd442d3a3281b5611067b464b6b6d9ecd8308",
-  "vendor/licenses/dompurify@3.4.17.txt": "b860498c2d1ebd4794582a368692635fd6878ece2a5d43bfebe4b54de0f5352e",
+  "vendor/licenses/dompurify@3.5.1.txt": "b860498c2d1ebd4794582a368692635fd6878ece2a5d43bfebe4b54de0f5352e",
   "vendor/licenses/es-toolkit@1.53.2.txt": "549fb58f65a2568c8b611d02392732903029b27011aaabbc2d19d5dda1aff08e",
   "vendor/licenses/fastdom@1.0.12.txt": "6124458185f8d1ec306cffb2284473fc9348a9084e9d6870abaf30cccff7de65",
   "vendor/licenses/fflate@0.8.3.txt": "e0f400054f9a911e4b3756e1837fcad0256c311dbcfa57d03320beec2a5c0f00",
@@ -195,10 +195,10 @@
   "vendor/licenses/undici-types@8.9.0.txt": "acbf1c6122d43fa98ee0025b22e18b16e9629a9278841696eab086cdfcc28cb9",
   "vendor/licenses/upsetjs__venn.js@2.0.0.txt": "137f72e8e7c0cf0c728c7a9cf3d846e0205dda49b11bbe615b41d0c0eb8c7653",
   "vendor/licenses/uuid@14.0.3.txt": "9b4112d80294d08b61c82a62e72a60f046a79c63d184e600f7c492d1b0305118",
-  "vendor/manifest.json": "0e7883149b41959cf813c1f7ae3a96fb8662778f2c823766d2220b7556dba384",
+  "vendor/manifest.json": "b66ea39341ef5feac5bc8261faa88fd258d50c6b24a8c3d813da70395d0340ca",
   "vendor/marked-footnote.umd.js": "3ff8fd955edbe6a76eaae32ec8628caf29dbb103cfe6743654090153b833dcec",
   "vendor/marked.min.js": "eb1f6b19880bc80a5fe34c6a61885173b60edda455ba7a33c98714db17d39f99",
   "vendor/mermaid.min.js": "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8",
-  "vendor/purify.min.js": "cd37898f9782adf54820c413191b5691803f0f137c799d6edcfd38523b4c2c31",
+  "vendor/purify.min.js": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64",
   "vendor/turndown.js": "f46330e27d6009ecc3b001237e735cf58293772d2a465436a61de6f536b59a81"
 }

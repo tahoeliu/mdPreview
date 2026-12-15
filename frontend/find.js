@@ -12,6 +12,7 @@ window.DocumentFind = {
       // ⌘F again (or Edit ▸ Find) while the box is active closes it, like ⎋ does.
       if (bar.classList.contains('visible') && document.activeElement === input) { closeFindBar(); return; }
       bar.classList.add('visible');
+      document.body.classList.add('has-find-bar');
       // Push content down so the bar doesn't overlap
       document.querySelector('.scroll-wrap').style.top = Math.round(bar.getBoundingClientRect().bottom) + 'px';
       input.focus();
@@ -23,6 +24,7 @@ window.DocumentFind = {
     function closeFindBar() {
       const bar = document.getElementById('findBar');
       bar.classList.remove('visible');
+      document.body.classList.remove('has-find-bar');
       document.querySelector('.scroll-wrap').style.top = '';
       clearFindHighlights();
       document.getElementById('findCount').textContent = '';

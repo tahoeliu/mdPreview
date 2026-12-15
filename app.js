@@ -757,6 +757,8 @@ var {
   async function loadContent(path, content, pageWidth, draftRecovered, zh, meta = {}) {
     imageViewer.close(false);
     clearTimeout(readingTimer);
+    readingInteraction = false;
+    const scroller = ReadingFeatures.resetOpeningView();
     clearTimeout(pythonSyncTimer);
     documentSession.reset({ ...meta, draftRecovered: !!draftRecovered });
     closing = false;
@@ -798,7 +800,10 @@ var {
     isSource = false;
     updateView();
     deletedOnDisk=false;
+    // Make Preview visible before measuring/positioning it (the reused window
+    // may previously have been displaying Source).
     if(meta.hash)scrollToHash('#'+meta.hash);else restoreReading(meta.readingPosition);
+    if (!meta.hash && !meta.readingPosition?.headingId && !meta.readingPosition?.ratio) scroller.scrollTop = 0;
     if (meta.readError) {
       document.getElementById('textarea').readOnly = true;
       document.getElementById('content').setAttribute('contenteditable', 'false');
@@ -816,6 +821,11 @@ var {
     // Preload turndown.js in background (non-blocking) so it's ready
     // when the user first toggles to source mode.
     Onboarding.initialize();
+    // Ask AppKit to invalidate the visible view after WebKit has laid out the
+    // replacement document. This also runs for a reused resident window.
+    ReadingFeatures.presentWhenReady(() => {
+      if (loadEpoch === documentSession.epoch && !closing && Bridge.ready()) Bridge.callSafe('document_presented', documentSession.id);
+    });
     // 转换器仅在首次编辑、粘贴或回写时加载。
   }
 
@@ -846,10 +856,15 @@ var {
     setTimeout(remove, STATUS_HIDE_MS);
   }
 
-  let readingTimer=null,deletedOnDisk=false;
+  let readingTimer=null,deletedOnDisk=false,readingInteraction=false;
+  // Layout, caret restoration and initial positioning also emit scroll events.
+  // Only persist a position after the reader has interacted with this document.
+  for (const type of ['wheel','touchstart','pointerdown','keydown']) document.addEventListener(type, event => {
+    if (event.isTrusted && event.target.closest?.('.scroll-wrap,.toc-sidebar')) readingInteraction = true;
+  }, {capture:true,passive:true});
   function readingPosition(){const sw=document.querySelector('.scroll-wrap');return {ratio:sw.scrollTop/Math.max(1,sw.scrollHeight-sw.clientHeight),headingId:getActiveTocTarget()||''};}
   function restoreReading(position){if(!position)return;if(position.headingId&&document.getElementById(position.headingId))scrollToHash('#'+position.headingId);else{const sw=document.querySelector('.scroll-wrap');sw.scrollTop=(position.ratio||0)*Math.max(0,sw.scrollHeight-sw.clientHeight);}}
-  document.querySelector('.scroll-wrap').addEventListener('scroll',()=>{clearTimeout(readingTimer);if(closing)return;const id=documentSession.id;readingTimer=setTimeout(()=>{if(!closing&&id===documentSession.id)Bridge.callSafe('save_reading_position',readingPosition(),id);},500);},{passive:true});
+  document.querySelector('.scroll-wrap').addEventListener('scroll',()=>{clearTimeout(readingTimer);if(closing||!readingInteraction)return;const id=documentSession.id;readingTimer=setTimeout(()=>{if(!closing&&id===documentSession.id)Bridge.callSafe('save_reading_position',readingPosition(),id);},500);},{passive:true});
   let reloadRequest=0;
   async function reloadFromDisk(){
     if(isDirty||closing||outputBusy)return false;

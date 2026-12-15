@@ -16,7 +16,7 @@
 |---|---|---|
 | marked | 12.0.0 | MIT |
 | marked-footnote | 1.4.0 | MIT |
-| dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | mermaid | 11.17.2 | MIT |
 | turndown | 7.2.5 | MIT |
 | katex | 0.19.1 | MIT |
@@ -3474,15 +3474,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## dompurify 3.4.17
+## dompurify 3.5.1
 
 许可证：(MPL-2.0 OR Apache-2.0)
 
 依赖来源：dompurify, mermaid
 
-npm 来源：https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz
+npm 来源：https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz
 
-完整性：`sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==`
+完整性：`sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==`
 
 ~~~~text
 ===== node_modules/dompurify/LICENSE =====
@@ -5418,7 +5418,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ~~~~text
 ===== node_modules/dompurify/dist/purify.min.js =====
-/*! @license DOMPurify 3.4.17 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.17/LICENSE */
+/*! @license DOMPurify 3.5.1 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.1/LICENSE */
 
 ===== node_modules/dompurify/dist/purify.min.js =====
 /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */

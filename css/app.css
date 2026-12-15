@@ -468,6 +468,11 @@ html:not([data-output]) .markdown .markdown-alert > h6:not(:last-child) { margin
 /* ── Find bar: same surface, hairline, height and controls as the format bar and the title bar ── */
 .find-bar { height: 42px; background: var(--bg); color: #5f5f64; border-bottom: 1px solid rgba(0,0,0,.12); box-shadow: 0 1px 0 rgba(0,0,0,.04); gap: 4px; z-index: 950; }
 body.has-edit-bar .find-bar, body.has-source-bar .find-bar { top: calc(42px + var(--titlebar-h, 0px)); z-index: 930; }
+/* Keep the outline controls below every visible toolbar. */
+body.has-find-bar .toc-toggle { top: calc(58px + var(--titlebar-h, 0px)); }
+body.has-find-bar .toc-sidebar { padding-top: 100px; }
+body.has-find-bar.has-edit-bar .toc-toggle, body.has-find-bar.has-source-bar .toc-toggle { top: calc(94px + var(--titlebar-h, 0px)); }
+body.has-find-bar.has-edit-bar .toc-sidebar, body.has-find-bar.has-source-bar .toc-sidebar { padding-top: 136px; }
 .find-bar input { min-width: 80px; height: 28px; border: 0; border-radius: 6px; background: rgba(0,0,0,.05); color: #1d1d1f; font-size: 13px; }
 .find-bar input:focus { border: 0; box-shadow: 0 0 0 2px rgba(0,98,204,.35); }
 .find-bar .find-count { color: #6e6e73; }

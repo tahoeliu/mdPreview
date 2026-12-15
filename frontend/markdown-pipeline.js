@@ -99,6 +99,20 @@
     if (masked === aligned && !opensAfterLetter) return false;
     return marked.Tokenizer.prototype.emStrong.call(this, src, masked, opensAfterLetter ? '' : prevChar) || false;
   }
+  // Single ~ is commonly used for numeric ranges (60~80, ~100ms); require ~~ for strikethrough.
+  function doubleTildeDel(src) {
+    if (!src.startsWith('~~') || src[2] === '~') return;
+    return marked.Tokenizer.prototype.del.call(this, src);
+  }
+  // Stop bare GFM autolinks before full-width / CJK punctuation so prose like https://example.com/a，然后 stays intact.
+  const cjkUrlStop = new RegExp('[' + CJK_PUNCT + ']', 'u');
+  function cjkUrl(src) {
+    const token = marked.Tokenizer.prototype.url.call(this, src);
+    if (!token || token.href.startsWith('mailto:')) return token;
+    const cut = token.raw.search(cjkUrlStop);
+    if (cut === -1) return token;
+    return marked.Tokenizer.prototype.url.call(this, token.raw.slice(0, cut));
+  }
   // marked 12 的 walkTokens 在循环里反复 values = values.concat(...)，复杂度是 O(n²)：
   // 800KB 文档仅此一项就要约 17 秒。这里提供语义相同的线性实现：同样的遍历顺序，
   // 且回调之后才按（可能已被回调改写的）token.type 决定如何深入子节点。
@@ -137,7 +151,7 @@
       { renderer: { checkbox(checked) { return checked ? '[x] ' : '[ ] '; },
           listitem(text,task){return '<li'+(task?' data-task="true"':'')+'>'+text+'</li>\n';},
           image(href,title,text){return '<img src="'+escape(href)+'" alt="'+escape(text)+'"'+(title?' title="'+escape(title)+'"':'')+' data-md-image="true">';} },
-        tokenizer: { emStrong: cjkEmStrong }, extensions: [...mathExtensions, {
+        tokenizer: { emStrong: cjkEmStrong, del: doubleTildeDel, url: cjkUrl }, extensions: [...mathExtensions, {
           name:'alert',level:'block',renderer(token){return '<div class="markdown-alert markdown-alert-'+token.kind.toLowerCase()+'" data-raw="'+escape(token.raw.trimEnd())+'"><p class="markdown-alert-title" contenteditable="false"><span aria-hidden="true">!</span> '+token.kind+'</p>'+this.parser.parse(token.tokens)+'</div>';}
         }], walkTokens(token) {
         if(token.type==='blockquote'){

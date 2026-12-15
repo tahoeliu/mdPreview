@@ -27,6 +27,17 @@ test('the outline toggle does not overlap the Find box',async({page})=>{
   const r=await page.evaluate(()=>{const a=document.querySelector('.toc-toggle').getBoundingClientRect(),b=document.getElementById('findInput').getBoundingClientRect();return {toggleRight:a.right,inputLeft:b.left,toggleVisible:getComputedStyle(document.querySelector('.toc-toggle')).display!=='none'};});
   if(r.toggleVisible) expect(r.inputLeft).toBeGreaterThanOrEqual(r.toggleRight);
 });
+for (const mode of ['preview','source']) {
+  test(`outline stays below the search bar in ${mode} mode`,async({page})=>{
+    if(mode==='source') await page.evaluate(()=>toggleView());
+    await page.evaluate(()=>{ document.documentElement.style.setProperty('--titlebar-h','38px'); openFindBar(); });
+    await page.waitForTimeout(400);
+    const bounds=await page.evaluate(()=>({toggle:document.querySelector('#tocToggle').getBoundingClientRect().toJSON(),bar:document.querySelector('#findBar').getBoundingClientRect().toJSON()}));
+    expect(bounds.toggle.top).toBeGreaterThanOrEqual(bounds.bar.bottom);
+    await page.evaluate(()=>closeFindBar());
+    await expect(page.locator('body')).not.toHaveClass(/has-find-bar/);
+  });
+}
 test('typing a query in source view never types into the document',async({page})=>{
   await page.evaluate(()=>{ toggleView(); });
   await page.waitForTimeout(400);

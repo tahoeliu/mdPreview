@@ -91,5 +91,25 @@ window.ReadingFeatures = (() => {
     const root=document.getElementById('content');
     if((root.querySelector('img[data-remote-src]:not([src])')||root.querySelector('img[data-remote-srcset]:not([srcset])'))&&window.confirm(t('Load remote images for output? The remote server will learn about this visit.','输出包含未加载的远程图片。是否加载？对方服务器将获知此次访问。'))){allowedDocument=documentSession.id;loadRemote(root);}
   }
-  return {tasks,decorate,reset,beforeOutput};
+  function resetOpeningView() {
+    // A resident window can still have a caret, fragment and scroll offset
+    // belonging to the previous document. Drop them before replacing its DOM.
+    const active = document.activeElement;
+    if (active && (active.closest('#page') || active.closest('.toc-sidebar'))) active.blur();
+    window.getSelection()?.removeAllRanges();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    const scroller = document.querySelector('.scroll-wrap');
+    scroller.scrollTop = 0;
+    scroller.scrollLeft = 0;
+    return scroller;
+  }
+  function presentWhenReady(callback) {
+    let presented = false;
+    const present = () => { if (!presented) { presented = true; callback(); } };
+    // Hidden WKWebViews can pause animation frames. The timer must be able to
+    // show a prepared native window without waiting for a scroll or focus.
+    requestAnimationFrame(present);
+    setTimeout(present, 60);
+  }
+  return {tasks,decorate,reset,beforeOutput,resetOpeningView,presentWhenReady};
 })();

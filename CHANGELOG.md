@@ -2,6 +2,14 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.17] - 2026-12-15
+
+### Fixed
+- Clear the previous document's selection, fragment and scroll offset when reusing a window. Initial layout and reading-position restoration no longer save progress before reader interaction.
+- Present new and reused hidden windows after their document is ready, with a timer fallback when WebKit pauses animation frames; request native layout and display after replacement.
+- Require double tildes (`~~text~~`) for strikethrough so single-tilde numeric ranges (such as `60~80`) are no longer struck through.
+- Stop bare autolinks before full-width CJK punctuation so trailing prose is not absorbed into the URL.
+
 ## [2.0.16] - 2026-12-01
 
 ### Added

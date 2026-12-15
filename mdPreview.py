@@ -950,6 +950,7 @@ class MarkdownAPI:
         self.cached_content = ''  # JS pushes content here periodically
         self.file_content = ''    # Last known file content
         self.window = None        # Set after window creation
+        self.presentation_pending = HAS_COCOA
         self.is_dirty = False     # JS-maintained dirty flag
         self.is_untitled = not file_path  # True for blank "New File" documents
         self.read_error = None
@@ -1042,6 +1043,30 @@ class MarkdownAPI:
             return True
         except Exception:
             return False
+
+    def document_presented(self, document_id):
+        """Invalidate a replaced document, including resident-window opens."""
+        if document_id != self.document_id or not HAS_COCOA or self.window is None:
+            return False
+        def repaint():
+            if document_id != self.document_id:
+                return
+            try:
+                from webview.platforms.cocoa import BrowserView
+                browser = BrowserView.instances.get(self.window.uid)
+                if self.presentation_pending:
+                    self.presentation_pending = False
+                    self.window.show()
+                if browser is not None and browser.window.isVisible():
+                    browser.webview.setNeedsLayout_(True)
+                    browser.webview.layoutSubtreeIfNeeded()
+                    browser.webview.setNeedsDisplay_(True)
+                    browser.window.displayIfNeeded()
+            except Exception:
+                log_exception('document repaint failed')
+        from PyObjCTools import AppHelper
+        AppHelper.callAfter(repaint)
+        return True
 
     def startup_ready(self, ms):
         """只记录首次首屏；更新启动仅回执版本和 PID。"""
@@ -2593,7 +2618,9 @@ def _focus_window(window):
             return False
         with _state_lock:
             _hidden_windows.pop(id(window), None)
-        window.show()
+        api = _window_apis.get(id(window))
+        if not api or not api.presentation_pending:
+            window.show()
         _set_active_window(window)
         return True
     except Exception:
@@ -3048,6 +3075,7 @@ def create_window(file_path=None, x=None, y=None):
             min_size=(680, 400),
             text_select=True,
             confirm_close=False,
+            hidden=HAS_COCOA,
             x=x,
             y=y,
             screen=screen,
@@ -3097,6 +3125,7 @@ def update_main_window(main_window, main_api, file_path, hash=''):
     file_path = os.path.abspath(file_path)
     main_api.reset_to_untitled()
     main_api.file_path = file_path
+    main_api.presentation_pending = HAS_COCOA
     main_api.pending_hash = hash or _pending_link_hashes.pop(os.path.realpath(file_path), '')
     main_api.is_untitled = False
     with _state_lock:
@@ -3104,7 +3133,8 @@ def update_main_window(main_window, main_api, file_path, hash=''):
         _hidden_windows.pop(id(main_window), None)
     _set_active_window(main_window)
     try:
-        main_window.show()
+        if not main_api.presentation_pending:
+            main_window.show()
     except Exception:
         pass
 
@@ -4256,6 +4286,7 @@ def main():
         min_size=(680, 400),
         text_select=True,
         confirm_close=False,
+        hidden=HAS_COCOA,
     )
     _start_log('after create_window')
     main_api.window = main_window
