@@ -3942,7 +3942,7 @@ if HAS_COCOA:
             _request_update(automatic=False, feedback_window=_get_target_window())
 
         def showAbout_(self, sender):
-            """Show a custom native About window with a plain white background."""
+            """Show a custom native About window matching the system appearance."""
             global _about_window_ref
             try:
                 from AppKit import (
@@ -3969,10 +3969,8 @@ if HAS_COCOA:
                 panel.setTitlebarAppearsTransparent_(True)
                 panel.setTitle_(_t('About mdPreview', '关于 mdPreview'))
                 panel.setReleasedWhenClosed_(False)
-                panel.setBackgroundColor_(NSColor.whiteColor())
+                panel.setBackgroundColor_(NSColor.windowBackgroundColor())
                 content = panel.contentView()
-                content.setWantsLayer_(True)
-                content.layer().setBackgroundColor_(NSColor.whiteColor().CGColor())
 
                 icon_size = 82
                 icon_view = NSImageView.alloc().initWithFrame_(NSMakeRect((width - icon_size) / 2, 146, icon_size, icon_size))

@@ -2,6 +2,11 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.18] - 2026-12-19
+
+### Fixed
+- Match the About window background to the macOS appearance so its text remains readable in dark mode.
+
 ## [2.0.17] - 2026-12-15
 
 ### Fixed
