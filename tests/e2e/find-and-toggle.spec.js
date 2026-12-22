@@ -48,9 +48,28 @@ test('typing a query in source view never types into the document',async({page})
   expect(after.q).toBe('beta item');
   expect(after.doc).toBe(before);
 });
+test('Escape closes Find from the replacement field and returns focus to source',async({page})=>{
+  await page.evaluate(()=>toggleView());
+  await page.keyboard.press('Meta+f');
+  await page.locator('#replaceInput').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#findBar')).toBeHidden();
+  await expect(page.locator('#textarea')).toBeFocused();
+  await expect(page.locator('body')).toHaveClass(/has-source-bar/);
+});
+test('Escape closes Find without closing an active preview toolbar',async({page})=>{
+  await page.locator('#content p').first().click();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.keyboard.press('Meta+f');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#findBar')).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await expect(page.locator('#content')).toBeFocused();
+});
 test('⌘F closes the Find box when it is already active, and the close button is always inside the window',async({page})=>{
   await page.evaluate(()=>openFindBar());
   await expect(page.locator('#findBar')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/has-edit-bar/);
   const r=await page.evaluate(()=>document.getElementById('findClose').getBoundingClientRect().right);
   expect(r).toBeLessThanOrEqual(900);
   await page.keyboard.press('Meta+f');
@@ -59,6 +78,119 @@ test('⌘F closes the Find box when it is already active, and the close button i
   await expect(page.locator('#findBar')).toBeVisible();
   await page.locator('#findClose').click();
   await expect(page.locator('#findBar')).toBeHidden();
+});
+test('Find follows the format toolbar as it appears and disappears',async({page})=>{
+  await page.evaluate(()=>{window.formatToolbar.setPinned(true,false);openFindBar();});
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  const geometry=()=>page.evaluate(()=>{
+    const bar=document.querySelector('#findBar').getBoundingClientRect();
+    const wrap=document.querySelector('.scroll-wrap').getBoundingClientRect();
+    const toolbar=document.querySelector('.edit-bar:not([hidden])')?.getBoundingClientRect();
+    return {barTop:bar.top,barBottom:bar.bottom,wrapTop:wrap.top,toolbarBottom:toolbar?.bottom};
+  });
+  await expect.poll(async()=>{const g=await geometry();return Math.abs(g.barTop-g.toolbarBottom)<1&&Math.abs(g.wrapTop-g.barBottom)<1;}).toBe(true);
+  await page.evaluate(()=>window.formatToolbar.setPinned(false,false));
+  await expect(page.locator('body')).not.toHaveClass(/has-edit-bar/);
+  await expect.poll(async()=>{const g=await geometry();return Math.abs(g.wrapTop-g.barBottom)<1&&Math.abs(g.barTop)<1;}).toBe(true);
+  await expect(page.locator('#findInput')).toBeFocused();
+});
+test('Cmd+F keeps the existing unpinned toolbar open and respects reduced motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('#content p').first().click();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.keyboard.press('Meta+f');
+  await expect(page.locator('#findInput')).toBeFocused();
+  await page.waitForTimeout(350); // Let the ordinary delayed focus-away hide run.
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  const state=await page.evaluate(()=>({motion:getComputedStyle(document.querySelector('#findBar')).transitionDuration,
+    bar:document.querySelector('#findBar').getBoundingClientRect().bottom,
+    content:document.querySelector('.scroll-wrap').getBoundingClientRect().top}));
+  expect(state.motion).toBe('0s');
+  expect(Math.abs(state.bar-state.content)).toBeLessThan(1);
+});
+test('Done closes an unpinned toolbar while Find stays open',async({page})=>{
+  await page.locator('#content p').first().click();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.keyboard.press('Meta+f');
+  await expect(page.locator('#findInput')).toBeFocused();
+  await page.waitForTimeout(350);
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.locator('.edit-bar:not(.source-bar) [data-kind="done"]').click();
+  await expect(page.locator('body')).not.toHaveClass(/has-edit-bar/);
+  await expect(page.locator('#findBar')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{
+    const find=document.querySelector('#findBar').getBoundingClientRect();
+    const wrap=document.querySelector('.scroll-wrap').getBoundingClientRect();
+    return Math.abs(wrap.top-find.bottom)<1;
+  })).toBe(true);
+});
+test('moving focus outside Find and the editor still dismisses the unpinned toolbar',async({page})=>{
+  await page.locator('#content p').first().click();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.keyboard.press('Meta+f');
+  await expect(page.locator('#findInput')).toBeFocused();
+  await page.locator('#tocToggle').focus();
+  await expect(page.locator('body')).not.toHaveClass(/has-edit-bar/);
+  await expect(page.locator('#findBar')).toBeVisible();
+});
+test('an open Find bar stays aligned while switching between preview and source',async({page})=>{
+  await page.evaluate(()=>openFindBar());
+  await page.evaluate(()=>toggleView());
+  await expect(page.locator('body')).toHaveClass(/has-source-bar/);
+  const aligned=()=>page.evaluate(()=>{
+    const find=document.querySelector('#findBar').getBoundingClientRect();
+    const wrap=document.querySelector('.scroll-wrap').getBoundingClientRect();
+    const source=document.querySelector('.source-bar:not([hidden])')?.getBoundingClientRect();
+    return !!source&&Math.abs(find.top-source.bottom)<1&&Math.abs(wrap.top-find.bottom)<1;
+  });
+  await expect.poll(aligned).toBe(true);
+  await page.evaluate(()=>toggleView());
+  await expect(page.locator('body')).not.toHaveClass(/has-source-bar/);
+  await expect.poll(()=>page.evaluate(()=>{
+    const find=document.querySelector('#findBar').getBoundingClientRect();
+    const wrap=document.querySelector('.scroll-wrap').getBoundingClientRect();
+    return Math.abs(wrap.top-find.bottom)<1;
+  })).toBe(true);
+});
+for (const colorScheme of ['light','dark']) {
+  test(`Find controls fit the minimum window in ${colorScheme} appearance`,async({page})=>{
+    await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
+    await page.setViewportSize({width:680,height:600});
+    await page.evaluate(()=>toggleView());
+    await page.keyboard.press('Meta+f');
+    const geometry=await page.evaluate(()=>{
+      const bar=document.querySelector('#findBar').getBoundingClientRect();
+      const wrap=document.querySelector('.scroll-wrap').getBoundingClientRect();
+      const controls=[...document.querySelectorAll('#findBar > *')].filter(el=>!el.hidden).map(el=>el.getBoundingClientRect());
+      return {barBottom:bar.bottom,wrapTop:wrap.top,controls:controls.map(r=>({left:r.left,right:r.right,width:r.width}))};
+    });
+    expect(Math.abs(geometry.barBottom-geometry.wrapTop)).toBeLessThan(1);
+    expect(geometry.controls.every(r=>r.width>0&&r.left>=0&&r.right<=680)).toBe(true);
+    for (let i=1;i<geometry.controls.length;i++) {
+      const ordered=[...geometry.controls].sort((a,b)=>a.left-b.left);
+      expect(ordered[i].left).toBeGreaterThanOrEqual(ordered[i-1].right-1);
+    }
+  });
+}
+test('Done remains visible and usable at the minimum window width with Find open',async({page})=>{
+  await page.setViewportSize({width:680,height:600});
+  await page.locator('#content p').first().click();
+  await expect(page.locator('body')).toHaveClass(/has-edit-bar/);
+  await page.keyboard.press('Meta+f');
+  await page.waitForTimeout(350);
+  const bounds=await page.evaluate(()=>({
+    done:document.querySelector('.edit-bar:not(.source-bar) [data-kind="done"]').getBoundingClientRect().toJSON(),
+    quote:document.querySelector('.edit-bar:not(.source-bar) [data-kind="quote"]').getBoundingClientRect().toJSON(),
+    bar:document.querySelector('.edit-bar:not(.source-bar)').getBoundingClientRect().toJSON(),
+    find:document.querySelector('#findBar').getBoundingClientRect().toJSON()
+  }));
+  expect(bounds.done.left).toBeGreaterThanOrEqual(bounds.bar.left);
+  expect(bounds.done.right).toBeLessThanOrEqual(bounds.bar.right);
+  expect(bounds.quote.right).toBeLessThanOrEqual(bounds.done.left+1);
+  expect(bounds.done.bottom).toBeLessThanOrEqual(bounds.find.top+1);
+  await page.locator('.edit-bar:not(.source-bar) [data-kind="done"]').click();
+  await expect(page.locator('body')).not.toHaveClass(/has-edit-bar/);
+  await expect(page.locator('#findBar')).toBeVisible();
 });
 test('the code copy button is an icon, not text',async({page})=>{
   await page.evaluate(m=>loadContent('/tmp/c.md',m,720,false,false),'```js\nlet a = 1;\n```\n');

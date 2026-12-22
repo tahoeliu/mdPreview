@@ -423,9 +423,17 @@ window.FormatToolbar = (() => {
       if (!editing) show();
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (editing || !bar.hidden) && !document.querySelector('.modal-overlay.visible, .find-bar.visible, .goto-overlay:not([hidden])')) leave(true); });
+    const findBar = document.getElementById('findBar');
     content.addEventListener('focusout', () => setTimeout(() => {
       const a = document.activeElement;
-      if (a && (content.contains(a) || bar.contains(a))) return;
+      // Find is part of the current editing context: moving focus there must
+      // not dismiss a toolbar which was already open.
+      if (a && (content.contains(a) || bar.contains(a) || findBar.contains(a))) return;
+      if (!pinned) hide(); else editing = false;
+    }, 0));
+    findBar.addEventListener('focusout', () => setTimeout(() => {
+      const a = document.activeElement;
+      if (a && (content.contains(a) || bar.contains(a) || findBar.contains(a))) return;
       if (!pinned) hide(); else editing = false;
     }, 0));
     document.addEventListener('selectionchange', () => { if (!bar.hidden) setTimeout(refresh, 40); });

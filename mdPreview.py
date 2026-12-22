@@ -1053,15 +1053,26 @@ class MarkdownAPI:
                 return
             try:
                 from webview.platforms.cocoa import BrowserView
-                browser = BrowserView.instances.get(self.window.uid)
+                window = self.window
                 if self.presentation_pending:
                     self.presentation_pending = False
                     self.window.show()
-                if browser is not None and browser.window.isVisible():
-                    browser.webview.setNeedsLayout_(True)
-                    browser.webview.layoutSubtreeIfNeeded()
-                    browser.webview.setNeedsDisplay_(True)
-                    browser.window.displayIfNeeded()
+                # Cocoa's show() queues makeKeyAndOrderFront_ with callAfter.
+                # Queue the invalidation after it, rather than checking
+                # visibility while the window is still hidden.
+                def invalidate():
+                    if document_id != self.document_id or self.window is not window:
+                        return
+                    try:
+                        browser = BrowserView.instances.get(window.uid)
+                        if browser is not None and browser.window.isVisible():
+                            browser.webview.setNeedsLayout_(True)
+                            browser.webview.layoutSubtreeIfNeeded()
+                            browser.webview.setNeedsDisplay_(True)
+                            browser.window.displayIfNeeded()
+                    except Exception:
+                        log_exception('document repaint failed')
+                AppHelper.callAfter(invalidate)
             except Exception:
                 log_exception('document repaint failed')
         from PyObjCTools import AppHelper

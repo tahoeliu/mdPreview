@@ -2,6 +2,16 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.19] - 2026-12-22
+
+### Fixed
+- Request native layout and redraw after a hidden document window is shown. Normal document opens start at the beginning; explicit heading links still open at their target.
+- Keep the format toolbar open while using Find, and keep Find aligned as toolbars appear or disappear. The Done button remains accessible in narrow windows.
+- Allow Escape to close Find from its replacement controls without also dismissing the format toolbar.
+
+### Improved
+- Animate the Find bar and document layout in step with the format toolbar, with reduced-motion support.
+
 ## [2.0.18] - 2026-12-19
 
 ### Fixed

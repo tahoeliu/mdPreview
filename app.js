@@ -802,8 +802,9 @@ var {
     deletedOnDisk=false;
     // Make Preview visible before measuring/positioning it (the reused window
     // may previously have been displaying Source).
-    if(meta.hash)scrollToHash('#'+meta.hash);else restoreReading(meta.readingPosition);
-    if (!meta.hash && !meta.readingPosition?.headingId && !meta.readingPosition?.ratio) scroller.scrollTop = 0;
+    // Normal opens start at the beginning; explicit heading links still jump.
+    if (meta.hash) scrollToHash('#' + meta.hash);
+    else scroller.scrollTop = 0;
     if (meta.readError) {
       document.getElementById('textarea').readOnly = true;
       document.getElementById('content').setAttribute('contenteditable', 'false');
@@ -1263,7 +1264,6 @@ var {
   document.getElementById('findInput').addEventListener('input', () => { doFind(); });
   document.getElementById('findInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? findPrev() : findNext(); }
-    if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
   });
   document.getElementById('tocToggle').addEventListener('click', toggleToc);
   document.getElementById('findNext').addEventListener('click', findNext);

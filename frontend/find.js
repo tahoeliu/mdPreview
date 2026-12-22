@@ -13,8 +13,6 @@ window.DocumentFind = {
       if (bar.classList.contains('visible') && document.activeElement === input) { closeFindBar(); return; }
       bar.classList.add('visible');
       document.body.classList.add('has-find-bar');
-      // Push content down so the bar doesn't overlap
-      document.querySelector('.scroll-wrap').style.top = Math.round(bar.getBoundingClientRect().bottom) + 'px';
       input.focus();
       const sel = window.getSelection().toString();
       if (sel) { input.value = sel; doFind(); }
@@ -25,13 +23,16 @@ window.DocumentFind = {
       const bar = document.getElementById('findBar');
       bar.classList.remove('visible');
       document.body.classList.remove('has-find-bar');
-      document.querySelector('.scroll-wrap').style.top = '';
       clearFindHighlights();
       document.getElementById('findCount').textContent = '';
       findState = { query: '', matches: [], currentIdx: -1, scrollTop: 0 };
       if (state.isSource) document.getElementById('textarea').focus();
       else document.getElementById('content').focus();
     }
+
+    document.getElementById('findBar').addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFindBar(); }
+    });
 
     function getSearchableText() {
       if (state.isSource) return document.getElementById('textarea');
