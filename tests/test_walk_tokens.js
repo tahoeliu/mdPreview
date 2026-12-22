@@ -75,15 +75,7 @@ const CORPUS = {
     assert.ok(elapsed < 1500, '线性遍历 ' + count + ' 个 token 用时 ' + elapsed + 'ms');
     assertions += 2;
 
-    // 管线整体：大文档解析必须保持近似线性（旧实现 800KB 约 17 秒）。
-    const sample = Array.from({ length: 4000 }, (_, i) => '## 节 ' + i + '\n\n正文 **粗** 与 `code`\n\n- a\n- b\n').join('\n');
-    const start = Date.now();
-    const html = w.MarkdownPipeline.parse(sample);
-    const parseMs = Date.now() - start;
-    assert.ok(html.includes('<h2'), '解析产出标题');
-    assert.ok(parseMs < 20000, '大文档解析用时 ' + parseMs + 'ms');
-    assertions += 2;
-
+    // 完整解析计时由 e2e/large-document.spec.js 在真实浏览器中执行。
     console.log('walkTokens 一致性与复杂度检查通过：' + assertions + ' 项断言（30000 段落遍历 ' + elapsed + 'ms）');
   } finally {
     w.close();
