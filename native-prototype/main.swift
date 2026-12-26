@@ -1,6 +1,14 @@
 import Cocoa
 import WebKit
 
+final class OutlineSelectionRow: NSTableRowView {
+    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
+    override func drawSelection(in dirtyRect: NSRect) {
+        NSColor.unemphasizedSelectedContentBackgroundColor.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 4, dy: 2), xRadius: 6, yRadius: 6).fill()
+    }
+}
+
 final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScriptMessageHandler,
     NSSearchFieldDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSSplitViewDelegate {
     private var window: NSWindow!
@@ -11,6 +19,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
     private let outline = NSOutlineView()
     private let formatting = NSStackView()
     private let findBar = NSStackView()
+    private let findSurface = NSVisualEffectView()
     private let searchField = NSSearchField()
     private let count = NSTextField(labelWithString: "")
     private let status = NSTextField(labelWithString: "阅读")
@@ -37,6 +46,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
 
     private enum Item {
         static let outline = NSToolbarItem.Identifier("outline")
+        static let format = NSToolbarItem.Identifier("format")
         static let edit = NSToolbarItem.Identifier("edit")
         static let find = NSToolbarItem.Identifier("find")
         static let share = NSToolbarItem.Identifier("share")
@@ -44,13 +54,14 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 800),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 780),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "海岸步道 · 周末行记"
+        window.title = "海岸步道.md"
+        window.subtitle = "示例文稿 · 改动不会保存"
         window.minSize = NSSize(width: 700, height: 520)
         window.tabbingMode = .disallowed
-        window.toolbarStyle = .unified
+        window.toolbarStyle = .unifiedCompact
         toolbar = NSToolbar(identifier: "PrototypeToolbar")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
@@ -95,7 +106,10 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         }
         submenu("mdPreview").addItem(withTitle: "退出 mdPreview 原型", action: #selector(NSApplication.terminate(_:)),
                                     keyEquivalent: "q")
-        submenu("文件").addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let fileMenu = submenu("文件")
+        fileMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let save = fileMenu.addItem(withTitle: "保存…", action: #selector(explainSample), keyEquivalent: "s")
+        save.target = self
         let edit = submenu("编辑")
         for (title, action, key) in [
             ("撤销", "undo:", "z"), ("剪切", "cut:", "x"), ("拷贝", "copy:", "c"),
@@ -114,6 +128,14 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
             item.keyEquivalentModifierMask = modifiers
         }
         submenu("显示").addItem(withTitle: "显示或隐藏目录", action: #selector(toggleSidebar), keyEquivalent: "0").target = self
+    }
+
+    @objc private func explainSample() {
+        let alert = NSAlert()
+        alert.messageText = "这是交互样例"
+        alert.informativeText = "修改仅保留在当前窗口。此原型尚未接入文件保存，不会改动你的文档。"
+        alert.addButton(withTitle: "知道了")
+        alert.beginSheetModal(for: window)
     }
 
     private func makeContent() {
@@ -139,13 +161,9 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         makeSidebar()
         makeFormatting()
         makeFindBar()
-        let statusBar = NSStackView(views: [status])
-        statusBar.edgeInsets = NSEdgeInsets(top: 5, left: 17, bottom: 6, right: 17)
         status.font = .systemFont(ofSize: 11)
         status.textColor = .secondaryLabelColor
-        let separator = NSBox()
-        separator.boxType = .separator
-        let body = NSStackView(views: [formatting, findBar, web, separator, statusBar])
+        let body = NSStackView(views: [web])
         body.orientation = .vertical
         body.alignment = .width
         body.spacing = 0
@@ -158,8 +176,25 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
             body.leadingAnchor.constraint(equalTo: right.leadingAnchor),
             body.trailingAnchor.constraint(equalTo: right.trailingAnchor)
         ])
+        findSurface.material = .headerView
+        findSurface.blendingMode = .withinWindow
+        findSurface.translatesAutoresizingMaskIntoConstraints = false
+        findSurface.isHidden = true
+        findBar.translatesAutoresizingMaskIntoConstraints = false
+        findBar.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+        right.addSubview(findSurface)
+        findSurface.addSubview(findBar)
+        NSLayoutConstraint.activate([
+            findSurface.topAnchor.constraint(equalTo: right.safeAreaLayoutGuide.topAnchor),
+            findSurface.leadingAnchor.constraint(equalTo: right.leadingAnchor),
+            findSurface.trailingAnchor.constraint(equalTo: right.trailingAnchor),
+            findBar.leadingAnchor.constraint(equalTo: findSurface.leadingAnchor, constant: 14),
+            findBar.trailingAnchor.constraint(equalTo: findSurface.trailingAnchor, constant: -14),
+            findBar.topAnchor.constraint(equalTo: findSurface.topAnchor, constant: 12),
+            findBar.bottomAnchor.constraint(equalTo: findSurface.bottomAnchor, constant: -10)
+        ])
         root.layoutSubtreeIfNeeded()
-        split.setPosition(215, ofDividerAt: 0)
+        split.setPosition(228, ofDividerAt: 0)
     }
 
     private func makeSidebar() {
@@ -185,7 +220,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
             sidebar.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            title.topAnchor.constraint(equalTo: sidebar.safeAreaLayoutGuide.topAnchor, constant: 14),
+            title.topAnchor.constraint(equalTo: sidebar.safeAreaLayoutGuide.topAnchor, constant: 22),
             title.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 18),
             scroll.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 7),
             scroll.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 7),
@@ -209,6 +244,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         style.target = self
         style.action = #selector(changeStyle(_:))
         style.setAccessibilityLabel("段落样式")
+        style.widthAnchor.constraint(equalToConstant: 90).isActive = true
         let controls = [
             iconButton("bold", "加粗", #selector(applyFormat(_:)), tag: 0),
             iconButton("italic", "斜体", #selector(applyFormat(_:)), tag: 1),
@@ -216,7 +252,9 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
             iconButton("list.bullet", "无序列表", #selector(applyFormat(_:)), tag: 3),
             iconButton("list.number", "有序列表", #selector(applyFormat(_:)), tag: 4)
         ]
-        configureBar(formatting, controls: [style] + controls + [NSView()])
+        configureBar(formatting, controls: [style] + controls)
+        formatting.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+        formatting.setContentHuggingPriority(.required, for: .horizontal)
     }
 
     private func makeFindBar() {
@@ -224,18 +262,20 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         searchField.delegate = self
         searchField.sendsSearchStringImmediately = true
         searchField.setAccessibilityLabel("在文档中查找")
-        searchField.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
+        searchField.widthAnchor.constraint(equalToConstant: 260).isActive = true
         count.textColor = .secondaryLabelColor
         count.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         previous = iconButton("chevron.up", "上一个匹配项", #selector(findPrevious))
         next = iconButton("chevron.down", "下一个匹配项", #selector(findNext))
-        configureBar(findBar, controls: [searchField, count, previous, next, iconButton("xmark", "关闭查找", #selector(closeFind))])
+        configureBar(findBar, controls: [NSView(), searchField, count, previous, next, iconButton("xmark", "关闭查找", #selector(closeFind))])
     }
 
     private func iconButton(_ symbol: String, _ label: String, _ action: Selector, tag: Int = 0) -> NSButton {
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label) ?? NSImage()
         let button = NSButton(image: image, target: self, action: action)
         button.bezelStyle = .texturedRounded
+        button.contentTintColor = .labelColor
+        button.controlSize = .small
         button.toolTip = label
         button.setAccessibilityLabel(label)
         button.tag = tag
@@ -244,16 +284,21 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [Item.outline, .flexibleSpace, Item.edit, Item.find, Item.share]
+        [Item.outline, .flexibleSpace, Item.format, Item.edit, Item.find, Item.share]
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarAllowedItemIdentifiers(toolbar)
+        [Item.outline, .flexibleSpace, Item.edit, Item.find, Item.share]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         let item = NSToolbarItem(itemIdentifier: id)
+        if id == Item.format {
+            item.view = formatting
+            item.label = "文本格式"
+            return item
+        }
         let configuration: (String, String, Selector)
         switch id {
         case Item.outline: configuration = ("sidebar.left", "目录", #selector(toggleSidebar))
@@ -264,7 +309,12 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         }
         let (symbol, label, action) = configuration
         if id == Item.edit {
-            item.view = NSButton(title: label, target: self, action: action)
+            let button = NSButton(title: label, image: NSImage(systemSymbolName: symbol, accessibilityDescription: label)!, target: self, action: action)
+            button.imagePosition = .imageLeading
+            button.bezelStyle = .texturedRounded
+        button.contentTintColor = .labelColor
+        button.controlSize = .small
+            item.view = button
         } else {
             item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         }
@@ -282,13 +332,20 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
 
     @objc private func toggleSidebar() {
         sidebar.isHidden.toggle()
-        if !sidebar.isHidden { split.setPosition(215, ofDividerAt: 0) }
+        if !sidebar.isHidden { split.setPosition(228, ofDividerAt: 0) }
     }
 
     @objc private func toggleEdit() {
         guard ready else { return }
         editing.toggle()
         formatting.isHidden = !editing
+        if editing {
+            toolbar.insertItem(withItemIdentifier: Item.format, at: 2)
+            toolbar.insertItem(withItemIdentifier: .space, at: 3)
+        } else if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == Item.format }) {
+            toolbar.removeItem(at: index)
+            if let spacer = toolbar.items.firstIndex(where: { $0.itemIdentifier == .space }) { toolbar.removeItem(at: spacer) }
+        }
         updateStatus()
         if findBar.isHidden { window.makeFirstResponder(web) }
         invoke("setEditing", [editing])
@@ -339,6 +396,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         guard ready else { return }
         let wasHidden = findBar.isHidden
         findBar.isHidden = false
+        findSurface.isHidden = false
         window.makeFirstResponder(searchField)
         searchField.selectText(nil)
         if wasHidden { performFind(backwards: false) }
@@ -347,6 +405,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
     @objc private func closeFind() {
         findRevision += 1
         findBar.isHidden = true
+        findSurface.isHidden = true
         invoke("clearFind")
         window.makeFirstResponder(web)
     }
@@ -385,6 +444,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         let mode = editing ? "编辑" : "阅读"
         status.stringValue = changed ? "\(mode) · 未保存的更改" : mode
         window.isDocumentEdited = changed
+        window.subtitle = changed ? "示例文稿 · 本次修改不会保存" : "示例文稿 · 改动不会保存"
         if let item = toolbar.items.first(where: { $0.itemIdentifier == Item.edit }) {
             let label = editing ? "结束编辑" : "编辑"
             (item.view as? NSButton)?.title = label
@@ -412,6 +472,7 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
                 return Heading(id: id, text: text, level: level)
             }
             outline.reloadData()
+            if !headings.isEmpty { outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false) }
         }
         if event == "ready" {
             ready = true
@@ -434,13 +495,24 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
         label.lineBreakMode = .byTruncatingTail
         label.font = .systemFont(ofSize: 13, weight: heading.level == 1 ? .semibold : .regular)
         label.textColor = heading.level > 2 ? .secondaryLabelColor : .labelColor
-        return label
+        let cell = NSTableCellView()
+        cell.textField = label
+        label.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: heading.level > 2 ? 20 : 4),
+            label.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -8),
+            label.centerYAnchor.constraint(equalTo: cell.centerYAnchor)
+        ])
+        return cell
     }
+
+    func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? { OutlineSelectionRow() }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard outline.selectedRow >= 0,
               let heading = outline.item(atRow: outline.selectedRow) as? Heading else { return }
-        invoke("jump", [heading.id])
+        if ready { invoke("jump", [heading.id]) }
     }
 
     private func startCapture() {
@@ -483,6 +555,26 @@ final class Prototype: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKScr
     }
 
     private func runSelfTest(capturesSucceeded: Bool) {
+        window.contentView?.layoutSubtreeIfNeeded()
+        let initialFrame = web.convert(web.bounds, to: window.contentView)
+        func checkFrame(_ state: String) {
+            window.contentView?.layoutSubtreeIfNeeded()
+            let frame = web.convert(web.bounds, to: window.contentView)
+            guard abs(frame.minY - initialFrame.minY) < 0.5,
+                  abs(frame.height - initialFrame.height) < 0.5 else {
+                NSLog("Content frame moved in %@", state)
+                exit(1)
+            }
+        }
+        closeFind()
+        checkFrame("close find")
+        if editing { toggleEdit() }
+        checkFrame("reading")
+        toggleEdit()
+        checkFrame("editing")
+        openFind()
+        checkFrame("find")
+        print("Native layout self-test passed: stable content frame across reading, editing and find")
         let script = """
         (() => {
             const api = window.prototype;
