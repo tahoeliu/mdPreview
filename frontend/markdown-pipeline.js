@@ -144,20 +144,31 @@
   // marked-footnote 的块级 start 对每个段落扫描整篇剩余文本，大文档下是二次复杂度；
   // 文档里根本没有 [^标签] 语法时就不注册它（结果完全相同，只是省掉这部分开销）。
   const footnoteSyntax = /\[\^[^\]\n]+\]/;
-  function createParser(definitions = [], source = '') {
+  function alertQuote(src) {
+    const match = /^ {0,3}>[ \t]?\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/.exec(src);
+    if (!match) return false;
+    const [raw] = this.rules.block.blockquote.exec(src);
+    const body = raw.slice(match[0].length).replace(/^ *>[ \t]?/gm, '').replace(/\n+$/, '');
+    // Share the document lexer so references and footnotes inside the alert
+    // use the same definitions as the rest of the document.
+    const top = this.lexer.state.top;
+    this.lexer.state.top = true;
+    try {
+      return { type: 'alert', raw, kind: match[1], tokens: this.lexer.blockTokens(body) };
+    } finally {
+      this.lexer.state.top = top;
+    }
+  }
+  function createParser(definitions = [], source = '', renderAlerts = false) {
     // A fresh extension state per document prevents cross-document footnote leakage.
     const parser = new marked.Marked({ breaks: true, gfm: true },
       ...(footnoteSyntax.test(source) ? [markedFootnote({ refMarkers: true, keepLabels: true, prefixId: 'fn-' })] : []),
       { renderer: { checkbox(checked) { return checked ? '[x] ' : '[ ] '; },
           listitem(text,task){return '<li'+(task?' data-task="true"':'')+'>'+text+'</li>\n';},
           image(href,title,text){return '<img src="'+escape(href)+'" alt="'+escape(text)+'"'+(title?' title="'+escape(title)+'"':'')+' data-md-image="true">';} },
-        tokenizer: { emStrong: cjkEmStrong, del: doubleTildeDel, url: cjkUrl }, extensions: [...mathExtensions, {
+        tokenizer: { emStrong: cjkEmStrong, del: doubleTildeDel, url: cjkUrl, ...(renderAlerts ? { blockquote: alertQuote } : {}) }, extensions: [...mathExtensions, {
           name:'alert',level:'block',renderer(token){return '<div class="markdown-alert markdown-alert-'+token.kind.toLowerCase()+'" data-raw="'+escape(token.raw.trimEnd())+'"><p class="markdown-alert-title" contenteditable="false"><span aria-hidden="true">!</span> '+token.kind+'</p>'+this.parser.parse(token.tokens)+'</div>';}
         }], walkTokens(token) {
-        if(token.type==='blockquote'){
-          const match=/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/.exec(token.text);
-          if(match){token.type='alert';token.kind=match[1];token.tokens=createParser([],token.text).lexer(token.text.slice(match[0].length));}
-        }
         if (token.type === 'footnote') definitions.push(token.raw.trimEnd());
         if (token.type === 'html') {
           const original=document.createElement('template');original.innerHTML=token.text;
@@ -176,9 +187,12 @@
     return parser;
   }
   function lex(markdown) { return createParser([], markdown).lexer(markdown); }
+  function frontmatter(markdown) {
+    return /^\uFEFF?(?:[ \t]*\r?\n)*---[ \t]*\r?\n([\s\S]*?)(?<=\n)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(markdown);
+  }
   function parse(markdown) {
     const definitions = [];
-    const parser = createParser(definitions, markdown);
+    const parser = createParser(definitions, markdown, true);
     const html = clean(parser.parse(markdown));
     const root = document.createElement('div'); root.innerHTML = html;
     root.querySelectorAll('sup:has(a[data-fn-ref])').forEach((sup) => {
@@ -211,5 +225,5 @@
     }
     const holder = document.createElement('div'); holder.append(fragment); return holder.innerHTML;
   }
-  window.MarkdownPipeline = { parse, lex, linearWalkTokens, cleanMath, cleanHTML: (html, allowFile = false) => clean(html, false, allowFile), cleanSVG: (svg) => clean(svg, true), cleanExport: (html) => clean(html, true, true, true), safeURL };
+  window.MarkdownPipeline = { parse, lex, frontmatter, linearWalkTokens, cleanMath, cleanHTML: (html, allowFile = false) => clean(html, false, allowFile), cleanSVG: (svg) => clean(svg, true), cleanExport: (html) => clean(html, true, true, true), safeURL };
 })();

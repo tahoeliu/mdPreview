@@ -5,7 +5,7 @@ test.beforeEach(async({page})=>{
   await page.waitForFunction(()=>typeof loadContent==='function');
   await page.evaluate(()=>{
     window.__positions=[];
-    window.pywebview={api:{set_dirty(){},startup_ready(){},document_presented(){},save_reading_position(p){window.__positions.push(p);}}};
+    window.pywebview={api:{set_dirty(){},startup_ready(){},document_presented(){},finalize_reload_from_disk:()=>({success:true}),save_reading_position(p){window.__positions.push(p);}}};
   });
 });
 test('resident window opens a fresh document at its visible title, without old caret or fragment',async({page})=>{
@@ -43,4 +43,60 @@ test('switching from Source opens the next document in Preview at the top',async
   await expect(page.locator('#content')).toBeVisible();
   await expect(page.locator('#source')).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>document.querySelector('.scroll-wrap').scrollTop)).toBe(0);
+});
+
+test('external reload retains the visible paragraph after content is inserted above it',async({page})=>{
+  const md='# Reload title\n\n'+Array.from({length:90},(_,i)=>`Paragraph ${i}. ${'Read this line carefully. '.repeat(35)}\n`).join('\n');
+  await page.evaluate(async md=>{
+    await loadContent('/tmp/reload.md',md,720,false,false);
+    const sw=document.querySelector('.scroll-wrap'),p=document.querySelectorAll('#content p')[45];
+    sw.scrollTop+=p.getBoundingClientRect().top-sw.getBoundingClientRect().top+40;
+  },md);
+  const before=await page.locator('#content p').nth(45).evaluate(p=>p.getBoundingClientRect().top);
+  await page.evaluate(async md=>{
+    pywebview.api.reload_from_disk=()=>({success:true,content:md,candidateId:'reload'});
+    pywebview.api.ack_reload_from_disk=()=>({success:true});
+    await reloadFromDisk();
+  },md.replace('# Reload title','# Reload title\n\n'+('Inserted above. '.repeat(100))));
+  const after=await page.locator('#content p').filter({hasText:'Paragraph 45.'}).evaluate(p=>p.getBoundingClientRect().top);
+  expect(Math.abs(after-before)).toBeLessThan(3);
+});
+
+test('external reload at the beginning stays at the beginning',async({page})=>{
+  await page.evaluate(async md=>{
+    await loadContent('/tmp/reload-top.md',md,720,false,false);
+    pywebview.api.reload_from_disk=()=>({success:true,content:'New introduction.\n\n'+md,candidateId:'reload'});
+    pywebview.api.ack_reload_from_disk=()=>({success:true});
+    await reloadFromDisk();
+  },longDocument);
+  expect(await page.locator('.scroll-wrap').evaluate(sw=>sw.scrollTop)).toBe(0);
+});
+
+test('external reload preserves which repeated paragraph is visible',async({page})=>{
+  const md='# Repeated\n\n'+('The same repeated paragraph. '+ 'Text to read. '.repeat(55)+'\n\n').repeat(60);
+  await page.evaluate(async md=>{
+    await loadContent('/tmp/repeated.md',md,720,false,false);
+    const sw=document.querySelector('.scroll-wrap'),p=document.querySelectorAll('#content p')[35];
+    sw.scrollTop+=p.getBoundingClientRect().top-sw.getBoundingClientRect().top+30;
+  },md);
+  const before=await page.locator('#content p').nth(35).evaluate(p=>p.getBoundingClientRect().top);
+  await page.evaluate(async md=>{
+    pywebview.api.reload_from_disk=()=>({success:true,content:'# New heading\n\n'+md,candidateId:'repeated'});
+    pywebview.api.ack_reload_from_disk=()=>({success:true});
+    await reloadFromDisk();
+  },md);
+  const after=await page.locator('#content p').nth(35).evaluate(p=>p.getBoundingClientRect().top);
+  expect(Math.abs(after-before)).toBeLessThan(3);
+});
+
+test('failed external reload acknowledgement leaves the visible document unchanged',async({page})=>{
+  await page.evaluate(async md=>{
+    await loadContent('/tmp/conflict.md',md,720,false,false);
+    pywebview.api.reload_from_disk=()=>({success:true,content:'# Unconfirmed disk content',candidateId:'conflict'});
+    pywebview.api.ack_reload_from_disk=()=>({success:false,conflict:true});
+    window.__reloadResult=await reloadFromDisk();
+  },longDocument);
+  expect(await page.evaluate(()=>window.__reloadResult)).toBe(false);
+  await expect(page.locator('#content h1')).toHaveText('Opening title');
+  expect(await page.locator('#textarea').inputValue()).toBe(longDocument);
 });

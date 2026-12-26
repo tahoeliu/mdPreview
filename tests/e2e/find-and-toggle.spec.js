@@ -48,6 +48,57 @@ test('typing a query in source view never types into the document',async({page})
   expect(after.q).toBe('beta item');
   expect(after.doc).toBe(before);
 });
+test('reopening Find restores its results and source navigation keeps the Find input focused', async ({page}) => {
+  await page.evaluate(async () => {
+    await loadContent('/tmp/find.md', 'İ prefix beta\nBETA', 720, false, false);
+    await toggleView();
+    document.getElementById('textarea').setSelectionRange(0, 0);
+  });
+  await page.keyboard.press('Meta+f');
+  const query = page.locator('#findInput');
+  const count = page.locator('#findCount');
+  const selected = () => page.locator('#textarea').evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd));
+  await query.fill('beta');
+  await expect(count).toHaveText('1/2');
+  expect(await selected()).toBe('beta');
+  await query.press('Enter');
+  await expect(count).toHaveText('2/2');
+  expect(await selected()).toBe('BETA');
+  await expect(query).toBeFocused();
+  await query.press('Meta+Shift+G');
+  await expect(count).toHaveText('1/2');
+  await query.press('Escape');
+  await page.keyboard.press('Meta+f');
+  await expect(query).toHaveValue('beta');
+  await expect(count).toHaveText('1/2');
+  await query.clear();
+  await expect(page.locator('#findNext')).toBeDisabled();
+});
+test('preview Find highlights a literal query across inline Markdown formatting', async ({page}) => {
+  await page.evaluate(() => loadContent('/tmp/find.md', 'İ before [**one** two](https://example.test).', 720, false, false));
+  await page.keyboard.press('Meta+f');
+  await page.locator('#findInput').fill('ONE TWO.');
+  await expect(page.locator('#findCount')).toHaveText('1/1');
+  const parts = page.locator('#content mark.find-highlight.current');
+  await expect(parts).toHaveText(['one', ' two', '.'], {useInnerText: true});
+  await page.keyboard.press('Escape');
+  await expect(parts).toHaveCount(0);
+  await expect(page.locator('#content a strong')).toHaveText('one');
+});
+test('source Replace All follows case-insensitive Find and inserts replacement text literally', async ({page}) => {
+  await page.evaluate(async () => {
+    await loadContent('/tmp/find.md', 'a.b A.B axb', 720, false, false);
+    await toggleView();
+    document.getElementById('textarea').setSelectionRange(0, 0);
+  });
+  await page.keyboard.press('Meta+f');
+  await page.locator('#findInput').fill('a.b');
+  await expect(page.locator('#findCount')).toHaveText('1/2');
+  await page.locator('#replaceInput').fill('$&');
+  await page.getByRole('button', {name: 'Replace all'}).click();
+  await expect(page.locator('#textarea')).toHaveValue('$& $& axb');
+  await expect(page.locator('#findCount')).toHaveText('0/0');
+});
 test('Escape closes Find from the replacement field and returns focus to source',async({page})=>{
   await page.evaluate(()=>toggleView());
   await page.keyboard.press('Meta+f');

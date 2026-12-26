@@ -35,7 +35,7 @@ window.ReadingFeatures = (() => {
     }
     // 没有任务列表标记就不必再对整篇文档做一次 lexer 与逐字符位置映射（大文档下代价很高）。
     if(!/^[ \t>]*(?:[-+*]|\d+[.)])[ \t]+\[[ xX]\]/m.test(markdown))return found;
-    const front=/^\s*---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)\r?\n?/.exec(markdown),offset=front?front[0].length:0;
+    const front=MarkdownPipeline.frontmatter(markdown),offset=front?front[0].length:0;
     const body=markdown.slice(offset);
     visit(MarkdownPipeline.lex(body),body,Array.from({length:body.length},(_,i)=>i+offset));return found.sort((a,b)=>a.offset-b.offset);
   }
@@ -111,5 +111,45 @@ window.ReadingFeatures = (() => {
     requestAnimationFrame(present);
     setTimeout(present, 60);
   }
-  return {tasks,decorate,reset,beforeOutput,resetOpeningView,presentWhenReady};
+  // Reload positions are transient: never persist document text in preferences.
+  const positionBlocks = 'h1,h2,h3,h4,h5,h6,p,pre,li,blockquote,.table-wrap,.math-block,.mermaid-diagram';
+  function reloadPositionBlocks() {
+    return [...document.getElementById('content').querySelectorAll(positionBlocks)]
+      .filter(block => !block.closest('[data-render-only]'));
+  }
+  function captureReloadPosition(sourceMode) {
+    const scroller = document.querySelector('.scroll-wrap');
+    const position = {ratio: scroller.scrollTop / Math.max(1, scroller.scrollHeight - scroller.clientHeight)};
+    if (!scroller.scrollTop || sourceMode) return position;
+    const top = scroller.getBoundingClientRect().top;
+    const blocks = reloadPositionBlocks();
+    let target, box;
+    for (const block of blocks) {
+      const rect = block.getBoundingClientRect();
+      if (!rect.height || rect.bottom <= top) continue;
+      if (!target || (rect.top <= top && rect.height < box.height)) { target = block; box = rect; }
+      if (rect.top > top && target) break;
+    }
+    if (target) {
+      const text = target.textContent;
+      const matches = blocks.filter(block => block.tagName === target.tagName && block.textContent === text);
+      position.anchor = {tag: target.tagName, text, occurrence: matches.indexOf(target), offset: box.top - top};
+    }
+    return position;
+  }
+  function restoreReloadPosition(position) {
+    const scroller = document.querySelector('.scroll-wrap');
+    const anchor = position.anchor;
+    if (anchor) {
+      const matches = reloadPositionBlocks()
+        .filter(block => block.tagName === anchor.tag && block.textContent === anchor.text);
+      const target = matches[anchor.occurrence];
+      if (target) {
+        scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - anchor.offset;
+        return;
+      }
+    }
+    scroller.scrollTop = position.ratio * Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  }
+  return {tasks,decorate,reset,beforeOutput,resetOpeningView,presentWhenReady,captureReloadPosition,restoreReloadPosition};
 })();

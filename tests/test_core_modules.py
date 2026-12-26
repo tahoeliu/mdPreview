@@ -41,6 +41,23 @@ class WatcherTests(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         self.assertEqual(seen[0][0], self.path)
 
+    def test_same_size_and_mtime_changes_trigger_callbacks(self):
+        callback = mock.Mock()
+        self.w.entries['k'] = (self.path, Watcher.stamp(self.path), callback)
+        before = os.stat(self.path)
+        Path(self.path).write_text('two', encoding='utf-8')
+        os.utime(self.path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.w.poll()
+        self.assertEqual(callback.call_count, 1)
+
+        replacement = Path(self.dir.name, 'temporary.md')
+        replacement.write_text('new', encoding='utf-8')
+        os.utime(replacement, ns=(before.st_atime_ns, before.st_mtime_ns))
+        os.replace(replacement, self.path)
+        self.w.poll()
+        self.assertEqual(callback.call_count, 2)
+        self.assertEqual(os.stat(self.path).st_mtime_ns, before.st_mtime_ns)
+
     def test_deletion_reports_none_stamp(self):
         seen = []
         self.w.entries['k'] = (self.path, Watcher.stamp(self.path), lambda p, s: seen.append(s))

@@ -1,10 +1,14 @@
 // 文档查找与匹配定位：由入口显式注入依赖。
 window.DocumentFind = {
+  literalPattern(query) {
+    return new RegExp(query.replace(/[.*+?^$[{}()|\]\\]/g, '\\$&'), 'giu');
+  },
   create(deps) {
     const {
       document, window, scrollTextareaToLine, findRangeBetween, state,
     } = deps;
-    let findState = { query: '', matches: [], currentIdx: -1, scrollTop: 0 };
+    let findState = { matches: [], currentIdx: -1 };
+    let highlights = [];
 
     function openFindBar() {
       const bar = document.getElementById('findBar');
@@ -16,7 +20,7 @@ window.DocumentFind = {
       input.focus();
       const sel = window.getSelection().toString();
       if (sel) { input.value = sel; doFind(); }
-      else { input.select(); }
+      else { input.select(); doFind(); }
     }
 
     function closeFindBar() {
@@ -25,7 +29,8 @@ window.DocumentFind = {
       document.body.classList.remove('has-find-bar');
       clearFindHighlights();
       document.getElementById('findCount').textContent = '';
-      findState = { query: '', matches: [], currentIdx: -1, scrollTop: 0 };
+      findState = { matches: [], currentIdx: -1 };
+      updateFindButtons();
       if (state.isSource) document.getElementById('textarea').focus();
       else document.getElementById('content').focus();
     }
@@ -44,7 +49,8 @@ window.DocumentFind = {
       if (!query) {
         clearFindHighlights();
         document.getElementById('findCount').textContent = '';
-        findState = { query: '', matches: [], currentIdx: -1, scrollTop: 0 };
+        findState = { matches: [], currentIdx: -1 };
+        updateFindButtons();
         return;
       }
 
@@ -55,21 +61,17 @@ window.DocumentFind = {
       }
     }
 
+    function collectMatches(text, query) {
+      findState.text = text;
+      findState.query = query;
+      findState.isSource = state.isSource;
+      return findState.matches = Array.from(text.matchAll(DocumentFind.literalPattern(query)),
+        match => ({ start: match.index, end: match.index + match[0].length }));
+    }
+
     function findInTextarea(query) {
       const textarea = document.getElementById('textarea');
-      const text = textarea.value;
-      const matches = [];
-      const lowerText = text.toLowerCase();
-      const lowerQuery = query.toLowerCase();
-      let pos = 0;
-      while (true) {
-        const idx = lowerText.indexOf(lowerQuery, pos);
-        if (idx === -1) break;
-        matches.push(idx);
-        pos = idx + query.length;
-      }
-      findState.query = query;
-      findState.matches = matches;
+      const matches = collectMatches(textarea.value, query);
 
       const countEl = document.getElementById('findCount');
       if (matches.length === 0) {
@@ -79,7 +81,7 @@ window.DocumentFind = {
         const cursor = textarea.selectionStart;
         let idx = 0;
         for (let i = 0; i < matches.length; i++) {
-          if (matches[i] >= cursor) { idx = i; break; }
+          if (matches[i].start >= cursor) { idx = i; break; }
           idx = i;
         }
         findState.currentIdx = idx;
@@ -91,8 +93,7 @@ window.DocumentFind = {
 
     function scrollToTextareaMatch(idx, keepFocus) {
       const textarea = document.getElementById('textarea');
-      const start = findState.matches[idx];
-      const end = start + findState.query.length;
+      const { start, end } = findState.matches[idx];
       const lines = textarea.value.substring(0, start).split('\n').length; // 1-based
       // Scroll first (leaving ~100px of context above), then select and focus:
       // focusing reveals the caret, and a pre-scrolled caret doesn't fight it.
@@ -105,32 +106,19 @@ window.DocumentFind = {
     }
 
     function clearFindHighlights() {
-      const content = document.getElementById('content');
-      const marks = content.querySelectorAll('mark.find-highlight');
-      for (const mark of marks) {
+      for (const mark of highlights) {
         const parent = mark.parentNode;
-        parent.replaceChild(document.createTextNode(mark.textContent), mark);
+        if (!parent) continue;
+        mark.replaceWith(...mark.childNodes);
         parent.normalize();
       }
+      highlights = [];
     }
 
     function findInContentEditable(query) {
       clearFindHighlights();
       const content = document.getElementById('content');
-      const matches = [];
-      const lowerQuery = query.toLowerCase();
-      const text = content.textContent || '';
-      const lowerText = text.toLowerCase();
-      let pos = 0;
-      while (true) {
-        const idx = lowerText.indexOf(lowerQuery, pos);
-        if (idx === -1) break;
-        matches.push(idx);
-        pos = idx + query.length;
-      }
-
-      findState.query = query;
-      findState.matches = matches;
+      const matches = collectMatches(content.textContent || '', query);
 
       const countEl = document.getElementById('findCount');
       if (matches.length === 0) {
@@ -148,18 +136,37 @@ window.DocumentFind = {
       clearFindHighlights();
       const content = document.getElementById('content');
       if (findState.currentIdx < 0 || findState.currentIdx >= findState.matches.length) return;
-      const start = findState.matches[findState.currentIdx];
-      const range = findRangeBetween(content, start, start + findState.query.length);
+      const { start, end } = findState.matches[findState.currentIdx];
+      const range = findRangeBetween(content, start, end);
       if (!range) return;
-      const mark = document.createElement('mark');
-      mark.className = 'find-highlight current';
-      try {
-        range.surroundContents(mark);
-      } catch (e) {
-        return;
+      const nodes = [];
+      const root = range.commonAncestorContainer;
+      if (root.nodeType === window.Node.TEXT_NODE) {
+        nodes.push(root);
+      } else {
+        const walker = document.createTreeWalker(root, window.NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (range.intersectsNode(node)) nodes.push(node);
+        }
       }
-      if (window.Folding) Folding.reveal(mark);
-      const rect = mark.getBoundingClientRect();
+      const segments = nodes.map(node => ({
+        node,
+        from: node === range.startContainer ? range.startOffset : 0,
+        to: node === range.endContainer ? range.endOffset : node.length,
+      })).filter(({ from, to }) => to > from);
+      for (const { node, from, to } of segments) {
+        const part = document.createRange();
+        part.setStart(node, from);
+        part.setEnd(node, to);
+        const mark = document.createElement('mark');
+        mark.className = 'find-highlight current';
+        part.surroundContents(mark);
+        highlights.push(mark);
+        if (window.Folding) window.Folding.reveal(mark);
+      }
+      const firstMark = highlights[0];
+      if (!firstMark) return;
+      const rect = firstMark.getBoundingClientRect();
       const wrap = document.querySelector('.scroll-wrap');
       const wrapRect = wrap.getBoundingClientRect();
       if (rect.top < wrapRect.top + 60 || rect.bottom > wrapRect.bottom) {
@@ -167,11 +174,18 @@ window.DocumentFind = {
       }
     }
 
-    function findNext() {
+    function navigate(step) {
+      if (!document.getElementById('findBar').classList.contains('visible')) return;
+      const searchable = getSearchableText();
+      const text = state.isSource ? searchable.value : searchable.textContent;
+      if (findState.isSource !== state.isSource || findState.text !== text) {
+        doFind();
+        return;
+      }
       if (findState.matches.length === 0) return;
-      findState.currentIdx = (findState.currentIdx + 1) % findState.matches.length;
+      findState.currentIdx = (findState.currentIdx + step + findState.matches.length) % findState.matches.length;
       if (state.isSource) {
-        scrollToTextareaMatch(findState.currentIdx);
+        scrollToTextareaMatch(findState.currentIdx, document.activeElement.closest('#findBar'));
       } else {
         highlightCurrentMatch();
       }
@@ -179,17 +193,8 @@ window.DocumentFind = {
       updateFindButtons();
     }
 
-    function findPrev() {
-      if (findState.matches.length === 0) return;
-      findState.currentIdx = (findState.currentIdx - 1 + findState.matches.length) % findState.matches.length;
-      if (state.isSource) {
-        scrollToTextareaMatch(findState.currentIdx);
-      } else {
-        highlightCurrentMatch();
-      }
-      document.getElementById('findCount').textContent = (findState.currentIdx + 1) + '/' + findState.matches.length;
-      updateFindButtons();
-    }
+    function findNext() { navigate(1); }
+    function findPrev() { navigate(-1); }
 
     function updateFindButtons() {
       const has = findState.matches.length > 0;
@@ -198,6 +203,7 @@ window.DocumentFind = {
     }
 
 
+    updateFindButtons();
     return {
       openFindBar, closeFindBar, getSearchableText, doFind, findInTextarea, scrollToTextareaMatch, 
       clearFindHighlights, findInContentEditable, highlightCurrentMatch, findNext, findPrev, updateFindButtons,

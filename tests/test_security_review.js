@@ -32,9 +32,43 @@ const {createApp}=require('./helpers');
   app.input('A+edit');
   resolveRead({success:true,content:'B',candidateId:'candidate',documentId:'review'});
   assert.equal(await pending,false);assert.equal(acks,0);assert.equal(w.getCurrentMarkdown(),'A+edit');
+
+  await app.load('A','/tmp/review.md',false,{documentId:'review',revision:0});
+  const priorEpoch=w.reloadFromDisk();
+  await app.load('Reopened','/tmp/review.md',false,{documentId:'review',revision:0});
+  resolveRead({success:true,content:'Stale disk response',candidateId:'old-epoch'});
+  assert.equal(await priorEpoch,false);
+  assert.equal(acks,0);
+  assert.equal(w.getCurrentMarkdown(),'Reopened','同路径和同ID重新打开也必须隔离旧epoch的刷新');
+
+  await app.load('A','/tmp/review.md',false,{documentId:'review',revision:0});
+  let acknowledge, finalizations=0;
+  w.pywebview.api.reload_from_disk=()=>({success:true,content:'B',candidateId:'candidate'});
+  const waitingForAck=new Promise(resolve=>{
+   w.pywebview.api.ack_reload_from_disk=()=>new Promise(release=>{acknowledge=release;resolve();});
+  });
+  w.pywebview.api.finalize_reload_from_disk=()=>{finalizations++;return {success:true};};
+  const pendingAck=w.reloadFromDisk();
+  await waitingForAck;
+  app.input('A+edit during ACK');
+  acknowledge({success:true});
+  assert.equal(await pendingAck,false);
+  assert.equal(finalizations,0);
+  assert.equal(w.getCurrentMarkdown(),'A+edit during ACK');
+
   await app.load('A','/tmp/review.md',false,{documentId:'review',revision:0});
   w.pywebview.api.reload_from_disk=async()=>({success:true,content:'B',candidateId:'candidate',documentId:'review'});
+  w.pywebview.api.ack_reload_from_disk=()=>{acks++;return {success:true};};
   assert.equal(await w.reloadFromDisk(),true);assert.equal(acks,1);
+  assert.equal(finalizations,1);
+
+  await app.load('','/tmp/review.md',false,{documentId:'review',revision:0,readError:'missing'});
+  assert.equal(w.document.getElementById('textarea').readOnly,true);
+  assert.equal(w.document.getElementById('content').getAttribute('contenteditable'),'false');
+  assert.equal(await w.reloadFromDisk(),true);
+  assert.equal(w.document.getElementById('textarea').readOnly,false);
+  assert.equal(w.document.getElementById('content').getAttribute('contenteditable'),'true');
+
   await app.load('A','/tmp/review.md',false,{documentId:'review',revision:0});
   const reads=[];w.pywebview.api.reload_from_disk=()=>new Promise(resolve=>reads.push(resolve));
   const first=w.reloadFromDisk(),second=w.reloadFromDisk();
@@ -44,6 +78,7 @@ const {createApp}=require('./helpers');
   w.pywebview.api.reload_from_disk=async()=>({success:true,content:'D',candidateId:'D'});
   w.pywebview.api.ack_reload_from_disk=async()=>({success:false,conflict:true});
   assert.equal(await w.reloadFromDisk(),false);
+  assert.equal(w.getCurrentMarkdown(),'C','ACK失败不得将未确认的磁盘版本放入干净文档');
   assert.match(w.document.body.textContent,/同步冲突|sync conflict/i,'ACK失败必须明确提示');
  } finally {app.close();}
  const code=fs.readFileSync('frontend/csp-api.js','utf8');

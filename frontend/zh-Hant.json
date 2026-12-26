@@ -399,5 +399,6 @@
   "Insert column left": "在左側插入欄",
   "Insert column right": "在右側插入欄",
   "Row {n} actions": "第 {n} 列操作",
-  "Column {n} actions": "第 {n} 欄操作"
+  "Column {n} actions": "第 {n} 欄操作",
+  "Preview could not finish loading. Switch to Source to continue.": "預覽未能完整載入，請切換至原始碼繼續。"
 }

@@ -62,7 +62,7 @@ Double-click a `.md` file, edit it like Word, and share it as PDF, Word or a web
 
 ### Read: a quiet page with an outline
 
-Long answers get a clickable outline, section folding, your choice of reading font, light or dark appearance, and a gentle progress hint. mdPreview remembers where you stopped and refreshes when the file changes.
+Long answers get a clickable outline, section folding, your choice of reading font, light or dark appearance, and a gentle progress hint. mdPreview refreshes when the file changes while keeping your place in the text.
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/">
@@ -133,7 +133,7 @@ Press `⌘E` to flip between the formatted page and its plain-text Markdown, and
 - GitHub-style alerts (`> [!NOTE]`, `> [!TIP]`)
 - Light, dark or follow the system
 - Adjustable text size, width and reading font
-- Remembers your place; reloads when the file changes
+- Keeps your place during automatic file reloads; reopening starts at the beginning
 - Finder Space-bar preview (Quick Look)
 
 </td>

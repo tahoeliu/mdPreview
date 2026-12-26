@@ -399,5 +399,6 @@
   "Insert column left": "왼쪽에 열 삽입",
   "Insert column right": "오른쪽에 열 삽입",
   "Row {n} actions": "{n}행 작업",
-  "Column {n} actions": "{n}열 작업"
+  "Column {n} actions": "{n}열 작업",
+  "Preview could not finish loading. Switch to Source to continue.": "미리보기를 끝까지 불러오지 못했습니다. 소스로 전환하여 계속하세요."
 }

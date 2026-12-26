@@ -399,5 +399,6 @@
   "Insert column left": "左に列を挿入",
   "Insert column right": "右に列を挿入",
   "Row {n} actions": "{n} 行目の操作",
-  "Column {n} actions": "{n} 列目の操作"
+  "Column {n} actions": "{n} 列目の操作",
+  "Preview could not finish loading. Switch to Source to continue.": "プレビューを読み込めませんでした。ソースに切り替えて続けてください。"
 }

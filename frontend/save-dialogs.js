@@ -1,10 +1,107 @@
-// 关闭确认与保存冲突交互：由入口显式注入依赖。
+// 文档保存、关闭确认与保存冲突交互：由入口显式注入依赖。
 window.SaveDialogs = {
   create(deps) {
     const {
-      document, t, escHtml, ensureTurndown, pushContentToPython, forceCloseWindow, saveFile, saveAsFile, 
-      setModal, closeModal, showStatus, state,
+      document, t, escHtml, ensureTurndown, pushContentToPython, forceCloseWindow,
+      setModal, closeModal, showStatus, state, documentSession, getCurrentMarkdown,
+      currentDocTitle, markSaved, exportAsWrite,
     } = deps;
+    let saveInFlight = null;
+
+    async function queueSave(operation) {
+      if (!deps.Bridge.ready()) {
+        showStatus(t('Save is not ready yet', '保存功能尚未就绪'), true);
+        return { saved: false, error: 'not-ready' };
+      }
+      const identity = documentSession.snapshot();
+      const pending = (saveInFlight || Promise.resolve()).then(async () => {
+        if (!documentSession.isCurrent(identity)) return { saved: false, stale: true };
+        await ensureTurndown();
+        if (!documentSession.isCurrent(identity)) return { saved: false, stale: true };
+        return operation();
+      }).catch(err => {
+        if (documentSession.isCurrent(identity)) {
+          showStatus(t('Save failed: ', '保存失败：') + (err && err.message ? err.message : err), true);
+        }
+        return { saved: false, error: err };
+      });
+      saveInFlight = pending;
+      try {
+        return await pending;
+      } finally {
+        if (saveInFlight === pending) saveInFlight = null;
+      }
+    }
+
+    function saveFile(force = false, suppliedMarkdown = null, options = {}) {
+      const markdown = saveInFlight ? null : suppliedMarkdown;
+      return queueSave(() => writeCurrentFile(force, markdown, options));
+    }
+
+    async function writeCurrentFile(force, suppliedMarkdown, options) {
+      if (state.deletedOnDisk || !state.filePath || state.filePath === 'Untitled.md') return chooseSaveAs();
+      const markdown = suppliedMarkdown !== null ? suppliedMarkdown : getCurrentMarkdown();
+      const snapshot = documentSession.snapshot(markdown);
+      const result = await deps.Bridge.call('save_file', state.filePath, markdown, !!force, snapshot.revision, snapshot.id);
+      if (!documentSession.isCurrent(snapshot)) return { saved: false, stale: true };
+      if (result.success) {
+        const clean = markSaved(markdown, snapshot);
+        showStatus(force ? t('Saved current version', '已保存当前版本') : t('Saved', '已保存'));
+        return { saved: clean, snapshotSaved: true };
+      }
+      if (result.deleted) {
+        state.deletedOnDisk = true;
+        return chooseSaveAs();
+      }
+      if (result.conflict) {
+        showSaveConflictDialog(result.path || state.filePath, markdown, options);
+        return { saved: false, conflict: true };
+      }
+      showStatus(result.error ? t('Save failed: ', '保存失败：') + result.error : t('Save failed', '保存失败'), true);
+      return { saved: false, error: result.error || 'save-failed' };
+    }
+
+    function saveAsFile() {
+      return queueSave(chooseSaveAs);
+    }
+
+    async function chooseSaveAs() {
+      const identity = documentSession.snapshot();
+      const result = await deps.Bridge.call('save_as_choose', currentDocTitle() + '.md');
+      if (!documentSession.isCurrent(identity)) return { saved: false, stale: true };
+      if (result && result.success) {
+        const markdown = getCurrentMarkdown();
+        const snapshot = documentSession.snapshot(markdown);
+        const { path, format } = result;
+        if (format === 'md') {
+          const saveRes = await deps.Bridge.call('save_file', path, markdown, true, snapshot.revision, snapshot.id);
+          if (!documentSession.isCurrent(snapshot)) return { saved: false, stale: true };
+          if (saveRes && saveRes.success) {
+            state.filePath = path;
+            state.deletedOnDisk = false;
+            const clean = markSaved(markdown, snapshot);
+            showStatus(t('Saved', '已保存'));
+            return { saved: clean, snapshotSaved: true, path };
+          }
+          showStatus(t('Save failed: ', '保存失败：') + ((saveRes && saveRes.error) || ''), true);
+          return { saved: false, error: (saveRes && saveRes.error) || 'save-failed' };
+        }
+        // Saved as another format: export only, keep the working file untouched.
+        const writeRes = await exportAsWrite(path, format);
+        if (!documentSession.isCurrent(snapshot)) return { saved: false, stale: true };
+        if (writeRes && writeRes.success) {
+          showStatus(t('Saved', '已保存'));
+          return { saved: false, exported: true, path };
+        }
+        showStatus(t('Save failed: ', '保存失败：') + ((writeRes && writeRes.error) || ''), true);
+        return { saved: false, error: (writeRes && writeRes.error) || 'save-failed' };
+      } else if (result && !result.cancelled) {
+        showStatus(result.error ? t('Save failed: ', '保存失败：') + result.error : t('Save failed', '保存失败'), true);
+        return { saved: false, error: result.error || 'save-failed' };
+      }
+      return { saved: false, cancelled: true };
+    }
+
     async function promptBeforeClose(force = false) {
       await ensureTurndown();
       if (state.isDirty) await pushContentToPython(true);
@@ -115,7 +212,7 @@ window.SaveDialogs = {
 
 
     return {
-      promptBeforeClose, showSaveConflictDialog,
+      promptBeforeClose, showSaveConflictDialog, saveFile, saveAsFile,
     };
   }
 };

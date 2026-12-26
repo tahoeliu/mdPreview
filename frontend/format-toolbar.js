@@ -25,7 +25,8 @@ window.FormatToolbar = (() => {
       return node && (node.nodeType === 1 ? node : node.parentElement);
     }
     function inside(tag) { const el = currentElement(); return el && el.closest && content.contains(el) ? el.closest(tag) : null; }
-    function blocked() { const el = currentElement(); return !!(el && el.closest && el.closest(BLOCKED)); }
+    const previewLoading = () => content.hasAttribute('data-partial');
+    function blocked() { const el = currentElement(); return previewLoading() || !!(el && el.closest && el.closest(BLOCKED)); }
     function changed() { content.dispatchEvent(new Event('input', { bubbles: true })); }
     function run(command, value) { if (blocked()) return; content.focus(); document.execCommand(command, false, value); }
     function toggleBlock(tag) { run('formatBlock', inside(tag) ? 'p' : tag); }
@@ -86,6 +87,7 @@ window.FormatToolbar = (() => {
     function cellInfo() { const cell = inside('td, th'); return cell ? { cell, row: cell.parentElement, table: cell.closest('table'), index: cell.cellIndex, rowIndex: cell.parentElement.rowIndex } : null; }
     // 复制整张表、改完后整体替换：浏览器把它记成一步可撤销的编辑
     function rewrite(info, mutate, rowIndex, colIndex) {
+      if (previewLoading()) return;
       const tableIndex = [...content.querySelectorAll('table')].indexOf(info.table);
       const copy = info.table.cloneNode(true); mutate(copy);
       const r = document.createRange(); r.selectNode(info.table);
@@ -145,18 +147,30 @@ window.FormatToolbar = (() => {
     const insertMath = () => insertRendered('$$\nE = mc^2\n$$');
     const insertNote = () => insertRendered('> [!NOTE]\n> ' + t('Write your note here.', '在这里写提示内容。'));
     function insertImage() {
+      if (previewLoading()) return;
+      const path = filePath;
+      const id = documentSession.id;
+      if (!path || path === 'Untitled.md') {
+        showStatus(t('Save the document before inserting an image', '请先保存文档再插入图片'), true);
+        return;
+      }
       const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/png,image/jpeg,image/gif,image/webp';
       picker.addEventListener('change', async () => {
         const file = picker.files && picker.files[0]; if (!file) return;
         try {
-          if (!window.filePath || window.filePath === 'Untitled.md') { showStatus(t('Save the document before inserting an image', '请先保存文档再插入图片'), true); return; }
           const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+          if (id !== documentSession.id || path !== filePath || closing || previewLoading()) return;
           const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[file.type]; if (!ext) throw new Error('unsupported');
-          const saved = await Bridge.call('save_image_asset', window.filePath, data, ext, file.name, documentSession.id);
+          const saved = await Bridge.call('save_image_asset', path, data, ext, file.name, id);
+          if (id !== documentSession.id || path !== filePath || closing) return;
           if (!saved || !saved.success) throw new Error('save-failed');
-          const base = window.filePath.split('/').slice(0, -1).join('/');
-          const img = document.createElement('img'); img.setAttribute('src', 'file://' + base + '/' + saved.path); img.setAttribute('data-original-src', saved.path); img.alt = (file.name || '').replace(/\.[^.]+$/, '');
-          insertBlockHTML('<p>' + img.outerHTML + '</p>');
+          const paragraph = document.createElement('p');
+          const img = document.createElement('img');
+          img.setAttribute('src', saved.path);
+          img.alt = (file.name || '').replace(/\.[^.]+$/, '');
+          paragraph.append(img);
+          window.rewriteRelativeImages(paragraph);
+          insertBlockHTML(paragraph.outerHTML);
         } catch (e) { showStatus(t('Image save failed', '图片保存失败'), true); }
       });
       picker.click();
@@ -410,6 +424,7 @@ window.FormatToolbar = (() => {
     function togglePinned() { setPinned(!pinned); return pinned; }
     new MutationObserver(() => document.body.classList.toggle('has-edit-bar', !bar.hidden)).observe(bar, { attributes: true, attributeFilter: ['hidden'] });
     new MutationObserver(() => { if (content.classList.contains('hidden')) { if (pinned) bar.hidden = true; else hide(); } else if (pinned && bar.hidden) { bar.hidden = false; build(); refresh(); } }).observe(content, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(refresh).observe(content, { attributes: true, attributeFilter: ['data-partial'] });
 
     // 只有用户亲手点击/键入才算进入编辑；程序自动移动光标（打开文件、跳转标题）不触发
     content.addEventListener('mouseup', e => {
@@ -500,7 +515,7 @@ window.FormatToolbar = (() => {
       overlay.append(highlights, rails, actions); document.body.append(overlay);
       let table = null, selected = null, dismissTimer = 0, frame = 0;
       function cancelDismiss() { clearTimeout(dismissTimer); dismissTimer = 0; }
-      const usable = () => table && content.contains(table) && !content.classList.contains('hidden') && table.isContentEditable && !table.closest(BLOCKED);
+      const usable = () => table && content.contains(table) && !previewLoading() && !content.classList.contains('hidden') && table.isContentEditable && !table.closest(BLOCKED);
       function dismiss() {
         cancelDismiss(); table = null; selected = null; overlay.hidden = true;
         actions.hidden = true; rails.replaceChildren(); highlights.replaceChildren();
@@ -633,7 +648,7 @@ window.FormatToolbar = (() => {
       document.addEventListener('mousemove', event => {
         if (overlay.contains(event.target)) { cancelDismiss(); return; }
         const next = event.target.closest?.('table');
-        if (next && content.contains(next) && next.isContentEditable && !content.classList.contains('hidden') && !next.closest(BLOCKED)) {
+        if (next && content.contains(next) && !previewLoading() && next.isContentEditable && !content.classList.contains('hidden') && !next.closest(BLOCKED)) {
           if (!selected) reveal(next); else cancelDismiss();
         } else if (!selected && table && !dismissTimer) dismissTimer = setTimeout(dismiss, 160);
       });

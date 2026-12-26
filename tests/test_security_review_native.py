@@ -71,7 +71,32 @@ class ReviewRegression(unittest.TestCase):
             self.assertFalse(api.ack_reload_from_disk(old['candidateId'],api.document_id,0)['success'])
             self.assertEqual(api._reload_candidate['id'],new['candidateId'])
             self.assertTrue(api.ack_reload_from_disk(new['candidateId'],api.document_id,0)['success'])
+            self.assertEqual(api.file_content,'A')
+            self.assertTrue(api.finalize_reload_from_disk(new['candidateId'],api.document_id,0)['success'])
             self.assertEqual(api.file_content,'C')
+
+    def test_edit_during_ack_keeps_old_baseline_and_blocks_overwrite(self):
+        import mdPreview as app
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder).resolve()/'doc.md'
+            file.write_text('old UI')
+            api = app.MarkdownAPI(str(file))
+            api.file_content = api.cached_content = 'old UI'
+            api._record_baseline_stat(str(file))
+            old_baseline = api.baseline_stamp
+            file.write_text('external edit')
+            candidate = api.reload_from_disk(api.document_id, 0)
+            self.assertTrue(api.ack_reload_from_disk(candidate['candidateId'], api.document_id, 0)['success'])
+            self.assertEqual(api.baseline_stamp, old_baseline)
+            self.assertEqual(api.file_content, 'old UI')
+
+            with patch.object(app, '_write_draft', return_value='draft'):
+                self.assertTrue(api.store_content('old UI + edit', 1, api.document_id)['success'])
+            rejected = api.finalize_reload_from_disk(candidate['candidateId'], api.document_id, 0)
+            self.assertTrue(rejected['conflict'])
+            saved = api.save_file(str(file), 'old UI + edit', False, 1, api.document_id)
+            self.assertTrue(saved['conflict'])
+            self.assertEqual(file.read_text(), 'external edit')
 
     def test_body_native_failure_settles_once(self):
         from mdpreview_core.csp_bridge import run_body
@@ -90,12 +115,12 @@ class ReviewRegression(unittest.TestCase):
             api = app.MarkdownAPI(str(file))
             api.file_content = api.cached_content = 'A'
             api._record_baseline_stat(str(file))
-            baseline = (api.baseline_mtime_ns,api.baseline_size)
+            baseline = api.baseline_stamp
             file.write_text('B')
             candidate = api.reload_from_disk(api.document_id,0)
             self.assertTrue(candidate['success'])
             self.assertEqual(api.file_content,'A')
-            self.assertEqual((api.baseline_mtime_ns,api.baseline_size),baseline)
+            self.assertEqual(api.baseline_stamp,baseline)
             api.is_dirty=True;api.revision=1;api.cached_content='A+edit'
             self.assertFalse(api.ack_reload_from_disk(candidate['candidateId'],api.document_id,0)['success'])
             saved=api.save_file(str(file),'A+edit',False,1,api.document_id)

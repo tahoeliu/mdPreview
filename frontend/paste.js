@@ -4,7 +4,7 @@ window.MarkdownPaste = {
     const {
       document, window, DOMParser, NodeFilter, setTimeout, clearTimeout, t, setModal, showStatus, 
       ensureTurndown, insertMarkdownSnippet, sanitizeHtmlString, escHtml, balanceTableColumns, 
-      rewriteRelativeImages, markRenderedContentEdited, state,
+      rewriteRelativeImages, markRenderedContentEdited, documentSession, state,
     } = deps;
     function normalizeWhitespace(s) {
       return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -371,7 +371,7 @@ window.MarkdownPaste = {
     // so async clipboard reads cannot lose the caret.
     function pasteMdIntoRendered(md, savedSel) {
       const content = document.getElementById('content');
-      if (!content) return;
+      if (state.isSource || !canPaste() || !content) return;
       const s = String(md || '').trim();
       if (!s) return;
       restoreRenderedSelection(savedSel);
@@ -417,6 +417,16 @@ window.MarkdownPaste = {
       markRenderedContentEdited();
     }
 
+    function canPaste() {
+      if (state.closing) return false;
+      if (state.isSource) return !document.getElementById('textarea').readOnly;
+      if (window.__mdPartialRender) {
+        showStatus(t('Loading the rest…', '正在载入后续内容…'));
+        return false;
+      }
+      return document.getElementById('content').getAttribute('contenteditable') === 'true';
+    }
+
     function compactRenderedHtml(html) {
       try {
         const tmp = document.createElement('div');
@@ -460,8 +470,11 @@ window.MarkdownPaste = {
     let pasteLastTs = 0;
     async function pasteAsMarkdown() {
       const now = Date.now();
-      if (state.closing || now - pasteLastTs < 50) return;
+      if (now - pasteLastTs < 50 || !canPaste()) return;
       pasteLastTs = now;
+      const session = documentSession.snapshot();
+      const source = state.isSource;
+      const stillEditing = () => documentSession.isCurrent(session) && source === state.isSource && canPaste();
       // Snapshot the current selection synchronously *before* any async call.
       // pasteAsMarkdown is async (reads clipboard via the pywebbridge); during
       // those awaits the browser can clear/alter the DOM selection, which makes
@@ -473,12 +486,14 @@ window.MarkdownPaste = {
         savedSel = { node: range.startContainer, offset: range.startOffset };
       }
       await ensureTurndown();
+      if (!stillEditing()) return;
       let clip = null;
       try {
         clip = await readClipboardBest();
       } catch (e) {
         clip = null;
       }
+      if (!stillEditing()) return;
       if (!clip || clip.format === 'none') {
         showStatus(t('Clipboard is empty or unreadable', '剪贴板为空或无法读取'), true);
         return;

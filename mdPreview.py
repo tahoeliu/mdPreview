@@ -148,7 +148,8 @@ def _is_chinese_locale():
 
 
 def _locale_bundle():
-    language = load_config().get('settings', {}).get('language', 'system')
+    from mdpreview_core.settings import settings
+    language = settings(load_config())['language']
     if language == 'system':
         language = os.environ.get('MDPREVIEW_LANGUAGE')
         if not language:
@@ -444,16 +445,19 @@ def _read_draft(path):
     return None, None
 
 
-def _check_draft_for_file(file_path, document_id=None):
+def _check_draft_for_file(file_path, original, document_id=None):
     if not file_path:
         return None
     record = DraftStore(DRAFT_DIR).read(file_path, document_id)
-    original = _safe_read_text(file_path) if os.path.exists(file_path) else None
     if record and record['content'] != original:
         return record['content']
     legacy, modified = _read_draft(file_path)
-    if legacy is not None and legacy != original and (original is None or modified > os.path.getmtime(file_path)):
-        return legacy
+    if legacy is not None and legacy != original:
+        try:
+            if modified > os.path.getmtime(file_path):
+                return legacy
+        except FileNotFoundError:
+            return legacy
     return None
 
 
@@ -955,22 +959,17 @@ class MarkdownAPI:
         self.is_untitled = not file_path  # True for blank "New File" documents
         self.read_error = None
         self.recovery_conflict = False
+        self.deleted_on_disk = False
         self.encoding = 'utf-8'    # Preserve the source file encoding on save
-        self.baseline_mtime_ns = None
-        self.baseline_size = None
+        self.baseline_stamp = None
         self.close_confirmed = False  # True after the user explicitly chooses to close
 
     def _record_baseline_stat(self, path):
         from mdpreview_core.watcher import watcher
         if path and self.window:
-            watcher.watch(id(self), path, self._external_change)
-        try:
-            stat = os.stat(path)
-            self.baseline_mtime_ns = getattr(stat, 'st_mtime_ns', int(stat.st_mtime * 1_000_000_000))
-            self.baseline_size = stat.st_size
-        except Exception:
-            self.baseline_mtime_ns = None
-            self.baseline_size = None
+            self.baseline_stamp = watcher.watch(id(self), path, self._external_change)
+        else:
+            self.baseline_stamp = watcher.stamp(path) if path else None
 
     def quit_prompt_started(self, document_id=None):
         """The window received the quit question; from here on only the person's answer is awaited."""
@@ -1113,22 +1112,25 @@ class MarkdownAPI:
         if preferences['appearance'] != 'system':
             _apply_appearance(preferences['appearance'])
         from mdpreview_core.reading_state import position_key
-        position = cfg.get('reading_positions', {}).get(position_key(self.file_path), {}) if self.file_path else {}
+        positions = cfg.get('reading_positions')
+        position = positions.get(position_key(self.file_path), {}) if self.file_path and isinstance(positions, dict) else {}
+        if not isinstance(position, dict):
+            position = {}
         base = {'i18n': _locale_bundle(), 'readingPosition': position, 'pageWidth': page_width, 'settings': preferences, 'fontSize': preferences['font_size'],
                 'hash': self.pending_hash, 'isZh': _is_chinese_locale() if preferences['language'] == 'system' else preferences['language'].startswith('zh'),
                 'documentId': self.document_id, 'revision': self.revision,
                 'recoverableDrafts': [draft for draft in DraftStore(DRAFT_DIR).recoverable()
                                       if draft['documentId'] not in {api.document_id for api in _window_apis.values()}]}
-        if self.file_path and os.path.exists(self.file_path):
+        if self.file_path:
             try:
+                self._record_baseline_stat(self.file_path)
                 content, encoding = _detect_text_encoding(self.file_path)
                 self.read_error = None
                 self.recovery_conflict = False
                 self.encoding = encoding
                 self.file_content = content
-                self._record_baseline_stat(self.file_path)
                 # Check for a newer draft (unsaved changes from a previous session)
-                draft_content = _check_draft_for_file(self.file_path, self.document_id)
+                draft_content = _check_draft_for_file(self.file_path, content, self.document_id)
                 if draft_content is not None:
                     # Draft is newer and different — load it so the user
                     # doesn't lose unsaved work from a crash/quit.
@@ -1286,6 +1288,8 @@ class MarkdownAPI:
             self.encoding = 'utf-8'
             self.read_error = None
             self.recovery_conflict = False
+            self.deleted_on_disk = False
+            self.baseline_stamp = None
             self.file_path = None
             self.is_untitled = True
             self.is_dirty = False
@@ -1333,6 +1337,7 @@ class MarkdownAPI:
                 with self._session_lock:
                     if identity != self.document_id:
                         return {'success': False, 'stale': True, 'error': 'Document changed during save'}
+                    self._reload_candidate = None
                     self.file_path = path
                     self.file_content = content
                     self.saved_revision = save_revision
@@ -1700,61 +1705,97 @@ class MarkdownAPI:
             from mdpreview_core.watcher import watcher
             if watcher.stamp(path) != stamp:
                 return
-            if stamp == (self.baseline_mtime_ns, self.baseline_size):
+            if stamp == self.baseline_stamp:
                 return
             self.recovery_conflict = True
             identity = self.document_id
-            if stamp is None:
-                self.deleted_on_disk = True
-                window = self.window
-                if HAS_COCOA:
-                    AppHelper.callAfter(lambda: window.set_title(os.path.basename(path) + _t(' (deleted)', '（已删除）')))
-        _dispatch_js_to(self.window, 'handleExternalChange('+json.dumps(identity)+','+json.dumps(stamp is None)+')')
+            window = self.window
+        if not HAS_COCOA:
+            return
+
+        def notify():
+            if (self.document_id != identity or self.window is not window or self.file_path != path
+                    or self.close_confirmed or stamp == self.baseline_stamp or watcher.stamp(path) != stamp):
+                return
+            deleted = stamp is None
+            if deleted or self.deleted_on_disk:
+                title = os.path.basename(path)
+                if deleted:
+                    title += _t(' (deleted)', '（已删除）')
+                if window.events.shown.is_set():
+                    window.set_title(_edited_title(title, self.is_dirty))
+            self.deleted_on_disk = deleted
+            _dispatch_js_to(window, 'handleExternalChange('+json.dumps(identity)+','+json.dumps(deleted)+')')
+
+        AppHelper.callAfter(notify)
 
     def reload_from_disk(self, document_id, revision):
+        from mdpreview_core.watcher import watcher
         with self._save_lock, self._session_lock:
             if document_id != self.document_id or self.is_dirty or revision != self.revision:
                 return {'success': False, 'conflict': True}
             if not self.file_path or not os.path.isfile(self.file_path):
                 return {'success': False, 'deleted': True}
             try:
-                before = os.stat(self.file_path)
+                before = watcher.stamp(self.file_path)
                 content, encoding = _detect_text_encoding(self.file_path)
-                after = os.stat(self.file_path)
-                stamp = (after.st_mtime_ns, after.st_size, after.st_ino)
-                if stamp != (before.st_mtime_ns, before.st_size, before.st_ino):
+                stamp = watcher.stamp(self.file_path)
+                if stamp is None or stamp != before:
                     return {'success': False, 'conflict': True}
                 candidate = {'id': uuid.uuid4().hex, 'document': document_id, 'revision': revision,
-                             'content': content, 'encoding': encoding, 'stamp': stamp}
+                             'path': self.file_path, 'content': content, 'encoding': encoding,
+                             'stamp': stamp, 'verified': False}
                 self._reload_candidate = candidate
                 return {'success': True, 'content': content, 'documentId': self.document_id,
                         'candidateId': candidate['id']}
             except (OSError, UnicodeError):
                 return {'success': False, 'error': 'reload-failed'}
 
+    def _matching_reload_candidate(self, candidate_id, document_id, revision):
+        candidate = getattr(self, '_reload_candidate', None)
+        if (candidate and candidate['id'] == candidate_id and document_id == self.document_id
+                and candidate['document'] == document_id and candidate['revision'] == revision
+                and candidate['path'] == self.file_path and self.revision == revision and not self.is_dirty):
+            return candidate
+        return None
+
     def ack_reload_from_disk(self, candidate_id, document_id, revision):
+        """Validate the disk snapshot while the editor still has its previous content."""
+        from mdpreview_core.watcher import watcher
         with self._save_lock, self._session_lock:
-            candidate = getattr(self, '_reload_candidate', None)
-            if (not candidate or candidate['id'] != candidate_id or document_id != self.document_id
-                    or candidate['document'] != document_id or candidate['revision'] != revision
-                    or self.revision != revision or self.is_dirty):
+            candidate = self._matching_reload_candidate(candidate_id, document_id, revision)
+            if not candidate:
                 return {'success': False, 'conflict': True}
-            self._reload_candidate = None
             self.recovery_conflict = True
             try:
-                stamp = os.stat(self.file_path)
-                current, encoding = _detect_text_encoding(self.file_path)
-                if ((stamp.st_mtime_ns, stamp.st_size, stamp.st_ino) != candidate['stamp']
-                        or current != candidate['content']):
+                candidate['verified'] = False
+                if watcher.stamp(self.file_path) != candidate['stamp']:
                     return {'success': False, 'conflict': True}
-                self.file_content = self.cached_content = current
-                self.encoding = encoding
-                self.baseline_mtime_ns, self.baseline_size = candidate['stamp'][:2]
-                self.recovery_conflict = False
-                self.deleted_on_disk = False
+                current, _ = _detect_text_encoding(self.file_path)
+                if watcher.stamp(self.file_path) != candidate['stamp'] or current != candidate['content']:
+                    return {'success': False, 'conflict': True}
+                candidate['verified'] = True
                 return {'success': True}
             except (OSError, UnicodeError):
                 return {'success': False, 'conflict': True}
+
+    def finalize_reload_from_disk(self, candidate_id, document_id, revision):
+        """Commit only after the editor has applied the verified snapshot."""
+        from mdpreview_core.watcher import watcher
+        with self._save_lock, self._session_lock:
+            candidate = self._matching_reload_candidate(candidate_id, document_id, revision)
+            if not candidate or not candidate['verified']:
+                return {'success': False, 'conflict': True}
+            self._reload_candidate = None
+            if watcher.stamp(self.file_path) != candidate['stamp']:
+                return {'success': False, 'conflict': True}
+            self.file_content = self.cached_content = candidate['content']
+            self.encoding = candidate['encoding']
+            self.read_error = None
+            self.baseline_stamp = candidate['stamp']
+            self.recovery_conflict = False
+            self.deleted_on_disk = False
+            return {'success': True}
 
     def save_image_asset(self, doc_path, base64_data, ext, suggested_name='', document_id=None):
         from mdpreview_core.images import save_asset
@@ -2473,6 +2514,8 @@ def load_config():
         if os.path.exists(path):
             with open(path, 'r') as f:
                 cfg = json.load(f)
+            if not isinstance(cfg, dict):
+                return {}
             if path == LEGACY_CONFIG_FILE:
                 save_config(cfg)
             return cfg
@@ -3049,8 +3092,6 @@ def create_window(file_path=None, x=None, y=None):
         if file_path in _opened_files:
             _focus_existing_file(file_path)
             return
-        with _state_lock:
-            _opened_files.add(file_path)
 
     placement = _placement_for_new_window(900, 680) if x is None and y is None else None
     screen = None
@@ -3072,11 +3113,20 @@ def create_window(file_path=None, x=None, y=None):
         except Exception:
             screen = None
 
-    api = MarkdownAPI(file_path)
     html_path = get_resource_path('index.html')
     title = os.path.basename(file_path) if file_path else 'mdPreview'
 
+    if file_path:
+        with _state_lock:
+            already_open = file_path in _opened_files
+            if not already_open:
+                _opened_files.add(file_path)
+        if already_open:
+            _focus_existing_file(file_path)
+            return
+    win = None
     try:
+        api = MarkdownAPI(file_path)
         win = webview.create_window(
             title=title,
             url=html_path,
@@ -3101,9 +3151,9 @@ def create_window(file_path=None, x=None, y=None):
         _window_count[0] += 1
         return win
     except Exception:
-        # Do NOT swallow: window creation failure is exactly the kind of
-        # silent break that killed double-click-open before (NSWindow must be
-        # created on the main thread). Log it so it is diagnosable.
+        if file_path and win is None:
+            with _state_lock:
+                _opened_files.discard(file_path)
         log_exception('create_window failed')
 
 
@@ -3196,7 +3246,7 @@ def handle_opened_file(file_path, main_window=None, main_api=None, prefer_blank=
     """Handle a file opened via Apple Event or argv"""
     global _initial_file_handled
 
-    if not file_path or not os.path.exists(file_path):
+    if not file_path or not os.path.isfile(file_path):
         return
 
     valid_extensions = ('.md', '.markdown', '.mdown', '.mkd', '.mkdown', '.txt')
@@ -4266,7 +4316,7 @@ def main():
     valid_extensions = ('.md', '.markdown', '.mdown', '.mkd', '.mkdown', '.txt')
     if len(sys.argv) > 1:
         for arg in sys.argv[1:]:
-            if arg and os.path.exists(arg) and arg.lower().endswith(valid_extensions):
+            if arg and os.path.isfile(arg) and arg.lower().endswith(valid_extensions):
                 file_paths.append(os.path.abspath(arg))
     file_path = file_paths[0] if file_paths else None
 
@@ -4479,12 +4529,13 @@ def _get_current_version():
         value = info.get('CFBundleShortVersionString') if info else None
         if value:
             return value
-        return open(get_resource_path('VERSION')).read().strip()
     except Exception:
-        try:
-            return open(get_resource_path('VERSION')).read().strip()
-        except OSError:
-            return '0.0.0'
+        pass
+    try:
+        with open(get_resource_path('VERSION'), encoding='utf-8') as version_file:
+            return version_file.read().strip()
+    except OSError:
+        return '0.0.0'
 
 
 def _fetch_latest_version():

@@ -399,5 +399,6 @@
   "Insert column left": "Insert column left",
   "Insert column right": "Insert column right",
   "Row {n} actions": "Row {n} actions",
-  "Column {n} actions": "Column {n} actions"
+  "Column {n} actions": "Column {n} actions",
+  "Preview could not finish loading. Switch to Source to continue.": "Preview could not finish loading. Switch to Source to continue."
 }

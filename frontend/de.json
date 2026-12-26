@@ -399,5 +399,6 @@
   "Insert column left": "Spalte links einfügen",
   "Insert column right": "Spalte rechts einfügen",
   "Row {n} actions": "Aktionen für Zeile {n}",
-  "Column {n} actions": "Aktionen für Spalte {n}"
+  "Column {n} actions": "Aktionen für Spalte {n}",
+  "Preview could not finish loading. Switch to Source to continue.": "Die Vorschau konnte nicht vollständig geladen werden. Wechseln Sie zum Quelltext, um fortzufahren."
 }

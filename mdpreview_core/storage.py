@@ -141,11 +141,12 @@ class DraftStore:
         with self.lock:
             try:
                 record = json.loads((self.directory / (self.key(path, document_id) + '.json')).read_text())
-                if (record.get('schema') != 1 or not isinstance(record.get('content'), str)
+                if (not isinstance(record, dict) or record.get('schema') != 1
+                        or not isinstance(record.get('content'), str)
                         or type(record.get('revision')) is not int):
                     return None
                 return record
-            except (FileNotFoundError, ValueError, KeyError, TypeError):
+            except (OSError, ValueError, KeyError, TypeError):
                 return None
 
     def remove(self, path, document_id):
@@ -160,9 +161,14 @@ class DraftStore:
             legacy = self.directory / (hashlib.sha256(b'Untitled.md').hexdigest()[:24] + '.md')
             if legacy.is_file():
                 import uuid
-                identity = str(uuid.uuid4())
-                self.write(None, identity, 1, legacy.read_text(encoding='utf-8'))
-                legacy.unlink()
+                try:
+                    content = legacy.read_text(encoding='utf-8')
+                except (OSError, UnicodeError):
+                    pass
+                else:
+                    identity = str(uuid.uuid4())
+                    self.write(None, identity, 1, content)
+                    legacy.unlink()
         for file in sorted(self.directory.glob('untitled-*.json')):
             identity = file.stem.removeprefix('untitled-')
             try:

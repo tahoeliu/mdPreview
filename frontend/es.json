@@ -399,5 +399,6 @@
   "Insert column left": "Insertar columna a la izquierda",
   "Insert column right": "Insertar columna a la derecha",
   "Row {n} actions": "Acciones de la fila {n}",
-  "Column {n} actions": "Acciones de la columna {n}"
+  "Column {n} actions": "Acciones de la columna {n}",
+  "Preview could not finish loading. Switch to Source to continue.": "No se pudo cargar la vista previa completa. Cambia al código fuente para continuar."
 }

@@ -1,6 +1,5 @@
 const documentSession = new DocumentSession();
 let appSettings={remote_images:'ask',auto_update:true,auto_reload:true,font_size:16,page_width:720,restore_session:false,language:'system',format_bar:false,reading_font:'sans',toggle_shortcut:'cmd+e'};
-let saveInFlight = null;
 let syncInFlight = null;
 let syncRetryCount = 0;
 let isSource = false;
@@ -251,6 +250,7 @@ var {
   clearTimeout,
   t: (...args) => t(...args),
   preprocessMarkdownExtensions: (...args) => preprocessMarkdownExtensions(...args),
+  showStatus: (...args) => showStatus(...args),
   renderFrontmatter: (...args) => renderFrontmatter(...args),
   renderMathPlaceholders: (...args) => renderMathPlaceholders(...args),
   renderFootnotes: (...args) => renderFootnotes(...args),
@@ -492,6 +492,7 @@ var {
   balanceTableColumns: (...args) => balanceTableColumns(...args),
   rewriteRelativeImages: (...args) => rewriteRelativeImages(...args),
   markRenderedContentEdited: (...args) => markRenderedContentEdited(...args),
+  documentSession,
   state: {
     get isSource() { return isSource; },
     set isSource(value) { isSource = value; },
@@ -788,7 +789,7 @@ var {
       isZh = zh;
       applyStaticUiLanguage();
     }
-    await renderMarkdown(content, document.getElementById('content'), { progressive: !meta.hash && !meta.readingPosition && !meta.readError });
+    await renderMarkdown(content, document.getElementById('content'), { progressive: !meta.hash && !meta.readError });
     if (loadEpoch !== documentSession.epoch) return;
     syncHighlight();
     isDirty = !!draftRecovered || documentSession.revision > loadRevision;
@@ -864,26 +865,33 @@ var {
     if (event.isTrusted && event.target.closest?.('.scroll-wrap,.toc-sidebar')) readingInteraction = true;
   }, {capture:true,passive:true});
   function readingPosition(){const sw=document.querySelector('.scroll-wrap');return {ratio:sw.scrollTop/Math.max(1,sw.scrollHeight-sw.clientHeight),headingId:getActiveTocTarget()||''};}
-  function restoreReading(position){if(!position)return;if(position.headingId&&document.getElementById(position.headingId))scrollToHash('#'+position.headingId);else{const sw=document.querySelector('.scroll-wrap');sw.scrollTop=(position.ratio||0)*Math.max(0,sw.scrollHeight-sw.clientHeight);}}
   document.querySelector('.scroll-wrap').addEventListener('scroll',()=>{clearTimeout(readingTimer);if(closing||!readingInteraction)return;const id=documentSession.id;readingTimer=setTimeout(()=>{if(!closing&&id===documentSession.id)Bridge.callSafe('save_reading_position',readingPosition(),id);},500);},{passive:true});
   let reloadRequest=0;
   async function reloadFromDisk(){
     if(isDirty||closing||outputBusy)return false;
     const request=++reloadRequest;
-    const id=documentSession.id,revision=documentSession.revision,position=readingPosition();
-    const current=()=>request===reloadRequest&&id===documentSession.id&&revision===documentSession.revision&&!isDirty&&!closing;
+    const identity=documentSession.snapshot(),id=identity.id,revision=identity.revision,path=filePath;
+    const sameDocument=()=>request===reloadRequest&&documentSession.isCurrent(identity)&&path===filePath&&!closing;
+    const current=()=>sameDocument()&&revision===documentSession.revision&&!isDirty;
     const conflict=()=>showStatus(isZh?'同步冲突：未确认磁盘版本，请重试刷新或另存为。':'Disk sync conflict: retry reload or use Save As.',true);
     try {
       const result=await Bridge.call('reload_from_disk',id,revision);
       if(!current())return false;
       if(!result.success){conflict();return false;}
-      document.getElementById('textarea').value=result.content;renderedDirty=false;lastPushedHash=result.content;
-      await renderMarkdown(result.content,document.getElementById('content'));
-      if(!current())return false;
       const acknowledged=await Bridge.call('ack_reload_from_disk',result.candidateId,id,revision);
       if(!current())return false;
       if(!acknowledged?.success){conflict();return false;}
-      syncHighlight();restoreReading(position);showStatus(t('File updated externally','文件已在外部更新'));return true;
+      const position=ReadingFeatures.captureReloadPosition(isSource);
+      document.getElementById('textarea').value=result.content;renderedDirty=false;lastPushedHash=result.content;
+      await renderMarkdown(result.content,document.getElementById('content'));
+      if(!current())return false;
+      syncHighlight();ReadingFeatures.restoreReloadPosition(position);
+      const finalized=await Bridge.call('finalize_reload_from_disk',result.candidateId,id,revision);
+      if(!sameDocument())return false;
+      if(!finalized?.success){conflict();return false;}
+      document.getElementById('textarea').readOnly=false;
+      document.getElementById('content').setAttribute('contenteditable','true');
+      showStatus(t('File updated externally','文件已在外部更新'));return true;
     } catch(error) {
       if(current())conflict();
       return false;
@@ -939,6 +947,7 @@ var {
       updateView();
       syncPositionToRendered(headingId);
     }
+    if (document.getElementById('findBar').classList.contains('visible')) doFind();
   }
 
   function updateView() {
@@ -1104,22 +1113,27 @@ var {
 
 
 var {
-  promptBeforeClose, showSaveConflictDialog,
+  promptBeforeClose, showSaveConflictDialog, saveFile, saveAsFile,
 } = SaveDialogs.create({
   document,
+  documentSession,
   t: (...args) => t(...args),
   escHtml: (...args) => escHtml(...args),
   ensureTurndown: (...args) => ensureTurndown(...args),
   pushContentToPython: (...args) => pushContentToPython(...args),
   forceCloseWindow: (...args) => forceCloseWindow(...args),
-  saveFile: (...args) => saveFile(...args),
-  saveAsFile: (...args) => saveAsFile(...args),
+  getCurrentMarkdown: () => getCurrentMarkdown(),
+  currentDocTitle: () => currentDocTitle(),
+  markSaved: (...args) => markSaved(...args),
+  exportAsWrite: (...args) => exportAsWrite(...args),
   setModal: (...args) => setModal(...args),
   closeModal: (...args) => closeModal(...args),
   showStatus: (...args) => showStatus(...args),
   state: {
     get isDirty() { return isDirty; },
     set isDirty(value) { isDirty = value; },
+    get deletedOnDisk() { return deletedOnDisk; },
+    set deletedOnDisk(value) { deletedOnDisk = value; },
     get filePath() { return filePath; },
     set filePath(value) { filePath = value; },
     get closePromptVisible() { return closePromptVisible; },
@@ -1127,88 +1141,6 @@ var {
   },
   get Bridge() { return typeof Bridge === 'undefined' ? undefined : Bridge; }
 });
-  async function saveFile(force = false, suppliedMarkdown = null, options = {}) {
-    if(deletedOnDisk)return saveAsFile();
-    if (!Bridge.ready()) {
-      showStatus(t('Save is not ready yet', '保存功能尚未就绪'), true);
-      return { saved: false, error: 'not-ready' };
-    }
-    if (saveInFlight) { await saveInFlight; return saveFile(force, null, options); }
-    await ensureTurndown();
-    const markdown = suppliedMarkdown !== null ? suppliedMarkdown : getCurrentMarkdown();
-    const snapshot = documentSession.snapshot(markdown);
-    if (!filePath || filePath === 'Untitled.md') {
-      return await saveAsFile(markdown);
-    }
-    try {
-      saveInFlight = Bridge.call('save_file', filePath, markdown, !!force, snapshot.revision, snapshot.id);
-      const result = await saveInFlight;
-      if (!documentSession.isCurrent(snapshot)) return { saved: false, stale: true };
-      if (result.success) {
-        const clean = markSaved(markdown, snapshot);
-        showStatus(force ? t('Saved current version', '已保存当前版本') : t('Saved', '已保存'));
-        return { saved: clean, snapshotSaved: true };
-      } else if (result.deleted) {
-        deletedOnDisk=true;return await saveAsFile(markdown);
-      } else if (result.conflict) {
-        showSaveConflictDialog(result.path || filePath, markdown, options);
-        return { saved: false, conflict: true };
-      } else {
-        showStatus(result.error ? t('Save failed: ', '保存失败：') + result.error : t('Save failed', '保存失败'), true);
-        return { saved: false, error: result.error || 'save-failed' };
-      }
-    } catch (err) {
-      showStatus(t('Save failed: ', '保存失败：') + (err && err.message ? err.message : err), true);
-      return { saved: false, error: err };
-    } finally { saveInFlight = null; }
-  }
-
-  async function saveAsFile(suppliedMarkdown = null) {
-    if (!Bridge.ready()) {
-      showStatus(t('Save is not ready yet', '保存功能尚未就绪'), true);
-      return { saved: false, error: 'not-ready' };
-    }
-    await ensureTurndown();
-    const identity = documentSession.id;
-    try {
-      const result = await Bridge.call('save_as_choose', currentDocTitle() + '.md');
-      if (result && result.success) {
-        if (identity !== documentSession.id) return { saved: false, stale: true };
-        const markdown = getCurrentMarkdown();
-        const snapshot = documentSession.snapshot(markdown);
-        const { path, format } = result;
-        if (format === 'md') {
-          const saveRes = await Bridge.call('save_file', path, markdown, true, snapshot.revision, snapshot.id);
-          if (saveRes && saveRes.success) {
-            if (!documentSession.isCurrent(snapshot)) return { saved: false, stale: true };
-            filePath = path;
-            deletedOnDisk=false;
-            const clean = markSaved(markdown, snapshot);
-            showStatus(t('Saved', '已保存'));
-            return { saved: clean, snapshotSaved: true, path };
-          }
-          showStatus(t('Save failed: ', '保存失败：') + ((saveRes && saveRes.error) || ''), true);
-          return { saved: false, error: (saveRes && saveRes.error) || 'save-failed' };
-        }
-        // Saved as another format: export only, keep the working file untouched.
-        const writeRes = await exportAsWrite(path, format);
-        if (writeRes && writeRes.success) {
-          showStatus(t('Saved', '已保存'));
-          return { saved: false, exported: true, path };
-        }
-        showStatus(t('Save failed: ', '保存失败：') + ((writeRes && writeRes.error) || ''), true);
-        return { saved: false, error: (writeRes && writeRes.error) || 'save-failed' };
-      } else if (result && !result.cancelled) {
-        showStatus(result.error ? t('Save failed: ', '保存失败：') + result.error : t('Save failed', '保存失败'), true);
-        return { saved: false, error: result.error || 'save-failed' };
-      }
-      return { saved: false, cancelled: true };
-    } catch (err) {
-      showStatus(t('Save failed: ', '保存失败：') + (err && err.message ? err.message : err), true);
-      return { saved: false, error: err };
-    }
-  }
-
   let statusTimer = null;
   let editHintTimer = null;
   let sizeHintTimer = null;
@@ -1263,7 +1195,7 @@ var {
 });
   document.getElementById('findInput').addEventListener('input', () => { doFind(); });
   document.getElementById('findInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? findPrev() : findNext(); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.shiftKey ? findPrev() : findNext(); }
   });
   document.getElementById('tocToggle').addEventListener('click', toggleToc);
   document.getElementById('findNext').addEventListener('click', findNext);
@@ -1271,11 +1203,13 @@ var {
   document.getElementById('findClose').addEventListener('click', closeFindBar);
 
   document.addEventListener('keydown', (e) => {
-    if (!e.defaultPrevented && !e.isComposing && shortcutMatches(e, appSettings.toggle_shortcut || 'cmd+e')) {
+    if (e.defaultPrevented || e.isComposing) return;
+    if (shortcutMatches(e, appSettings.toggle_shortcut || 'cmd+e')) {
       e.preventDefault(); toggleView(); return;
     }
     const cmd = e.metaKey;
-    if (cmd && e.key === 's') { e.preventDefault(); e.shiftKey ? saveAsFile() : saveFile(); }
+    const key = e.key.toLowerCase();
+    if (cmd && key === 's') { e.preventDefault(); e.shiftKey ? saveAsFile() : saveFile(); }
     if (cmd && e.altKey && e.key === 'o') { e.preventDefault(); toggleToc(); return; }
     if (cmd && e.key === 'o') { e.preventDefault(); openFile(); }
     if (cmd && e.key === 'w') { e.preventDefault(); closeWindow(); }
@@ -1287,11 +1221,11 @@ var {
     // Width: ⌘. / ⌘, (moved off ⌘= / ⌘- which are now Zoom).
     if (cmd && e.key === ',') { e.preventDefault(); openSettings(); }
     if (cmd && e.key === 'f') { e.preventDefault(); openFindBar(); }
-    if (cmd && e.key === 'g') { e.preventDefault(); e.shiftKey ? findPrev() : findNext(); }
+    if (cmd && key === 'g') { e.preventDefault(); e.shiftKey ? findPrev() : findNext(); }
     // Paste as Markdown: normally the native Edit menu item (Cmd+Shift+V)
     // consumes this first; this is a JS-level fallback for before menus are
     // set up or if the menu item is unavailable.
-    if (cmd && e.shiftKey && e.key === 'v') { e.preventDefault(); pasteAsMarkdown(); return; }
+    if (cmd && e.shiftKey && key === 'v') { e.preventDefault(); pasteAsMarkdown(); return; }
   });
 
   function isBlockedHref(href) {

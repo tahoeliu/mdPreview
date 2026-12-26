@@ -169,6 +169,48 @@ class IntegrityTests(unittest.TestCase):
         store.remove(None,identity);store.remove(None,identity)
         self.assertEqual(store.recoverable(),[])
 
+    def test_valid_json_non_object_does_not_break_draft_recovery(self):
+        store = DraftStore(self.root/'drafts')
+        valid_id = str(uuid.uuid4())
+        store.write(None, valid_id, 1, 'draft')
+        damaged_id = str(uuid.uuid4())
+        (store.directory/f'untitled-{damaged_id}.json').write_text('[]')
+        self.assertEqual([draft['documentId'] for draft in store.recoverable()], [valid_id])
+
+    def test_unreadable_legacy_draft_does_not_hide_other_drafts(self):
+        store = DraftStore(self.root/'drafts')
+        identity = str(uuid.uuid4())
+        store.write(None, identity, 1, 'draft')
+        legacy = store.directory/(hashlib.sha256(b'Untitled.md').hexdigest()[:24] + '.md')
+        legacy.write_bytes(b'\xff')
+        self.assertEqual([draft['documentId'] for draft in store.recoverable()], [identity])
+        self.assertTrue(legacy.exists())
+
+    def test_invalid_config_shapes_do_not_prevent_document_open(self):
+        path = self.root/'doc.md'
+        path.write_text('actual content')
+        for malformed in ([], {'settings': [], 'reading_positions': None}):
+            with self.subTest(config=malformed):
+                Path(app.CONFIG_FILE).write_text(json.dumps(malformed))
+                data = app.MarkdownAPI(str(path)).get_initial_content()
+                self.assertEqual(data['content'], 'actual content')
+                self.assertEqual(data['readingPosition'], {})
+
+    def test_disappearing_file_keeps_its_path_and_recovers_if_recreated(self):
+        path = self.root/'missing.md'
+        api = app.MarkdownAPI(str(path))
+        data = api.get_initial_content()
+        self.assertEqual(data['path'], str(path))
+        self.assertIn('readError', data)
+        self.assertFalse(api.is_untitled)
+
+        path.write_text('restored')
+        result = api.reload_from_disk(api.document_id, 0)
+        self.assertEqual(result['content'], 'restored')
+        self.assertTrue(api.ack_reload_from_disk(result['candidateId'], api.document_id, 0)['success'])
+        self.assertTrue(api.finalize_reload_from_disk(result['candidateId'], api.document_id, 0)['success'])
+        self.assertIsNone(api.read_error)
+
     def test_bundle_identity_executable_version_and_signer(self):
         import plistlib
         from types import SimpleNamespace

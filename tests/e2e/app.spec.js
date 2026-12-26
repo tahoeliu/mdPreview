@@ -23,6 +23,25 @@ test('preview paste is undoable in a real engine',async({page})=>{
   await page.keyboard.press('Meta+z');
   await expect(page.locator('#content')).not.toContainText('BOLD');
 });
+test('a clipboard response cannot paste into a replacement document', async ({page}) => {
+  const result = await page.evaluate(async () => {
+    await loadContent('/tmp/original.md', 'Original', 720, false, false, {documentId: 'same-window'});
+    let completeClipboard;
+    const reading = new Promise(resolve => {
+      pywebview.api.read_clipboard = () => new Promise(complete => {
+        completeClipboard = complete;
+        resolve();
+      });
+    });
+    const pending = pasteAsMarkdown();
+    await reading;
+    await loadContent('/tmp/replacement.md', 'Replacement', 720, false, false, {documentId: 'same-window'});
+    completeClipboard({format: 'markdown', content: '**Stale paste**'});
+    await pending;
+    return {source: getCurrentMarkdown(), preview: document.getElementById('content').textContent.trim()};
+  });
+  expect(result).toEqual({source: 'Replacement', preview: 'Replacement'});
+});
 test('recovery remains dirty and save race retains later input',async({page})=>{
   const result=await page.evaluate(async()=>{
     await loadContent('/tmp/doc.md','draft',720,true,false);const recovered=window.__dirty;
@@ -33,12 +52,110 @@ test('recovery remains dirty and save race retains later input',async({page})=>{
   });
   expect(result).toEqual({recovered:true,text:'C',dirty:true});
 });
+test('Save As and Save serialize and the queued save uses the new path and latest edits', async ({page}) => {
+  const writes = await page.evaluate(async () => {
+    await loadContent('/tmp/original.md', 'First', 720, false, false);
+    await toggleView();
+    let choosePath;
+    const chooserReady = new Promise(resolve => {
+      pywebview.api.save_as_choose = () => new Promise(choose => { choosePath = choose; resolve(); });
+    });
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'S', metaKey: true, shiftKey: true}));
+    await chooserReady;
+    const pending = saveFile();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (window.__writes.length) throw new Error('Save wrote while the Save As chooser was open');
+    let completeFirstWrite;
+    const firstWriteReady = new Promise(resolve => {
+      pywebview.api.save_file = (path, content) => {
+        window.__writes.push({path, content});
+        if (window.__writes.length !== 1) return Promise.resolve({success: true});
+        return new Promise(complete => { completeFirstWrite = complete; resolve(); });
+      };
+    });
+    choosePath({success: true, path: '/tmp/renamed.md', format: 'md'});
+    await firstWriteReady;
+    const textarea = document.getElementById('textarea');
+    textarea.value = 'Later';
+    textarea.dispatchEvent(new Event('input'));
+    completeFirstWrite({success: true});
+    await pending;
+    return window.__writes;
+  });
+  expect(writes).toEqual([
+    {path: '/tmp/renamed.md', content: 'First'},
+    {path: '/tmp/renamed.md', content: 'Later'},
+  ]);
+});
+test('a queued save does not write a replacement document', async ({page}) => {
+  const result = await page.evaluate(async () => {
+    await loadContent('/tmp/original.md', 'First', 720, false, false);
+    let completeWrite;
+    const writing = new Promise(resolve => {
+      pywebview.api.save_file = path => {
+        window.__writes.push(path);
+        return new Promise(complete => { completeWrite = complete; resolve(); });
+      };
+    });
+    const first = saveFile();
+    await writing;
+    const queued = saveFile();
+    await loadContent('/tmp/replacement.md', 'Second', 720, false, false);
+    completeWrite({success: true});
+    return {results: await Promise.all([first, queued]), writes: window.__writes};
+  });
+  expect(result.writes).toEqual(['/tmp/original.md']);
+  expect(result.results).toEqual([{saved: false, stale: true}, {saved: false, stale: true}]);
+});
 test('math, footnotes and table links survive unrelated preview editing',async({page})=>{
   const result=await page.evaluate(async()=>{
     await loadContent('/tmp/doc.md','Intro\n\n$$x^2$$\n\nA[^n]\n\n[^n]: body\n\n| a | b |\n| --- | --- |\n| **bold** | [link](https://example.com) |',720,false,false);
     const content=document.getElementById('content');content.querySelector('p').append(' edit');content.dispatchEvent(new Event('input'));return getCurrentMarkdown();
   });
   expect(result).toContain('$$x^2$$');expect(result).toContain('[^n]: body');expect(result).toContain('**bold**');expect(result).toContain('[link](https://example.com)');
+});
+test('alerts resolve references and footnotes defined outside the quote', async ({page}) => {
+  await page.evaluate(() => loadContent('/tmp/doc.md',
+    '> [!NOTE]\n> Read the [guide][docs] and note[^n].\n\n[docs]: https://example.com/guide\n[^n]: Footnote.',
+    720, false, false));
+  const alert = page.locator('#content .markdown-alert');
+  await expect(alert.getByRole('link', {name: 'guide'})).toHaveAttribute('href', 'https://example.com/guide');
+  await expect(alert.locator('a[data-fn-ref]')).toHaveAttribute('href', '#fn-n');
+  await expect(page.locator('#content #fn-n')).toContainText('Footnote.');
+});
+test('frontmatter closes on a whole delimiter line and preserves the closing marker', async ({page}) => {
+  await page.evaluate(() => loadContent('/tmp/doc.md', '---\nPlain heading\n----\n\nBody.', 720, false, false));
+  await expect(page.locator('#content .frontmatter')).toHaveCount(0);
+  await expect(page.locator('#content h2')).toHaveText('Plain heading');
+  await page.evaluate(() => loadContent('/tmp/doc.md', '---\nlang: ja\n...\n\nBody.', 720, false, false));
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('#content .frontmatter-body')).toHaveText('---\nlang: ja\n...');
+});
+test('relative image URLs escape special characters in the document directory', async ({page}) => {
+  await page.evaluate(() => loadContent('/tmp/Design #2? 100%/doc.md',
+    '![Local](assets/a%20b.png)\n\n![Missing]()', 720, false, false));
+  const image = page.locator('#content img[alt="Local"]');
+  await expect(image).toHaveAttribute('src', 'file:///tmp/Design%20%232%3F%20100%25/assets/a%20b.png');
+  await expect(image).toHaveAttribute('data-original-src', 'assets/a%20b.png');
+  await expect(page.locator('#content img[alt="Missing"]')).toHaveAttribute('src', '');
+});
+test('preview toolbar inserts a local image into a saved document', async ({page}) => {
+  await page.evaluate(async () => {
+    window.__imagePath = null;
+    pywebview.api.save_image_asset = path => {
+      window.__imagePath = path;
+      return {success: true, path: 'assets/placeholder.png'};
+    };
+    await loadContent('/tmp/Design #2/doc.md', 'Place image here.', 720, false, false);
+  });
+  await page.locator('#content p').click();
+  await page.locator('.edit-bar [data-kind="insert"]').click();
+  const fileChooser = page.waitForEvent('filechooser');
+  await page.locator('.edit-menu [data-kind="image"]').click();
+  await (await fileChooser).setFiles({name: 'placeholder.png', mimeType: 'image/png', buffer: Buffer.from('fixture')});
+  await expect(page.locator('#content img')).toHaveAttribute('src', 'file:///tmp/Design%20%232/assets/placeholder.png');
+  expect(await page.evaluate(() => window.__imagePath)).toBe('/tmp/Design #2/doc.md');
+  expect(await page.evaluate(() => getCurrentMarkdown())).toContain('![placeholder](assets/placeholder.png)');
 });
 test('untrusted document cannot execute scripts or retain encoded script URLs',async({page})=>{
   const result=await page.evaluate(async()=>{

@@ -10,9 +10,9 @@ window.MarkdownRendering = {
       const keepExisting = !!options.keepExisting;
       let frontmatter = '';
       let body = markdown || '';
-      const fmMatch = body.match(/^\s*---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)\r?\n?/);
+      const fmMatch = deps.MarkdownPipeline.frontmatter(body);
       if (fmMatch) {
-        frontmatter = fmMatch[1];
+        frontmatter = fmMatch[0].trimStart().replace(/\r?\n$/, '');
         body = body.substring(fmMatch[0].length);
       }
 
@@ -25,12 +25,12 @@ window.MarkdownRendering = {
         fmDiv.className = 'frontmatter';
         fmDiv.setAttribute('contenteditable', 'false');
         fmDiv.setAttribute('data-frontmatter', 'true');
-        fmDiv.setAttribute('data-raw', '---\n' + frontmatter + '\n---');
+        fmDiv.setAttribute('data-raw', frontmatter);
         // Front matter is plain text: show the real lines in a plain-text editing area, so what you edit is what is saved.
         fmDiv.innerHTML = '<button class="frontmatter-toggle">' + t('Collapse', '折叠') + '</button>';
         const fmBody = document.createElement('pre');
         fmBody.className = 'frontmatter-body'; fmBody.setAttribute('contenteditable', 'plaintext-only'); fmBody.setAttribute('spellcheck', 'false');
-        fmBody.textContent = '---\n' + frontmatter + '\n---';
+        fmBody.textContent = frontmatter;
         fmDiv.appendChild(fmBody);
         fragment.appendChild(fmDiv);
       }
@@ -126,7 +126,7 @@ window.MarkdownRendering = {
     }
 
     function documentLanguage(text) {
-      const front = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+      const front = deps.MarkdownPipeline.frontmatter(text);
       const declared = front && front[1].match(/^lang:\s*["']?([a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*)["']?\s*$/m);
       return declared ? declared[1] : ((String(text).match(/[㐀-鿿]/g) || []).length / Math.max(1,text.length) > 0.1 ? 'zh-CN' : 'en');
     }
@@ -134,29 +134,30 @@ window.MarkdownRendering = {
     // ── Progressive rendering of long documents ──
     // The first screenful is parsed and shown at once; the rest is parsed in slices between
     // frames and appended below. Pieces always start at a top-level heading, so a list, quote
-    // or code block is never cut in half. Documents with footnotes are rendered in one go.
+    // or code block is never cut in half. Constructs that can cross those cuts
+    // (such as raw HTML blocks or document-wide references) are parsed in one go.
     const PROGRESSIVE_MIN_CHARS = 120000, FIRST_PIECE_CHARS = 14000, NEXT_PIECE_CHARS = 90000;
     function planProgressive(text) {
-      if (text.length < PROGRESSIVE_MIN_CHARS || /^ {0,3}\[\^[^\]\n]+\]:/m.test(text)) return null;
+      if (text.length < PROGRESSIVE_MIN_CHARS) return null;
       const cuts = [0];
-      let fence = '', math = false, previousBlank = true, last = 0, target = FIRST_PIECE_CHARS;
-      const refs = [];
-      let position = 0;
+      let fence = '', previousBlank = true, last = 0, target = FIRST_PIECE_CHARS;
+      const frontmatter = deps.MarkdownPipeline.frontmatter(text);
+      let position = frontmatter ? frontmatter[0].length : 0;
       while (position < text.length) {
         let end = text.indexOf('\n', position);
         if (end < 0) end = text.length;
         const line = text.slice(position, end);
         const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line);
         if (marker) {
-          if (!fence) fence = marker[1][0].repeat(marker[1].length);
-          else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !/^ {0,3}[`~]{3,}.*[^`~\s]/.test(line)) fence = '';
+          const rest = line.slice(marker[0].length);
+          if (!fence && (marker[1][0] === '~' || !rest.includes('`'))) fence = marker[1];
+          else if (fence && marker[1][0] === fence[0] && marker[1].length >= fence.length && !rest.trim()) fence = '';
         } else if (!fence) {
-          if (/^\s*\$\$/.test(line) && (line.match(/\$\$/g) || []).length % 2 === 1) math = !math;
-          else if (!math) {
-            if (/^ {0,3}\[[^\]\n]+\]:\s*\S/.test(line)) refs.push(line);
-            else if (previousBlank && position - last >= target && /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) {
-              cuts.push(position); last = position; target = NEXT_PIECE_CHARS;
-            }
+          // A reference label can span lines, so its closing marker is enough
+          // to rule out a cut even when its opening bracket was on a prior line.
+          if (/\]:|\$\$|\\\[|^[ \t]*</.test(line)) return null;
+          if (previousBlank && position - last >= target && /^#{1,6}(?:[ \t\r]|$)/.test(line)) {
+            cuts.push(position); last = position; target = NEXT_PIECE_CHARS;
           }
         }
         previousBlank = !line.trim();
@@ -164,8 +165,7 @@ window.MarkdownRendering = {
       }
       if (cuts.length < 2) return null;
       cuts.push(text.length);
-      const suffix = refs.length ? '\n\n' + refs.join('\n') + '\n' : '';
-      return { pieces: cuts.slice(0, -1).map((start, index) => text.slice(start, cuts[index + 1]) + (index ? suffix : '')), suffix };
+      return cuts.slice(0, -1).map((start, index) => text.slice(start, cuts[index + 1]));
     }
 
     let renderProgressNode = null, tailPromise = null;
@@ -203,13 +203,12 @@ window.MarkdownRendering = {
       }
     }
 
-    async function renderProgressive(content, container, plan, jobId) {
-      const { pieces } = plan;
+    async function renderProgressive(content, container, pieces, jobId) {
       const used = new Map();
       const endRender = deps.RenderPerformance.start('render-first-screen');
       window.__mdPartialRender = true;
       container.setAttribute('data-partial', 'true');
-      deps.RenderPerformance.sync('parse-dom',()=>appendParsedMarkdown(pieces[0] + plan.suffix, container, { keepExisting: false }));
+      deps.RenderPerformance.sync('parse-dom',()=>appendParsedMarkdown(pieces[0], container, { keepExisting: false }));
       finalizeRenderedMarkdown(container, content, { piece: true, usedAnchors: used });
       buildToc(container);
       await deps.MathRenderer.renderMath(container, { eager: false });
@@ -234,14 +233,22 @@ window.MarkdownRendering = {
         if (jobId !== state.renderJobId || state.closing) return;
         deps.RenderPerformance.sync('toc',()=>buildToc(container));
         ensureBlockCaretLandingZones(container, content);
-        state.lastRenderedHash = content;
         deps.RenderPerformance.sync('reading',()=>deps.ReadingFeatures.decorate(container,content));
         await finishRender(container, content, jobId);
         if (jobId !== state.renderJobId || state.closing) return;
+        state.lastRenderedHash = content;
         container.removeAttribute('data-partial');
         window.__mdPartialRender = false;
         hideRenderProgress();
-      })().catch(() => { hideRenderProgress(); window.__mdPartialRender = false; container.removeAttribute('data-partial'); });
+      })();
+      // Observe the rejection even when nothing awaits output, while keeping
+      // the original promise rejected for callers that need a complete preview.
+      tailPromise.catch(() => {
+        if (jobId !== state.renderJobId || state.closing) return;
+        state.lastRenderedHash = null;
+        hideRenderProgress();
+        deps.showStatus(t('Preview could not finish loading. Switch to Source to continue.', '预览未能完整加载，请切换至源码继续。'), true);
+      });
     }
 
     async function renderMarkdown(content, container, options = {}) {
@@ -277,10 +284,10 @@ window.MarkdownRendering = {
 
     function rewriteRelativeImages(container) {
       if (!state.filePath || state.filePath === 'Untitled.md') return;
-      const base = state.filePath.split('/').slice(0, -1).join('/');
+      const base = state.filePath.split('/').slice(0, -1).map(encodeURIComponent).join('/');
       container.querySelectorAll('img[src]').forEach((img) => {
         const src = img.getAttribute('src') || '';
-        if (/^(https?:|file:|data:|\/)/i.test(src)) return;
+        if (!src || /^(https?:|file:|data:|\/)/i.test(src)) return;
         img.src = 'file://' + base + '/' + src.replace(/^\.\//, '');
         img.setAttribute('data-original-src', src);
       });

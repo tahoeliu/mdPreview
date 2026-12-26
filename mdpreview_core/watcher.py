@@ -14,16 +14,18 @@ class Watcher:
     def stamp(path):
         try:
             stat = os.stat(path)
-            return stat.st_mtime_ns, stat.st_size
+            return stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
         except OSError:
             return None
 
     def watch(self, key, path, callback):
         with self.lock:
-            self.entries[key] = (path, self.stamp(path), callback)
+            stamp = self.stamp(path)
+            self.entries[key] = (path, stamp, callback)
             if self.thread is None:
                 self.thread = threading.Thread(target=self.run, daemon=True, name='document-watcher')
                 self.thread.start()
+            return stamp
 
     def remove(self, key):
         with self.lock:

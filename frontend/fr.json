@@ -399,5 +399,6 @@
   "Insert column left": "Insérer une colonne à gauche",
   "Insert column right": "Insérer une colonne à droite",
   "Row {n} actions": "Actions sur la ligne {n}",
-  "Column {n} actions": "Actions sur la colonne {n}"
+  "Column {n} actions": "Actions sur la colonne {n}",
+  "Preview could not finish loading. Switch to Source to continue.": "Le chargement de l’aperçu a échoué. Passez au code source pour continuer."
 }

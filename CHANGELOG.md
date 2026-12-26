@@ -2,6 +2,18 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Keep the visible paragraph and its screen offset when reloading external changes; leave the document unchanged if the disk version cannot be confirmed.
+- Serialize Save and Save As, and discard queued saves belonging to a replaced document. Recognize uppercase Shift shortcuts for Save As, previous match and Markdown paste.
+- Refresh Find results after editing or reopening Find, preserve Unicode match offsets, and highlight matches spanning inline formatting without changing that formatting.
+- Preserve document-wide references and footnotes in alerts, recognize complete front matter delimiters, and avoid cutting HTML or reference definitions during progressive rendering.
+- Restore progressive rendering for normal native document opens, fix local images in directories containing URL punctuation, and allow the preview toolbar to insert images into saved documents.
+- Keep incomplete or failed progressive previews protected from formatting, paste and export, and discard clipboard responses belonging to a previous document.
+- Detect external atomic replacements and same-size edits with preserved modification times. Dispatch watcher notifications on the main thread and ignore notifications for a previous document path.
+- Recover safely from malformed reading preferences and drafts, allow retrying failed window creation, and retain the path when a file disappears while opening.
+
 ## [2.0.19] - 2026-12-22
 
 ### Fixed

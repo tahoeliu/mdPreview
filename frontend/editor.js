@@ -35,7 +35,16 @@ window.EditorFeatures=(()=>{
     const bar=document.getElementById('findBar'),input=document.createElement('input');input.hidden=!isSource;input.id='replaceInput';input.placeholder=t('Replace with','替换为');input.setAttribute('aria-label',input.placeholder);bar.append(input);
     for(const all of [false,true]){const button=document.createElement('button');button.textContent=all?t('Replace all','全部替换'):t('Replace','替换');button.dataset.replaceAll=String(all);button.className='replace-action';button.hidden=!isSource;button.addEventListener('click',()=>{
       if(!isSource)return;const ta=document.getElementById('textarea'),needle=document.getElementById('findInput').value;if(!needle)return;
-      if(all)replace(ta,0,ta.value.length,ta.value.split(needle).join(input.value));else{const index=ta.value.indexOf(needle,ta.selectionStart);if(index>=0)replace(ta,index,index+needle.length,input.value);}
+      const pattern = DocumentFind.literalPattern(needle);
+      if (all) {
+        const updated = ta.value.replace(pattern, () => input.value);
+        if (updated !== ta.value) replace(ta, 0, ta.value.length, updated);
+      } else {
+        pattern.lastIndex = ta.selectionStart;
+        const match = pattern.exec(ta.value);
+        if (match) replace(ta, match.index, match.index + match[0].length, input.value);
+      }
+      doFind();
     });bar.append(button);}
   }
   return {install,image,replace};
