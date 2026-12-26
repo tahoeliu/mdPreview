@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'"><link rel="stylesheet" href="vendor/katex/katex.min.css"><style>
+:root{color-scheme:light dark;--ink:#252528;--muted:#77777e;--line:#e5e5e9;--paper:#fff;--soft:#f5f5f7;--blue:#006cdd}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;-webkit-font-smoothing:antialiased}article{max-width:720px;margin:0 auto;padding:54px 48px 100px;outline:none;overflow-wrap:anywhere}header{margin-bottom:34px}header .eyebrow{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.03em;margin-bottom:13px}h1{font-size:34px;line-height:1.3;letter-spacing:-.04em;margin:0 0 18px;font-weight:700}header p{font-size:17px;line-height:1.7;color:var(--muted);margin:0}h2{font-size:23px;line-height:1.5;letter-spacing:-.025em;margin:38px 0 14px;font-weight:650;scroll-margin-top:30px}h3{font-size:18px;margin:28px 0 12px}p{margin:0 0 17px}a{color:var(--blue);text-decoration:none}ul,ol{padding-left:23px;margin:12px 0 22px}li{padding-left:3px;margin:5px 0}blockquote{border-left:3px solid #c8d5dd;color:#62636c;margin:26px 0;padding:2px 0 2px 20px}blockquote p{margin:0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7;margin:23px 0 30px;text-align:left}th{color:var(--muted);font-weight:500}td,th{border-bottom:1px solid var(--line);padding:12px 10px 12px 0}code{font:13px 'SF Mono',Menlo,monospace;background:var(--soft);border-radius:4px;padding:2px 5px}pre{background:var(--soft);border-radius:9px;padding:18px 22px;overflow:auto}pre code{background:none;padding:0;font-size:12px;line-height:1.7}hr{border:0;border-top:1px solid var(--line);margin:36px 0}strong{font-weight:650}.closing{color:var(--muted);font-size:13px;margin-top:40px}mark.search{background:#fff0a3;color:inherit;border-radius:2px}mark.current{background:#ffca65}::selection{background:#b8d9ff}article[contenteditable=true]{caret-color:var(--blue)}@media(prefers-color-scheme:dark){:root{--ink:#e9e9ed;--muted:#97979f;--line:#39393d;--paper:#1e1e20;--soft:#29292d;--blue:#66afff}blockquote{color:#aaaab3;border-color:#52636e}mark.search{background:#655529}mark.current{background:#926522}}
+</style><script src="vendor/marked.min.js"></script><script src="vendor/purify.min.js"></script><script src="vendor/katex/katex.min.js"></script></head><body><article id="document" contenteditable="false" spellcheck="false" aria-label="文档正文"></article><script>
+const sample=`# 去海岸，把周末留给慢一点的生活
+
+不必走得很远。沿着海岸步道走一段，在有风的地方停下来，让一天重新有了自己的节奏。
+
+## 出发之前
+
+这次没有排满行程。我们只选了一条沿海步道，留出足够的时间散步、喝咖啡，以及什么也不做。
+
+海岸的天气变化很快。出发前看一眼预报，带一件轻薄外套，比精确计算每一段路的用时更有帮助。
+
+> 好的旅行计划，应该给意外留下位置。
+
+## 沿着海岸走
+
+从旧灯塔出发，顺着木栈道向南走。右手边是安静的松林，左手边的海岸线一直延伸到远处。
+
+### 三个值得停下来的地方
+
+- **灯塔下的长椅**：早晨人很少，适合看海，也适合读几页书。
+- **转角的小咖啡馆**：点一杯手冲，等阳光移到窗边。
+- **尽头的观景台**：下午四点以后，海岸会变成温暖的金色。
+
+## 一天的安排
+
+时间只是参考。遇到喜欢的地方，就多待一会儿。
+
+| 时间 | 地点 | 留给自己的事 |
+| --- | --- | --- |
+| 09:30 | 旧灯塔 | 吃早餐，看海 |
+| 11:00 | 海岸步道 | 慢慢走，不赶路 |
+| 13:00 | 小咖啡馆 | 午餐，读书 |
+| 16:30 | 观景台 | 等一场日落 |
+
+## 轻装出发
+
+一只小背包已经足够。水、外套、相机，再放一本一直没读完的书。
+
+如果想记录这段路，可以用简单的 Markdown 写下看到的事：
+
+\`\`\`markdown
+## 海岸日记
+今天走得很慢，反而看见了更多。
+\`\`\`
+
+步行距离约为 **6 公里**，按每小时 3 公里的速度，纯步行时间约为两个小时。
+
+## 把余下的时间交给风
+
+回程不必走原路。顺着街边的小店慢慢绕回去，买一点水果，或者一张海岸明信片。
+
+真正想带回来的，是一种不着急的感觉。
+`;
+const root=document.getElementById('document');root.innerHTML=DOMPurify.sanitize(marked.parse(sample));const title=root.querySelector('h1'),lead=title.nextElementSibling;const header=document.createElement('header');const meta=document.createElement('div');meta.className='eyebrow';meta.textContent='周末手记 · 约 4 分钟阅读';header.append(meta,title,lead);root.prepend(header);
+let headings=[];root.querySelectorAll('h2,h3').forEach((h,i)=>{h.id='section-'+i;headings.push({id:h.id,text:h.textContent,level:Number(h.tagName[1])});});
+let savedRange=null,query='',active=-1,groups=[];
+function post(value){window.webkit?.messageHandlers?.document?.postMessage(value)}
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&root.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange()});
+function clear(){root.querySelectorAll('mark.search').forEach(m=>m.replaceWith(...m.childNodes));root.normalize();groups=[];active=-1;}
+function markMatches(q){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let nodes=[],text='',n;while(n=walker.nextNode()){nodes.push({node:n,start:text.length});text+=n.textContent;}const pattern=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'giu');const matches=[...text.matchAll(pattern)];groups=matches.map(()=>[]);for(let i=matches.length-1;i>=0;i--){const from=matches[i].index,to=from+matches[i][0].length;for(let j=nodes.length-1;j>=0;j--){const item=nodes[j],end=item.start+item.node.length;if(end<=from||item.start>=to)continue;const r=document.createRange();r.setStart(item.node,Math.max(0,from-item.start));r.setEnd(item.node,Math.min(item.node.length,to-item.start));const mark=document.createElement('mark');mark.className='search';r.surroundContents(mark);groups[i].unshift(mark);}}}
+window.prototype={setEditing(value){clear();query='';root.contentEditable=String(value);if(value){root.focus({preventScroll:true});if(savedRange&&savedRange.startContainer.isConnected){getSelection().removeAllRanges();getSelection().addRange(savedRange);}}else{root.blur();getSelection().removeAllRanges();}},format(command,value){if(root.contentEditable!=='true')return;root.focus({preventScroll:true});if(savedRange&&savedRange.startContainer.isConnected){getSelection().removeAllRanges();getSelection().addRange(savedRange);}document.execCommand(command,false,value??null);post({event:'changed'});},find(q,backwards){if(q!==query){clear();query=q;if(q)markMatches(q);}else if(groups.length){active=(active+(backwards?-1:1)+groups.length)%groups.length;}if(groups.length){if(active<0)active=backwards?groups.length-1:0;root.querySelectorAll('mark.current').forEach(m=>m.classList.remove('current'));groups[active].forEach(m=>m.classList.add('current'));groups[active][0].scrollIntoView({block:'center',behavior:'instant'});}return{index:groups.length?active+1:0,total:groups.length};},clearFind(){clear();query='';},jump(id){document.getElementById(id)?.scrollIntoView({block:'start',behavior:'smooth'});},getHTML(){const clone=root.cloneNode(true);clone.querySelectorAll('mark.search').forEach(m=>m.replaceWith(...m.childNodes));clone.removeAttribute('contenteditable');return clone.outerHTML;},getText(){return root.innerText;}};
+root.addEventListener('input',()=>post({event:'changed'}));post({event:'ready',headings});
+</script></body></html>
