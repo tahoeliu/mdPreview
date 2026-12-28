@@ -2,9 +2,17 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-28
+
+### Added
+- **Native macOS interface.** Replaced the simulated web chrome with real AppKit controls: a unified transparent titlebar with frosted blur, a resizable native split-view outline sidebar, a floating glass pill formatting bar in edit and source modes, native Find & Replace in the sidebar or a floating overlay, a native Settings window with keyboard navigation and accessibility semantics, and a document info popover for rename, move, reveal and copy-path actions.
+- **Read-only reading by default.** Existing documents open in a calm read-only state; click Edit (or switch to Source) to modify text, and press Escape or click the titlebar edit button to return to reading. Untitled blank documents open ready to write.
+- **Full fallback safety.** If any native AppKit component cannot be installed, mdPreview automatically keeps the corresponding web control usable.
 
 ### Fixed
+- Inherit `--titlebar-h` cleanly on `document.body` and keep `scrollTop` at `0` when entering edit mode at the top of a document, preventing the floating format bar from clipping the first heading.
+- Fix a crash when clicking the overflow (`...`) menu on the narrow-window formatting toolbar by ensuring AppKit animation completion handlers always return `None`.
+- Fix Replace All in rich-text edit mode so all matches across plain and formatted text are replaced in a single click.
 - Keep the visible paragraph and its screen offset when reloading external changes; leave the document unchanged if the disk version cannot be confirmed.
 - Serialize Save and Save As, and discard queued saves belonging to a replaced document. Recognize uppercase Shift shortcuts for Save As, previous match and Markdown paste.
 - Refresh Find results after editing or reopening Find, preserve Unicode match offsets, and highlight matches spanning inline formatting without changing that formatting.
@@ -13,6 +21,14 @@ All notable changes to mdPreview. Format based on [Keep a Changelog](https://kee
 - Keep incomplete or failed progressive previews protected from formatting, paste and export, and discard clipboard responses belonging to a previous document.
 - Detect external atomic replacements and same-size edits with preserved modification times. Dispatch watcher notifications on the main thread and ignore notifications for a previous document path.
 - Recover safely from malformed reading preferences and drafts, allow retrying failed window creation, and retain the path when a file disappears while opening.
+- Remove simplified-character leftovers from Traditional Chinese resources and align all locale dictionaries with the English key set.
+- Fix WebKit contrast violations on welcome hints and heading jump overlay items to meet WCAG AA (≥ 4.5:1) in both light and dark appearances.
+- Fix native outline auto-hide oscillation at medium window widths by accounting for the native sidebar width.
+- Prevent duplicate folder labels next to unique recent document names on the welcome screen, and fix the native layout probe to check ancestor containment (`isDescendantOf_`).
+
+### Improved
+- Unify remaining page and mode-transition animations onto `cubic-bezier(.32,.72,0,1)` with reduced-motion support.
+- Improve export panel attachment height calculation across Markdown, HTML and PDF output formats.
 
 ## [2.0.19] - 2026-12-22
 

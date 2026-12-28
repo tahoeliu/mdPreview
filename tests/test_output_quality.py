@@ -33,9 +33,11 @@ class OutputBaselineTests(unittest.TestCase):
                                 'import AppKit, Foundation, WebKit, Quartz, objc'], capture_output=True)
         if check.returncode:
             raise unittest.SkipTest('缺少 PyObjC 原生框架')
-        out = ROOT / 'WorkSpace/outputs/T03'
-        out.mkdir(parents=True, exist_ok=True)
-        cls.out = Path(tempfile.mkdtemp(prefix='baseline-', dir=out))
+        output_root = Path(os.environ.get('MDPREVIEW_TEST_OUTPUT_DIR', ROOT / 'WorkSpace'))
+        output_root.mkdir(parents=True, exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix='mdpreview-output-baseline-', dir=output_root)
+        cls.addClassCleanup(temporary.cleanup)
+        cls.out = Path(temporary.name)
 
     def probe(self, name, *args):
         # A shared CI runner now and then hands back a page that has not been laid out yet; retry that

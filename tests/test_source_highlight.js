@@ -101,9 +101,9 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     ok(count(hl('> quoted'), 'syn-quote') === 1, '5b quote rule', hl('> quoted'));
     ok(count(hl('- item'), 'syn-list') === 1, '5c list rule', hl('- item'));
     const code = hl('use `cmd_here` now');
-    ok(count(code, 'syn-code') === 2, '5d inline code rule', code);
+    ok(count(code, 'syn-code') === 1 && code.includes('<span class="syn-code">`cmd_here`</span>'), '5d inline code rule', code);
     const link = hl('see [docs](http://x) ok');
-    ok(count(link, 'syn-link') === 4, '5e link rule', link);
+    ok((link.match(/class="syn-link"/g) || []).length === 3 && count(link, 'syn-link-url') === 1, '5e link rule', link);
     const esc = hl('a <b> & c _d_');
     ok(esc.includes('&lt;b&gt;') && esc.includes('&amp;'), '5f html escaping preserved', esc);
   }

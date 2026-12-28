@@ -28,8 +28,10 @@ function check(value,message){assert.ok(value,message);assertions++;}
     await app.load('![local](images/demo.png)');content.dispatchEvent(new w.Event('input'));check(w.getCurrentMarkdown().includes('(images/demo.png)'),'Relative image preserved on save');
     let exported='';w.pywebview.api.export_as_write=(path,format,body)=>{exported=body;return Promise.resolve({success:true})};
     await app.load('OLD');await w.toggleView();app.input('LATEST');await w.exportAsWrite('/tmp/test.html','html');check(exported.includes('LATEST')&&!exported.includes('<p>OLD</p>'),'HTML export uses newest source');
-    w.pywebview.api.save_as_choose=()=>Promise.resolve({success:true,path:'/tmp/test.html',format:'html'});
+    let chosenName=null;w.pywebview.api.save_as_choose=name=>{chosenName=name;return Promise.resolve({success:true,path:'/tmp/test.html',format:'html'});};
     const result=await w.saveAsFile();check(result.exported&&!result.saved,'Non-Markdown export cannot authorize discarding dirty source');
+    chosenName=null;w.pywebview.api.save_as_choose=name=>{chosenName=name;return Promise.resolve({success:false,cancelled:true});};
+    const customCancel=await w.saveAsFile('Custom.md');check(customCancel.cancelled&&chosenName==='Custom.md','saveAsFile forwards suggestedName to save_as_choose');
     const banner=w.document.createElement('div');banner.style.display='flex';w.document.body.append(banner);
     const indicator=w.document.getElementById('modeIndicator');indicator.style.display='block';
     w.pywebview.api.get_output_settings=()=>({font:'normal',pdf_layout:'paged'});

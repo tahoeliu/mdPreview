@@ -1,348 +1,663 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="mdPreview, a little Mac app. Double-click Markdown files, enjoy a calm read, edit like Word, and export PDF, Word or web pages. No account. Your files stay local.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="description" content="mdPreview，一个轻巧的 Mac 小 app。双击 Markdown 文件，安静阅读，需要时像 Word 一样编辑，再导出 PDF、Word 或网页。不用账号，文档留在本地。">
+<meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://tahoeliu.github.io/mdPreview/">
 <link rel="alternate" hreflang="en" href="https://tahoeliu.github.io/mdPreview/?lang=en">
 <link rel="alternate" hreflang="zh-Hans" href="https://tahoeliu.github.io/mdPreview/?lang=zh">
 <link rel="alternate" hreflang="x-default" href="https://tahoeliu.github.io/mdPreview/">
-<meta property="og:url" content="https://tahoeliu.github.io/mdPreview/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mdPreview","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 13 or later","url":"https://tahoeliu.github.io/mdPreview/","downloadUrl":"https://github.com/tahoeliu/mdPreview/releases/latest","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="mdPreview">
+<meta property="og:url" content="https://tahoeliu.github.io/mdPreview/">
 <meta property="og:title" content="mdPreview — Open it. Settle into reading.">
 <meta property="og:description" content="A little Mac app that opens and edits Markdown files. Edit like Word, works offline, no account.">
 <meta property="og:image" content="https://tahoeliu.github.io/mdPreview/images/og.png">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
 <meta name="twitter:card" content="summary_large_image">
-<title>mdPreview — Open it. Settle into reading.</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mdPreview","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 13 or later","url":"https://tahoeliu.github.io/mdPreview/","downloadUrl":"https://github.com/tahoeliu/mdPreview/releases/latest","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<title>mdPreview — 打开，就能好好读。</title>
 <link rel="icon" type="image/png" href="images/icon-64.png">
 <link rel="apple-touch-icon" href="images/icon-180.png">
 <style>
-/* 视觉基调：克制、轻量。演示元素全部由代码按时间绘制，不使用视频。 */
-:root {
-  color-scheme: light dark;
-  --ink: #16181d; --muted: #5f6773; --line: #e7e9ee;
-  --accent: #0a64d8; --on-accent: #fff; --bg: #fff; --soft: #f6f7f9;
-  --blue-wash: #f2f7fd; --app-bg: #fff; --app-ink: #1d1d1f; --app-line: #e0e0e0;
-  --titlebar: #ececee; --tool: #5f5f64; --selection: rgba(0,122,255,.22);
-  --wall: radial-gradient(ellipse at 18% 12%,#ffe9ef 0,transparent 46%),radial-gradient(ellipse at 85% 85%,#d5e6ff 0,transparent 52%),linear-gradient(140deg,#e3ebfb,#ece6f7);
-  --menubar: rgba(255,255,255,.62); --dock: rgba(255,255,255,.5); --dock-line: rgba(255,255,255,.7);
-  --shadow: 0 30px 60px -18px rgba(28,42,61,.34), 0 10px 22px -10px rgba(28,42,61,.22), 0 0 0 1px rgba(0,0,0,.08);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #ececf0; --muted: #a0a6b2; --line: #2b2e36;
-    --accent: #77b5ff; --on-accent: #0b1220; --bg: #131418; --soft: #1a1c22;
-    --blue-wash: #192534; --app-bg: #1e1e1f; --app-ink: #f2f2f2; --app-line: #3a3a3c;
-    --titlebar: #323234; --tool: #c7c7cc; --selection: rgba(108,178,255,.25);
-    --wall: radial-gradient(ellipse at 18% 12%,#3a2a48 0,transparent 46%),radial-gradient(ellipse at 85% 85%,#1d3a63 0,transparent 52%),linear-gradient(140deg,#161b2a,#231d33);
-    --menubar: rgba(30,30,34,.6); --dock: rgba(40,40,46,.55); --dock-line: rgba(255,255,255,.12);
-    --shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.1);
-  }
-}
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 40px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif; -webkit-font-smoothing: antialiased; }
-button,textarea { font: inherit; color: inherit; }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+  --accent: #0065ed;
+  --accent-app: #0066d6;
+  --ink: #19191c;
+  --muted: #65666d;
+  --hairline: #dfe4ed;
+  --surface: #ffffff;
+  --surface-alt: #f5f6f8;
+  --app-bg: #ffffff;
+  --app-src: #f7f8fa;
+  --app-ink: #1d1d1f;
+  --app-muted: #6e6e73;
+  --app-line: #e5e7ec;
+  --selection: rgba(0, 102, 214, 0.18);
+  --wall: radial-gradient(ellipse at 18% 14%, #eef3fb 0, transparent 52%), radial-gradient(ellipse at 86% 84%, #e2ecfc 0, transparent 56%), linear-gradient(145deg, #edf2fa, #f1eef7);
+  --shadow-win: 0 32px 68px -20px rgba(20, 32, 54, 0.24), 0 10px 24px -12px rgba(20, 32, 54, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-pill: 0 6px 20px -4px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  background: var(--surface);
+  font: 17px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body, h1, h2, h3, p, figure, pre, blockquote { margin: 0; }
+button, textarea, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: default; }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible,textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-svg { display: block; }
-img { display: block; }
-p,h1,h2,h3,figure { margin: 0; }
-h1,h2,h3 { font-weight: 600; }
-h2 { font-size: clamp(30px,4vw,44px); line-height: 1.25; letter-spacing: -.035em; }
-h3 { font-size: 23px; line-height: 1.4; letter-spacing: -.02em; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
-.wrap { max-width: 1120px; padding: 0 32px; margin: auto; }
-.skip { position: fixed; top: 8px; left: 12px; z-index: 100; padding: 8px 16px; background: var(--bg); transform: translateY(-150%); }
+svg, img { display: block; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+.skip {
+  position: fixed; top: 8px; left: 12px; z-index: 100;
+  padding: 8px 16px; background: var(--surface); color: var(--ink);
+  transform: translateY(-160%);
+}
 .skip:focus { transform: none; }
 
-/* 顶栏 */
-.top { height: 62px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; background: color-mix(in srgb,var(--bg) 86%,transparent); -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); }
-.top .wrap { height: 100%; display: flex; justify-content: space-between; align-items: center; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
+/* Sticky frosted navigation */
+nav.top {
+  position: sticky; top: 0; z-index: 30;
+  height: 60px; padding: 0 5vw;
+  display: flex; align-items: center; justify-content: space-between;
+  background: #ffffffdf;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border-bottom: 1px solid #0001;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 16.5px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink);
+}
 .brand:hover { text-decoration: none; }
-.brand img { width: 26px; height: 26px; }
-.top-links { display: flex; align-items: center; gap: 24px; font-size: 13px; }
-.top-links a,.lang-switch { color: var(--muted); }
-.lang-switch { border: 0; background: none; padding: 8px 0; font-size: 13px; }
-.lang-switch:disabled { display: none; }
+.brand img { width: 24px; height: 24px; }
+.top-links { display: flex; align-items: center; gap: 24px; font-size: 14px; }
+.top-links a { color: var(--muted); }
+.top-links a:hover { color: var(--ink); text-decoration: none; }
+.lang-switch { border: 0; background: none; padding: 6px 0; font-size: 14px; color: var(--ink); font-weight: 500; }
 
-/* 首屏 */
-.hero { padding: 44px 0 0; }
-.hero-copy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: end; }
-.eyebrow { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .08em; margin-bottom: 14px; }
-.hero h1 { font-size: clamp(42px,6.2vw,80px); line-height: 1.06; letter-spacing: -.055em; font-weight: 600; }
-.hero h1 span { display: block; }
-.hero .lead { font-size: 16px; color: var(--muted); max-width: 430px; margin: 0 0 22px; line-height: 1.85; text-wrap: pretty; }
-.cta { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 10px; padding: 12px 22px; font-size: 15px; font-weight: 500; line-height: 1.5; text-decoration: none; }
-.btn:hover { text-decoration: none; filter: brightness(.96); }
-.primary { background: var(--accent); color: var(--on-accent); }
-.secondary { background: var(--bg); border-color: var(--line); color: var(--ink); }
-.text-link { font-size: 14px; font-weight: 500; }
-.hero-figure { margin-top: 30px; }
+/* Frameless alternating bands */
+.band { background: var(--surface); padding: clamp(56px, 8vh, 100px) 6vw; }
+.band.alt { background: var(--surface-alt); }
+.wrap { max-width: 1120px; margin: 0 auto; }
 
-/* 演示舞台：960×640 的画布，按比例缩放 */
-.stage { position: relative; width: min(100%, calc((100svh - 292px) * 1.5)); min-width: min(100%, 640px); margin: 0 auto; aspect-ratio: 960/640; overflow: hidden; border-radius: 16px; background: var(--wall); border: 1px solid var(--line); isolation: isolate; text-align: left; }
-.canvas { position: absolute; width: 960px; height: 640px; left: 0; top: 0; transform: scale(var(--scale,1)); transform-origin: top left; user-select: none; -webkit-user-select: none; }
-.stage.compact { aspect-ratio: 760/596; }
-.stage.compact .canvas { left: calc(-70px * var(--scale,1)); top: calc(-8px * var(--scale,1)); }
-.menubar { position: absolute; inset: 0 0 auto; height: 24px; display: flex; align-items: center; gap: 22px; padding: 0 20px; background: var(--menubar); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 12px; color: var(--app-ink); }
-.menubar b { min-width: 74px; font-weight: 600; }
-.menubar .menu-label { padding: 1px 7px; margin: 0 -7px; border-radius: 4px; }
-.is-menu-open .menu-label.file { background: var(--selection); }
-.menu-right { margin-left: auto; color: var(--muted); }
-.file-menu { position: absolute; left: 112px; top: 24px; width: 200px; padding: 5px; background: var(--app-bg); border: 1px solid var(--app-line); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; color: var(--app-ink); opacity: 0; pointer-events: none; z-index: 8; }
-.file-menu span { display: block; padding: 5px 11px; border-radius: 5px; }
-.file-menu .sep { height: 1px; padding: 0; margin: 4px 6px; background: var(--app-line); }
-.is-menu-open .file-menu { opacity: 1; }
-.is-export-hover .export-row { background: var(--accent); color: var(--on-accent); }
-.desktop-file { position: absolute; left: 846px; top: 80px; width: 96px; text-align: center; }
-.stage.compact .desktop-file { left: 690px; top: 64px; }
-.file-paper { width: 60px; height: 60px; margin: 0 auto 4px; display: block; border-radius: 10px; padding: 2px; }
-.file-paper img { width: 56px; height: 56px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.22)); }
-.pdf-paper { width: 46px; height: 58px; margin: 2px auto 8px; border-radius: 4px 13px 4px 4px; background: var(--app-bg); border: 1px solid var(--app-line); display: grid; place-items: end center; padding-bottom: 9px; font-size: 11px; font-weight: 700; color: #c94b51; box-shadow: 0 3px 5px rgba(0,0,0,.18); }
-.exported-file { position: absolute; left: 846px; top: 196px; width: 96px; text-align: center; opacity: 0; }
-.stage.compact .exported-file { left: 690px; top: 174px; }
-.file-name { display: inline-block; max-width: 96px; padding: 1px 6px; border-radius: 4px; font-size: 12px; line-height: 1.5; color: var(--app-ink); text-shadow: 0 0 3px var(--bg); }
-.is-file-selected .file-name { color: #fff; background: var(--accent); text-shadow: none; }
-.is-file-selected .file-paper { background: var(--selection); }
+h1, h2 { font-weight: 600; letter-spacing: -0.048em; line-height: 1.12; text-wrap: balance; }
+h1 { font-size: clamp(40px, 5.4vw, 76px); }
+h2 { font-size: clamp(32px, 4vw, 54px); }
+h1 span.accent, h2 span.accent { color: var(--accent); }
+.lead { color: var(--muted); font-size: clamp(15.5px, 1.2vw, 18.5px); line-height: 1.75; text-wrap: pretty; }
 
-.window { position: absolute; left: 130px; top: 34px; width: 700px; height: 535px; border-radius: 11px; background: var(--app-bg); box-shadow: var(--shadow); overflow: hidden; opacity: 0; transform-origin: 50% 100%; }
-.titlebar { position: relative; height: 28px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--app-bg); font-size: 12.5px; font-weight: 600; color: var(--tool); }
-.titlebar img { width: 14px; height: 14px; }
-.lights { position: absolute; left: 11px; top: 9px; display: flex; gap: 7px; }
-.lights i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
-.lights i:nth-child(2) { background: #febc2e; }
-.lights i:nth-child(3) { background: #28c840; }
-.frames { position: relative; width: 700px; height: 507px; background: var(--app-bg); overflow: hidden; }
-.frames > img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.comp-side { position: absolute; left: 0; top: 0; width: 25%; height: 100%; }
-.comp-side img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.comp-side img.on { opacity: 1; }
-.comp-long { position: absolute; left: 25%; top: 0; width: 75%; overflow: hidden; height: 100%; }
-.comp-long img { display: block; width: 100%; height: auto; will-change: transform; }
-.demo-progress { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: var(--accent); z-index: 6; }
-.export-dialog { position: absolute; left: 290px; top: 96px; width: 380px; padding: 20px 22px 16px; background: var(--app-bg); border: 1px solid var(--app-line); border-radius: 14px; box-shadow: var(--shadow); color: var(--app-ink); font-size: 13px; z-index: 9; opacity: 0; pointer-events: none; }
-.export-dialog .ed-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; text-align: center; }
-.export-dialog .ed-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
-.export-dialog .ed-row > span:first-child { width: 48px; text-align: right; color: var(--muted); }
-.ed-field { flex: 1; padding: 4px 9px; border: 1px solid var(--app-line); border-radius: 6px; background: var(--bg); }
-.ed-popup { flex: 1; padding: 4px 9px; border: 1px solid var(--app-line); border-radius: 6px; background: var(--bg); display: flex; justify-content: space-between; }
-.ed-popup::after { content: '⌃'; font-size: 10px; color: var(--muted); transform: rotate(180deg); }
-.fmt-list { position: absolute; left: 80px; top: 94px; width: 262px; padding: 5px; border: 1px solid var(--app-line); border-radius: 8px; background: var(--app-bg); box-shadow: var(--shadow); opacity: 0; z-index: 2; }
-.fmt-list span { display: block; padding: 4px 10px; border-radius: 5px; }
-.fmt-list span.hi { background: var(--accent); color: var(--on-accent); }
-.ed-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
-.ed-buttons span { padding: 4px 16px; border-radius: 6px; border: 1px solid var(--app-line); background: var(--bg); }
-.ed-buttons .ed-ok { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-.is-compact-hide { opacity: 0 !important; }
-.dock { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); height: 56px; padding: 6px 10px; display: flex; align-items: flex-end; gap: 10px; border-radius: 18px; background: var(--dock); border: 1px solid var(--dock-line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-.dock-item { position: relative; width: 42px; height: 42px; border-radius: 10px; flex: none; }
-.dock-item.generic { background: linear-gradient(160deg,#c9d3e3,#9fb0cc); opacity: .85; }
-.dock-item.generic:nth-child(2) { background: linear-gradient(160deg,#e5d6e8,#b79cc2); }
-.dock-item.generic:nth-child(3) { background: linear-gradient(160deg,#d6e8de,#8fbfa6); }
-.dock-item.generic:nth-child(4) { background: linear-gradient(160deg,#f2e3d1,#d3a778); }
-.dock-item.app img { width: 42px; height: 42px; }
-.dock-item.app::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--app-ink); opacity: 0; }
-.has-window .dock-item.app::after { opacity: .7; }
-.demo-cursor { position: absolute; left: 0; top: 0; width: 22px; height: 28px; z-index: 30; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-.demo-cursor svg { width: 22px; height: 28px; fill: #111; stroke: #fff; stroke-width: 1.4; }
-.click-ring { position: absolute; left: 0; top: 0; width: 34px; height: 34px; border: 2px solid var(--accent); border-radius: 50%; opacity: 0; z-index: 29; pointer-events: none; }
-.demo-footer { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin: 14px auto 0; width: 100%; max-width: calc((100svh - 292px) * 1.5); color: var(--muted); font-size: 12.5px; }
-.demo-tag { color: var(--muted); opacity: .8; margin-left: 6px; }
-.motion-btn { flex: none; border: 0; background: none; color: var(--muted); padding: 2px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.motion-btn:disabled { display: none; }
+.cta { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; padding: 12px 24px;
+  font-size: 15px; font-weight: 500; line-height: 1.4;
+  background: var(--accent); color: #ffffff;
+  transition: filter 0.18s ease;
+}
+.btn:hover { text-decoration: none; filter: brightness(0.93); }
+.text-link { font-size: 15px; font-weight: 500; color: var(--ink); }
+.text-link:hover { color: var(--accent); text-decoration: none; }
 
-/* 干净的窗口：左右并排对比，同一份 Markdown */
-.why { padding: 84px 0 0; }
-.why-intro { max-width: 640px; margin-bottom: 44px; }
-.why h2 { font-size: clamp(38px,4.6vw,56px); line-height: 1.13; margin-bottom: 24px; }
-.calm-copy { color: var(--muted); font-size: 18px; line-height: 1.9; }
-.calm-copy strong { color: var(--ink); font-weight: 500; }
-.scene-context { color: var(--muted); font-size: 14px; max-width: 460px; margin: 22px 0 0; }
+/* =========================================================
+   HERO
+   ========================================================= */
+.hero-band { padding-top: clamp(36px, 5vh, 56px); padding-bottom: clamp(52px, 7vh, 84px); }
+.hero-copy {
+  display: grid; grid-template-columns: 1.15fr 1fr;
+  gap: clamp(24px, 4vw, 56px); align-items: end;
+}
+.hero-copy .lead { max-width: 440px; margin-bottom: 22px; }
+.hero-figure { margin-top: clamp(28px, 4vh, 42px); }
+
+/* Desktop animated stage (960x600 scaled cleanly) */
+.stage {
+  position: relative;
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  aspect-ratio: 960 / 600;
+  border-radius: 16px;
+  background: var(--wall);
+  overflow: hidden;
+  isolation: isolate;
+}
+.canvas {
+  position: absolute; left: 0; top: 0; width: 960px; height: 600px;
+  transform: scale(var(--scale, 1)); transform-origin: top left;
+  user-select: none; -webkit-user-select: none;
+}
+.menubar {
+  position: absolute; inset: 0 0 auto; height: 24px; padding: 0 18px;
+  display: flex; align-items: center; gap: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  font-size: 12px; color: var(--app-ink);
+}
+.menubar b { min-width: 72px; font-weight: 600; }
+.menubar .m-right { margin-left: auto; color: var(--muted); }
+
+/* Desktop files */
+.desktop-file, .exported-file {
+  position: absolute; left: 846px; width: 98px; text-align: center;
+}
+.desktop-file { top: 68px; }
+.exported-file { top: 184px; opacity: 0; }
+.file-paper {
+  width: 58px; height: 58px; margin: 0 auto 4px; padding: 2px; border-radius: 10px;
+}
+.file-paper img { width: 54px; height: 54px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.2)); }
+.pdf-paper {
+  width: 46px; height: 56px; margin: 2px auto 6px;
+  border-radius: 4px 12px 4px 4px; background: #ffffff; border: 1px solid #d9dce2;
+  display: grid; place-items: end center; padding-bottom: 8px;
+  font-size: 11px; font-weight: 700; color: #c94b51;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.14);
+}
+.file-name {
+  display: inline-block; max-width: 98px; padding: 1px 6px; border-radius: 4px;
+  font-size: 11.5px; line-height: 1.45; color: #1d1d1f;
+}
+.is-file-selected .desktop-file .file-name { background: var(--accent-app); color: #ffffff; }
+.is-file-selected .desktop-file .file-paper { background: rgba(0, 102, 214, 0.16); }
+
+/* Real mdPreview Native Window inside Hero Stage */
+.demo-win {
+  position: absolute; left: 76px; top: 38px; width: 736px; height: 492px;
+  border-radius: 12px; background: var(--app-bg);
+  box-shadow: var(--shadow-win); overflow: hidden;
+  display: flex; flex-direction: column;
+  opacity: 0; transform-origin: 50% 95%;
+}
+
+/* =========================================================
+   SHARED REAL NATIVE WINDOW CHROME (Matches real app 1:1)
+   - Seamless #FFFFFF titlebar, ZERO bottom border
+   - Left: traffic lights + sidebar icon + plain filename (NO icon, NO chevron)
+   - Right: ONLY Edit toggle + ••• More menu
+   - Borderless #FFFFFF outline sidebar, blue active heading
+   - Centered floating rounded-pill formatting bar with [ Aa | </> ]
+   ========================================================= */
+.mdp-win {
+  position: relative;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  transition: background-color 0.2s ease;
+}
+.mdp-win.is-source { background: var(--app-src); }
+
+.mdp-titlebar {
+  position: relative; z-index: 12;
+  height: 40px; flex: none; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: transparent;
+  user-select: none;
+}
+.mdp-tb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mdp-lights { display: flex; gap: 7px; flex: none; }
+.mdp-lights i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.mdp-lights i:nth-child(1) { background: #ff5f57; }
+.mdp-lights i:nth-child(2) { background: #febc2e; }
+.mdp-lights i:nth-child(3) { background: #28c840; }
+
+.mdp-tb-btn {
+  width: 28px; height: 26px; border: 0; border-radius: 6px; padding: 0;
+  background: transparent; color: #5c5e66;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; transition: background 0.14s ease, color 0.14s ease;
+}
+.mdp-tb-btn:hover { background: rgba(0, 0, 0, 0.055); color: #1d1d1f; }
+.mdp-tb-btn svg { width: 17px; height: 15px; }
+
+.mdp-filename {
+  font-size: 13px; font-weight: 500; color: #3a3b40;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 3px 6px; border-radius: 6px;
+}
+.mdp-tb-right { display: flex; align-items: center; gap: 6px; flex: none; }
+
+/* More (•••) Native Menu */
+.mdp-more-menu {
+  position: absolute; top: 38px; right: 12px; z-index: 25;
+  width: 172px; padding: 5px;
+  border-radius: 10px; background: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  font-size: 13px; color: #1d1d1f;
+}
+.mdp-more-menu button, .mdp-more-menu .menu-row {
+  width: 100%; border: 0; background: transparent; text-align: left;
+  padding: 6px 10px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12.5px; color: #1d1d1f;
+}
+.mdp-more-menu button:hover, .mdp-more-menu .menu-row.hi {
+  background: var(--accent-app); color: #ffffff;
+}
+.mdp-more-menu .menu-row.hi kbd, .mdp-more-menu button:hover kbd { color: rgba(255, 255, 255, 0.85); }
+.mdp-more-menu kbd { font: 11px inherit; color: #8e8e93; }
+.mdp-more-menu .menu-sep { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 4px 6px; }
+
+/* Floating Rounded-Pill Formatting Bar (40px tall, 14px radius, centered below titlebar) */
+.mdp-pill-wrap {
+  position: absolute; top: 44px; left: 0; right: 0; z-index: 15;
+  display: flex; justify-content: center; padding: 0 14px;
+  pointer-events: none;
+  opacity: 0; transform: translateY(-6px);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mdp-pill-wrap.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+.mdp-pill {
+  height: 40px; max-width: 100%; padding: 0 8px 0 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-pill);
+  display: inline-flex; align-items: center; gap: 2px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.mdp-pill::-webkit-scrollbar { display: none; }
+.pill-btn {
+  height: 28px; min-width: 28px; padding: 0 6px; border: 0; border-radius: 6.5px;
+  background: transparent; color: #353538;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 12px; font-weight: 500; flex: none; white-space: nowrap;
+}
+.pill-btn:hover { background: rgba(0, 0, 0, 0.055); }
+.pill-btn.on { background: rgba(36, 95, 197, 0.11); color: #245fc5; }
+.pill-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pill-btn.text-pill { padding: 0 8px; color: #353538; }
+.pill-btn .chev { width: 9px; height: 9px; stroke: #6e6e73; margin-left: 2px; }
+.pill-sep { width: 1px; height: 16px; background: rgba(0, 0, 0, 0.12); margin: 0 5px; flex: none; }
+
+/* Icon-only [ Aa | </> ] Sliding Pill Toggle */
+.mode-pill {
+  position: relative; width: 76px; height: 28px; padding: 2px;
+  border-radius: 8px; background: rgba(0, 0, 0, 0.055);
+  display: inline-grid; grid-template-columns: 1fr 1fr; flex: none; margin-left: 2px;
+}
+.mode-pill-thumb {
+  position: absolute; top: 2px; left: 2px; width: 36px; height: 24px;
+  border-radius: 6px; background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.mode-pill.is-source .mode-pill-thumb { transform: translateX(36px); }
+.mode-pill button {
+  position: relative; z-index: 1; border: 0; background: transparent; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500; color: #6e6e73;
+}
+.mode-pill button[aria-pressed="true"] { color: #1d1d1f; }
+
+/* Seamless Split Body (Borderless White Sidebar + Centered Reading Column) */
+.mdp-body {
+  position: relative; flex: 1; min-height: 0;
+  display: grid; grid-template-columns: 196px minmax(0, 1fr);
+  transition: grid-template-columns 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mdp-body.collapsed { grid-template-columns: 0px minmax(0, 1fr); }
+
+.mdp-sidebar {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 12px 10px 10px 14px;
+  background: transparent;
+  transition: padding-top 0.26s ease;
+}
+.mdp-win.has-pill .mdp-sidebar { padding-top: 52px; }
+.mdp-body.collapsed .mdp-sidebar { padding-inline: 0; }
+
+/* Docked Find & Replace Panel inside Sidebar (exact native_find.py layout) */
+.mdp-find-dock {
+  padding-bottom: 12px; margin-bottom: 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.065);
+}
+.find-sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
+  color: rgba(0, 0, 0, 0.40); margin-bottom: 8px;
+}
+.find-sec-head button {
+  border: 0; background: transparent; color: #6e6e73;
+  width: 18px; height: 18px; border-radius: 5px; padding: 0; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.find-sec-head button:hover { background: rgba(0, 0, 0, 0.06); color: #1d1d1f; }
+.find-pill-input {
+  height: 28px; padding: 0 7px; border-radius: 8px; margin-bottom: 6px;
+  background: rgba(0, 0, 0, 0.035); border: 1px solid rgba(0, 0, 0, 0.08);
+  display: flex; align-items: center; gap: 5px;
+}
+.find-pill-input:focus-within {
+  background: #ffffff; border-color: rgba(0, 102, 214, 0.85);
+  box-shadow: 0 0 0 2px rgba(0, 102, 214, 0.12);
+}
+.find-pill-input svg { width: 12px; height: 12px; stroke: #6e6e73; fill: none; stroke-width: 1.7; flex: none; }
+.find-pill-input input {
+  width: 100%; min-width: 0; border: 0; outline: none; background: transparent;
+  font-size: 12px; color: #1d1d1f;
+}
+.find-badge {
+  font-size: 10px; font-weight: 500; padding: 1px 5px; border-radius: 4px;
+  background: rgba(229, 231, 235, 0.85); color: #48484d; flex: none;
+}
+.find-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 8px;
+}
+.find-nav-grp { display: flex; gap: 3px; }
+.find-mini-btn {
+  height: 22px; min-width: 22px; padding: 0 7px; border: 0; border-radius: 6px;
+  background: rgba(0, 0, 0, 0.045); color: #1d1d1f; font-size: 11px; font-weight: 500;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.find-mini-btn:hover { background: rgba(0, 0, 0, 0.08); }
+.find-mini-btn.accent { background: rgba(0, 102, 214, 0.10); color: var(--accent-app); }
+.find-mini-btn.accent:hover { background: rgba(0, 102, 214, 0.16); }
+
+.outline-sec-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
+  color: rgba(0, 0, 0, 0.40); margin-bottom: 6px;
+}
+.mdp-toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mdp-toc li {
+  font-size: 12.5px; line-height: 1.5; padding: 3px 2px;
+  color: #55555b; white-space: nowrap; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 84%, transparent 100%);
+}
+.mdp-toc li.l1 { color: #1d1d1f; font-weight: 500; }
+.mdp-toc li.l2 { padding-left: 12px; }
+.mdp-toc li.l3 { padding-left: 24px; font-size: 12px; color: #6e6e73; }
+.mdp-toc li.on { color: var(--accent-app); font-weight: 600; }
+.mdp-wordcount {
+  margin-top: auto; padding-top: 8px;
+  font-size: 11px; color: rgba(0, 0, 0, 0.36);
+}
+
+/* Main Document Pane */
+.mdp-pane {
+  position: relative; min-width: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.mdp-progress {
+  position: absolute; top: 0; left: 0; height: 2px; width: 0;
+  background: var(--accent-app); opacity: 0.85; z-index: 8;
+}
+.mdp-scroll {
+  flex: 1; overflow-y: auto; padding: 14px 40px 36px;
+  transition: padding-top 0.26s ease;
+}
+.mdp-win.has-pill .mdp-scroll { padding-top: 54px; }
+
+.mdp-doc {
+  max-width: 560px; margin: 0 auto;
+  font-size: 14px; line-height: 1.75; color: #1d1d1f;
+  outline: none;
+}
+.mdp-doc h1 { font-size: 23px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.3; margin: 0 0 10px; }
+.mdp-doc h2 { font-size: 17.5px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.38; margin: 20px 0 8px; }
+.mdp-doc h3 { font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
+.mdp-doc p { margin: 0 0 11px; }
+.mdp-doc ul, .mdp-doc ol { margin: 0 0 11px; padding-left: 20px; }
+.mdp-doc blockquote {
+  margin: 12px 0; padding: 9px 13px;
+  border-left: 3px solid var(--accent-app);
+  background: #f4f7fc; border-radius: 0 6px 6px 0;
+  color: #3a3f4b; font-size: 13px;
+}
+.mdp-doc blockquote b { color: var(--accent-app); font-weight: 600; }
+.mdp-doc table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
+.mdp-doc th, .mdp-doc td { padding: 6px 9px; border-bottom: 1px solid #e6e8ed; text-align: left; }
+.mdp-doc th { font-weight: 600; color: #525660; background: #f8f9fb; }
+.mdp-doc code {
+  font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #f2f3f6; padding: 1px 5px; border-radius: 4px;
+}
+.mdp-doc .sim-sel { background: var(--selection); border-radius: 2px; padding: 0 1px; }
+.mdp-doc mark.hit { background: rgba(254, 188, 46, 0.42); color: inherit; border-radius: 2px; }
+.mdp-doc mark.hit.cur { background: rgba(0, 102, 214, 0.22); box-shadow: 0 0 0 1px var(--accent-app); }
+
+.mdp-src {
+  max-width: 560px; margin: 0 auto;
+  font: 13.5px/1.85 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #1d1d1f; white-space: pre-wrap; word-break: break-word;
+}
+.mdp-src .mk { color: var(--accent-app); font-weight: 600; }
+
+/* Dock & Cursor inside Hero Stage */
+.dock {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  height: 52px; padding: 5px 9px; display: flex; align-items: flex-end; gap: 9px;
+  border-radius: 16px; background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+}
+.dock-item { position: relative; width: 40px; height: 40px; border-radius: 9px; flex: none; }
+.dock-item.g1 { background: linear-gradient(160deg, #c9d3e3, #9fb0cc); opacity: 0.82; }
+.dock-item.g2 { background: linear-gradient(160deg, #e5d6e8, #b79cc2); opacity: 0.82; }
+.dock-item.g3 { background: linear-gradient(160deg, #d6e8de, #8fbfa6); opacity: 0.82; }
+.dock-item.g4 { background: linear-gradient(160deg, #f2e3d1, #d3a778); opacity: 0.82; }
+.dock-item.app img { width: 40px; height: 40px; }
+.dock-item.app::after {
+  content: ''; position: absolute; left: 50%; bottom: -4px; width: 4px; height: 4px;
+  margin-left: -2px; border-radius: 50%; background: #1d1d1f; opacity: 0;
+}
+.has-window .dock-item.app::after { opacity: 0.65; }
+
+.export-dialog {
+  position: absolute; left: 266px; top: 108px; width: 356px; padding: 18px 20px 15px;
+  background: #ffffff; border-radius: 13px; box-shadow: var(--shadow-win);
+  font-size: 12.5px; color: #1d1d1f; z-index: 22; opacity: 0; pointer-events: none;
+}
+.export-dialog .ed-title { font-size: 14px; font-weight: 600; text-align: center; margin-bottom: 12px; }
+.export-dialog .ed-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+.export-dialog .ed-row > span:first-child { width: 46px; text-align: right; color: #6e6e73; }
+.ed-field, .ed-popup {
+  flex: 1; padding: 4px 9px; border: 1px solid #d9dce2; border-radius: 6px; background: #ffffff;
+}
+.ed-popup { display: flex; justify-content: space-between; align-items: center; }
+.ed-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.ed-buttons span { padding: 4px 14px; border-radius: 6px; border: 1px solid #d9dce2; }
+.ed-buttons .ed-ok { background: var(--accent-app); color: #ffffff; border-color: transparent; }
+
+.demo-cursor {
+  position: absolute; left: 0; top: 0; width: 20px; height: 26px; z-index: 30;
+  pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.32));
+}
+.demo-cursor svg { width: 20px; height: 26px; fill: #111; stroke: #fff; stroke-width: 1.4; }
+.click-ring {
+  position: absolute; left: 0; top: 0; width: 32px; height: 32px;
+  border: 2px solid var(--accent-app); border-radius: 50%;
+  opacity: 0; z-index: 29; pointer-events: none;
+}
+.demo-footer {
+  max-width: 1040px; margin: 14px auto 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  font-size: 13.5px; color: var(--muted);
+}
+.motion-btn {
+  border: 0; background: none; color: var(--muted); padding: 2px 0; font-size: 13px;
+  text-decoration: underline; text-underline-offset: 3px; flex: none;
+}
+
+/* =========================================================
+   WHY: ONE CALM WINDOW (Side-by-side comparison)
+   ========================================================= */
+.why-intro { max-width: 640px; margin-bottom: 40px; }
+.why-intro h2 { margin-bottom: 20px; }
+.calm-copy { color: var(--muted); font-size: 18px; line-height: 1.85; }
+.calm-copy strong { color: var(--ink); font-weight: 600; }
+.scene-context { color: var(--muted); font-size: 15px; max-width: 500px; margin-top: 16px; }
+
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .compare > figure { min-width: 0; }
-.compare-tag { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
-.compare-tag b { color: var(--ink); font-weight: 500; }
-.cmp-window { position: relative; width: 100%; aspect-ratio: 900/700; border-radius: 11px; background: var(--app-bg); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
-.cmp-window .titlebar { flex: none; }
-.cmp-body { position: relative; flex: 1; min-height: 0; }
-.cmp-body .comp-side { z-index: 0; }
-.cmp-body .comp-long { z-index: 0; }
-/* 通用编辑器：标准的开发工作环境，塞满面板，显示同一份 Markdown 源码 */
-.ed { font-size: 9.5px; }
-.ed .titlebar { background: var(--titlebar); border-bottom: 1px solid var(--app-line); font-size: 11px; }
-.ed-tabs { flex: none; display: flex; gap: 1px; padding: 5px 6px 0; background: var(--soft); border-bottom: 1px solid var(--app-line); overflow: hidden; white-space: nowrap; }
-.ed-tabs span { padding: 4px 9px; border-radius: 5px 5px 0 0; color: var(--muted); }
-.ed-tabs span.on { background: var(--app-bg); color: var(--app-ink); border: 1px solid var(--app-line); border-bottom: 0; margin-bottom: -1px; }
-.ed-tabs span i { font-style: normal; margin-left: 6px; opacity: .55; }
-.ed-tabs span em { font-style: normal; color: var(--accent); margin-left: 5px; }
-.ed-crumb { flex: none; padding: 3px 10px; color: var(--muted); border-bottom: 1px solid var(--app-line); background: var(--app-bg); white-space: nowrap; overflow: hidden; }
-.ed-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 22px 17% 1fr 31%; grid-template-rows: 1fr 27%; }
-.ed-act { grid-column: 1; grid-row: 1 / 3; background: var(--titlebar); border-right: 1px solid var(--app-line); display: flex; flex-direction: column; align-items: center; gap: 9px; padding-top: 9px; }
-.ed-act i { width: 11px; height: 11px; border: 1.5px solid var(--muted); border-radius: 3px; opacity: .8; }
-.ed-act i:nth-child(1) { border-color: var(--app-ink); }
-.ed-act i:nth-child(3) { border-radius: 50%; }
-.ed-act b { margin-top: auto; margin-bottom: 8px; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--muted); }
-.ed-tree { grid-column: 2; grid-row: 1 / 3; background: var(--soft); border-right: 1px solid var(--app-line); padding: 8px 8px; color: var(--muted); line-height: 1.85; overflow: hidden; white-space: nowrap; }
-.ed-tree b { font-weight: 600; color: var(--app-ink); display: block; letter-spacing: .04em; font-size: 8.5px; }
+.compare-tag { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.compare-tag b { color: var(--ink); font-weight: 600; }
+.cmp-window {
+  position: relative; width: 100%; aspect-ratio: 900 / 660;
+  border-radius: 12px; background: #ffffff;
+  box-shadow: var(--shadow-win); overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+/* Generic IDE comparison window */
+.ed { font-size: 9px; }
+.ed-titlebar {
+  height: 26px; flex: none; padding: 0 10px; background: #ececee; border-bottom: 1px solid #dcdfe6;
+  display: flex; align-items: center; justify-content: center; position: relative; color: #5f5f64; font-weight: 600; font-size: 10.5px;
+}
+.ed-titlebar .mdp-lights { position: absolute; left: 10px; gap: 6px; }
+.ed-titlebar .mdp-lights i { width: 9px; height: 9px; }
+.ed-tabs {
+  flex: none; display: flex; gap: 1px; padding: 4px 6px 0;
+  background: #f5f6f8; border-bottom: 1px solid #dcdfe6; overflow: hidden; white-space: nowrap;
+}
+.ed-tabs span { padding: 3px 8px; border-radius: 4px 4px 0 0; color: #6e6e73; }
+.ed-tabs span.on { background: #ffffff; color: #1d1d1f; border: 1px solid #dcdfe6; border-bottom: 0; margin-bottom: -1px; }
+.ed-tabs em { font-style: normal; color: var(--accent-app); margin-left: 4px; }
+.ed-crumb { flex: none; padding: 2px 9px; color: #7a7e87; border-bottom: 1px solid #e5e7ec; white-space: nowrap; overflow: hidden; }
+.ed-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 20px 17% 1fr 31%; grid-template-rows: 1fr 27%; }
+.ed-act { grid-column: 1; grid-row: 1 / 3; background: #ececee; border-right: 1px solid #dcdfe6; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px; }
+.ed-act i { width: 10px; height: 10px; border: 1.4px solid #7a7e87; border-radius: 2px; }
+.ed-tree { grid-column: 2; grid-row: 1 / 3; background: #f6f7f9; border-right: 1px solid #e0e2e8; padding: 7px; color: #65666d; line-height: 1.8; overflow: hidden; white-space: nowrap; }
+.ed-tree b { display: block; color: #1d1d1f; font-size: 8px; letter-spacing: 0.04em; }
 .ed-tree .mod { color: #b08800; }
 .ed-tree .new { color: #2f9e5a; }
-.ed-code { grid-column: 3; grid-row: 1; min-width: 0; position: relative; display: flex; overflow: hidden; background: var(--app-bg); }
-.ed-gutter { flex: none; padding: 8px 6px 8px 8px; text-align: right; color: var(--muted); opacity: .6; font: 9.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace; user-select: none; }
-.ed-code pre { margin: 0; padding: 8px 4px; font: 9.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace; color: var(--app-ink); white-space: pre; overflow: hidden; }
-.ed-mini { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; background: repeating-linear-gradient(to bottom,color-mix(in srgb,var(--muted) 35%,transparent) 0 2px,transparent 2px 5px); opacity: .55; -webkit-mask: linear-gradient(90deg,transparent 0 12%,#000 12% 88%,transparent 88%); mask: linear-gradient(90deg,transparent 0 12%,#000 12% 88%,transparent 88%); }
-.ed-mini::after { content: ''; position: absolute; left: 0; right: 0; top: 8%; height: 30%; background: color-mix(in srgb,var(--accent) 18%,transparent); }
-.ed-chat { grid-column: 4; grid-row: 1 / 3; display: flex; flex-direction: column; background: var(--app-bg); border-left: 1px solid var(--app-line); min-width: 0; }
-.ed-chat-head { flex: none; display: flex; justify-content: space-between; white-space: nowrap; overflow: hidden; gap: 6px; padding: 6px 9px; border-bottom: 1px solid var(--app-line); font-weight: 600; color: var(--app-ink); background: var(--soft); }
-.ed-chat-head span { font-weight: 400; color: var(--muted); }
-.ed-msgs { flex: 1; min-height: 0; padding: 8px 9px; overflow: hidden; display: flex; flex-direction: column; gap: 7px; color: var(--app-ink); line-height: 1.5; }
-.ed-msg-u { align-self: flex-end; max-width: 88%; padding: 5px 8px; border-radius: 9px 9px 2px 9px; background: color-mix(in srgb,var(--accent) 14%,var(--app-bg)); }
-.ed-msg-a { color: var(--muted); }
-.ed-msg-a b { color: var(--app-ink); font-weight: 600; }
-.ed-diff { border: 1px solid var(--app-line); border-radius: 6px; overflow: hidden; font: 8.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
-.ed-diff div { padding: 1px 6px; white-space: nowrap; overflow: hidden; }
-.ed-diff .del { background: rgba(230,70,70,.14); color: #c0392b; }
-.ed-diff .add { background: rgba(50,170,90,.16); color: #1e8449; }
-.ed-act-row { display: flex; gap: 5px; }
-.ed-act-row span { padding: 2px 8px; border-radius: 5px; border: 1px solid var(--app-line); }
-.ed-act-row .go { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-.ed-input { flex: none; margin: 0 8px 8px; padding: 6px 8px; border: 1px solid var(--app-line); border-radius: 7px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; background: var(--soft); }
-.ed-term { grid-column: 3; grid-row: 2; background: #11151c; color: #7fcf9b; border-top: 1px solid var(--app-line); overflow: hidden; white-space: nowrap; font: 9px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
-.ed-term-tabs { display: flex; gap: 10px; padding: 3px 9px; background: #1a1f29; color: #8b95a7; font: 8.5px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; }
-.ed-term-tabs .on { color: #fff; border-bottom: 1px solid var(--accent); }
+.ed-code { grid-column: 3; grid-row: 1; display: flex; overflow: hidden; background: #ffffff; min-width: 0; }
+.ed-gutter { flex: none; padding: 7px 5px 7px 7px; text-align: right; color: #9a9ea8; font: 9px/1.6 ui-monospace, Menlo, monospace; }
+.ed-code pre { margin: 0; padding: 7px 4px; font: 9px/1.6 ui-monospace, Menlo, monospace; color: #1d1d1f; white-space: pre; overflow: hidden; }
+.ed-chat { grid-column: 4; grid-row: 1 / 3; display: flex; flex-direction: column; background: #ffffff; border-left: 1px solid #e0e2e8; min-width: 0; }
+.ed-chat-head { padding: 5px 8px; border-bottom: 1px solid #e0e2e8; background: #f6f7f9; font-weight: 600; display: flex; justify-content: space-between; white-space: nowrap; overflow: hidden; }
+.ed-msgs { flex: 1; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; line-height: 1.45; }
+.ed-msg-u { align-self: flex-end; padding: 4px 7px; border-radius: 7px 7px 2px 7px; background: rgba(0, 102, 214, 0.12); }
+.ed-msg-a { color: #65666d; }
+.ed-diff { border: 1px solid #e0e2e8; border-radius: 5px; font: 8px/1.5 ui-monospace, Menlo, monospace; overflow: hidden; }
+.ed-diff div { padding: 1px 5px; white-space: nowrap; overflow: hidden; }
+.ed-diff .del { background: rgba(230, 70, 70, 0.12); color: #c0392b; }
+.ed-diff .add { background: rgba(50, 170, 90, 0.14); color: #1e8449; }
+.ed-input { margin: 0 7px 7px; padding: 5px 7px; border: 1px solid #e0e2e8; border-radius: 6px; background: #f6f7f9; color: #7a7e87; }
+.ed-term { grid-column: 3; grid-row: 2; background: #141820; color: #7fcf9b; font: 8.5px/1.5 ui-monospace, Menlo, monospace; overflow: hidden; white-space: nowrap; }
+.ed-term-tabs { display: flex; gap: 8px; padding: 3px 8px; background: #1c222d; color: #8b95a7; font: 8px/1.4 inherit; }
+.ed-term-tabs .on { color: #ffffff; }
 .ed-term-tabs .bad { color: #ff8f8f; }
-.ed-term-body { padding: 4px 9px; }
-.ed-term-body .err { color: #ff8f8f; } .ed-term-body .warn { color: #e6c15a; }
-.ed-toast { position: absolute; right: 8px; bottom: 26px; width: 40%; padding: 7px 9px; border: 1px solid var(--app-line); border-radius: 7px; background: var(--app-bg); box-shadow: var(--shadow); color: var(--app-ink); z-index: 3; line-height: 1.45; }
-.ed-toast span { display: inline-block; margin: 5px 5px 0 0; padding: 1px 7px; border: 1px solid var(--app-line); border-radius: 4px; color: var(--accent); }
-.ed-status { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 3px 9px; background: var(--accent); color: var(--on-accent); font-size: 9px; white-space: nowrap; overflow: hidden; }
-.ed-status span { display: flex; gap: 9px; }
-.cmp-cap { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.ed-term-body { padding: 4px 8px; }
+.ed-toast { position: absolute; right: 7px; bottom: 24px; width: 41%; padding: 6px 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #ffffff; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12); line-height: 1.4; }
+.ed-status { flex: none; display: flex; justify-content: space-between; padding: 2px 8px; background: var(--accent-app); color: #ffffff; font-size: 8.5px; }
 
-.support-reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; border-top: 1px solid var(--line); margin-top: 56px; padding: 26px 0 100px; }
-.reason h3 { font-size: 18px; margin-bottom: 8px; }
-.reason p { color: var(--muted); font-size: 14px; max-width: 420px; }
+.support-reasons {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 72px);
+  border-top: 1.5px solid var(--hairline);
+  margin-top: 52px; padding-top: 28px;
+}
+.reason h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 8px; }
+.reason p { color: var(--muted); font-size: 15px; max-width: 440px; line-height: 1.72; }
 
-/* 可以亲手试的编辑区 */
-.editing-section { padding: 84px 0 70px; background: var(--soft); border-block: 1px solid var(--line); }
-.editing-head { display: grid; grid-template-columns: 1.2fr 1fr; gap: 64px; align-items: center; }
-.editing-head .sub { font-size: 16px; color: var(--muted); white-space: pre-line; }
-.editing-figure { margin-top: 36px; }
-.try-window { max-width: 860px; margin: 0 auto; border-radius: 11px; background: var(--app-bg); box-shadow: var(--shadow); overflow: hidden; }
-.try-bar { display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; color: var(--tool); background: var(--app-bg); border-bottom: 1px solid var(--app-line); white-space: nowrap; font-size: 14px; line-height: 1; }
-.try-bar::-webkit-scrollbar { display: none; }
-.edit-tool { height: 30px; min-width: 32px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 6px; background: none; color: inherit; flex: none; }
-.edit-tool:hover { background: color-mix(in srgb,var(--tool) 10%,transparent); }
-.edit-tool.on { background: var(--selection); color: var(--accent); }
-.edit-tool.text { padding: 0 10px; }
-.edit-sep { width: 1px; height: 18px; background: var(--app-line); margin: 0 8px; flex: none; }
-.edit-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.15px; stroke-linecap: round; stroke-linejoin: round; }
-.try-spacer { flex: 1; }
-.try-body { position: relative; height: 380px; overflow: auto; }
-.try-doc { padding: 38px 56px 40px; font-size: 19px; line-height: 1.8; color: var(--app-ink); outline: none; min-height: 100%; }
-.try-doc h1 { font-size: 36px; line-height: 1.3; letter-spacing: -.03em; margin: 0 0 18px; }
-.try-doc h2 { font-size: 26px; line-height: 1.35; letter-spacing: -.025em; margin: 26px 0 10px; }
-.try-doc p { margin: 0 0 14px; }
-.try-doc ul,.try-doc ol { margin: 0 0 14px; padding-left: 26px; }
-.try-doc blockquote { margin: 0 0 14px; padding: 2px 0 2px 18px; border-left: 3px solid var(--app-line); color: var(--muted); }
-.try-doc code { font: .86em ui-monospace,SFMono-Regular,Menlo,monospace; background: color-mix(in srgb,var(--tool) 12%,transparent); padding: 1px 6px; border-radius: 4px; }
-.try-doc ::selection { background: var(--selection); }
-.try-src { margin: 0; padding: 38px 56px; font: 16px/1.85 ui-monospace,SFMono-Regular,Menlo,monospace; color: var(--app-ink); white-space: pre-wrap; word-break: break-word; }
-.try-src .mk { color: var(--accent); }
-.try-hint { max-width: 860px; margin: 14px auto 0; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; }
-.try-hint .note { opacity: .75; text-align: right; }
-.export-note { color: var(--muted); text-align: center; font-size: 14px; margin-top: 28px; }
+/* =========================================================
+   TRY EDITING RIGHT HERE (Real 1:1 Interactive Window)
+   ========================================================= */
+.editing-head {
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(20px, 4vw, 56px);
+  align-items: end; margin-bottom: 36px;
+}
+.try-win {
+  max-width: 920px; margin: 0 auto;
+  border-radius: 12px; box-shadow: var(--shadow-win);
+  overflow: hidden; display: flex; flex-direction: column;
+  height: 492px;
+}
+.try-hint {
+  max-width: 920px; margin: 14px auto 0;
+  font-size: 13.5px; color: var(--muted);
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.export-note {
+  color: var(--muted); text-align: center; font-size: 15px; margin-top: 28px;
+}
 
-/* 安装 */
-.install { padding: 96px 0 80px; }
-.install-head { display: flex; align-items: baseline; justify-content: space-between; gap: 28px; margin-bottom: 36px; }
-.install-head p { font-size: 15px; color: var(--muted); max-width: 290px; }
-.install-grid { display: grid; grid-template-columns: .8fr 1.5fr; gap: 60px; align-items: center; }
-.agent-card { padding: 30px; border: 1px solid var(--line); border-radius: 12px; background: var(--blue-wash); min-width: 0; scroll-margin-top: 80px; }
-.agent-heading h3 { font-size: 24px; }
-.agent-card .intro { color: var(--muted); font-size: 14px; line-height: 1.85; margin: 12px 0 20px; }
-.prompt-box { padding: 17px 19px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; line-height: 1.85; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+/* =========================================================
+   INSTALL (Frameless Hairline Split)
+   ========================================================= */
+.install-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap; margin-bottom: 40px;
+}
+.install-head p { font-size: 16px; color: var(--muted); }
+.install-grid {
+  display: grid; grid-template-columns: 0.9fr 1.25fr;
+  gap: clamp(32px, 5vw, 72px); align-items: start;
+}
+.install-col { padding-top: 24px; border-top: 1.5px solid var(--hairline); }
+.install-col h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; margin-bottom: 14px; }
+.install-col p { color: var(--muted); font-size: 15px; line-height: 1.75; margin-bottom: 16px; }
+.install-col code {
+  font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #e9ecf1; padding: 2px 7px; border-radius: 5px; color: #19191c;
+}
+.prompt-box {
+  padding: 16px 18px; background: #ffffff;
+  border-left: 3px solid var(--accent);
+  font-size: 13.5px; line-height: 1.8; color: var(--ink);
+  overflow-wrap: anywhere; white-space: pre-wrap; user-select: text;
+}
 .copy-row { display: flex; align-items: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
-.copy-row .btn { padding: 10px 18px; }
-.copy-status { font-size: 12px; color: var(--muted); }
-.copy-row .copy-status { flex: 1; min-width: 135px; }
-.manual-copy { display: block; width: 100%; margin-top: 14px; border: 1px solid var(--line); border-radius: 7px; padding: 12px; background: var(--bg); color: var(--ink); font-size: 12px; line-height: 1.65; resize: vertical; }
-.manual-install h3 { font-size: 21px; margin-bottom: 14px; }
-.manual-install p { color: var(--muted); font-size: 14px; margin: 16px 0; }
-.manual-install .fine { font-size: 12px; }
-.manual-install .fine a { text-decoration: underline; text-underline-offset: 3px; }
-.cli-line { text-align: center; margin-top: 32px; font-size: 13px; color: var(--muted); }
-.cli-button { background: none; border: 0; padding: 3px 0; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.cli-feedback { max-width: 700px; margin: 0 auto; text-align: center; }
-.cli-feedback .manual-copy { text-align: left; overflow-wrap: anywhere; }
-.noscript-copy { font-size: 12px; color: var(--muted); margin-top: 12px; }
-.faq { padding: 77px 0 90px; border-top: 1px solid var(--line); }
-.faq-grid { display: grid; grid-template-columns: .75fr 1.4fr; gap: 72px; }
-.faq h2 { font-size: 31px; }
-.faq-list details { border-bottom: 1px solid var(--line); padding: 19px 0; }
-.faq-list details:first-child { padding-top: 0; }
-.faq-list summary { cursor: pointer; font-size: 16px; font-weight: 500; }
-.faq-list p { margin: 13px 0 0; color: var(--muted); font-size: 14px; line-height: 1.9; }
+.copy-status { font-size: 13px; color: var(--muted); min-height: 20px; }
+.manual-copy {
+  width: 100%; margin-top: 12px; padding: 10px 12px;
+  border: 1px solid var(--hairline); border-radius: 6px; background: #ffffff;
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.cli-line {
+  margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--hairline);
+  font-size: 14px; color: var(--muted);
+}
+.cli-button {
+  border: 0; background: none; padding: 0; color: var(--accent);
+  font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
 
-/* 收尾 */
-.closing { padding: 110px 0 120px; text-align: center; background: var(--soft); border-top: 1px solid var(--line); }
-.closing img { width: 96px; height: 96px; margin: 0 auto 28px; filter: drop-shadow(0 14px 18px rgba(20,40,80,.22)); }
-.closing h2 { font-size: clamp(32px,4.6vw,56px); line-height: 1.2; letter-spacing: -.045em; max-width: 780px; margin: 0 auto 30px; }
-.closing .cta { justify-content: center; }
-footer { padding: 27px 0 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-footer .wrap,.footer-links { display: flex; justify-content: space-between; gap: 25px; }
+/* =========================================================
+   FAQ & CLOSING
+   ========================================================= */
+.faq-grid { display: grid; grid-template-columns: 0.72fr 1.4fr; gap: clamp(28px, 5vw, 72px); }
+.faq-list details { border-top: 1px solid var(--hairline); padding: 18px 0; }
+.faq-list details:last-child { border-bottom: 1px solid var(--hairline); }
+.faq-list summary {
+  cursor: pointer; font-size: 16px; font-weight: 600; color: var(--ink);
+  list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+}
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--muted); }
+.faq-list details[open] summary::after { content: '−'; color: var(--accent); }
+.faq-list p { margin-top: 12px; color: var(--muted); font-size: 14.5px; line-height: 1.82; }
+
+.closing-band { text-align: center; padding: clamp(72px, 10vh, 112px) 6vw 48px; }
+.closing-band img { width: 84px; height: 84px; margin: 0 auto 24px; }
+.closing-band h2 { max-width: 760px; margin: 0 auto 28px; }
+.closing-band .cta { justify-content: center; }
+footer {
+  margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--hairline);
+  font-size: 13px; color: var(--muted);
+}
+footer .wrap, .footer-links { display: flex; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
 footer a { color: var(--muted); }
 
-@media (max-width: 900px) {
-  .hero-copy { grid-template-columns: 1fr; gap: 18px; }
-  .compare { grid-template-columns: 1fr; gap: 32px; }
-  .editing-head { grid-template-columns: 1fr; gap: 17px; }
-}
-@media (max-width: 760px) {
-  .wrap { padding: 0 23px; }
-  .top { height: 56px; }
-  .hero { padding-top: 32px; }
-  .hero .lead { font-size: 15px; max-width: 460px; margin: 0 0 20px; }
-  .cta { gap: 16px; }
-  .cta .btn { padding: 12px 16px; }
-  .text-link { font-size: 13px; }
-  .stage { width: 100%; min-width: 0; border-radius: 10px; }
-  .demo-footer { max-width: none; gap: 13px; align-items: start; font-size: 11.5px; }
-  .demo-tag { display: block; margin-left: 0; font-size: 10.5px; margin-top: 3px; }
-  .why { padding-top: 60px; }
-  .why h2 { font-size: 40px; margin-bottom: 18px; }
-  .calm-copy { font-size: 17px; }
-  .support-reasons { grid-template-columns: 1fr; gap: 25px; padding-bottom: 70px; }
-  .editing-section { padding: 65px 0; }
-  .try-doc,.try-src { padding: 26px 22px; }
-  .try-doc { font-size: 17px; }
-  .try-body { height: 340px; }
-  .try-hint { flex-direction: column; gap: 4px; }
-  .try-hint .note { text-align: left; }
-  .export-note { text-align: left; font-size: 13px; margin-top: 23px; }
-  .install { padding: 74px 0 66px; }
-  .install-head { display: block; margin-bottom: 28px; }
-  .install-head p { font-size: 15px; margin-top: 13px; }
-  .install-grid { grid-template-columns: 1fr; gap: 32px; }
-  .agent-card { padding: 24px 22px; }
-  .cli-line,.cli-feedback { text-align: left; }
-  .faq { padding: 62px 0; }
-  .faq-grid { grid-template-columns: 1fr; gap: 30px; }
-  .closing { padding: 80px 0 90px; }
-  footer .wrap { flex-direction: column; gap: 12px; }
-  footer .wrap,.footer-links { justify-content: start; }
+@media (max-width: 920px) {
+  .hero-copy, .compare, .editing-head, .install-grid, .faq-grid { grid-template-columns: 1fr; }
+  .support-reasons { grid-template-columns: 1fr; }
+  .mdp-body { grid-template-columns: 0px minmax(0, 1fr); }
+  .mdp-sidebar { padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -351,490 +666,955 @@ footer a { color: var(--muted); }
 </head>
 <body>
 <a class="skip" href="#main" data-zh="跳到正文" data-en="Skip to content">跳到正文</a>
+
 <nav class="top" aria-label="主导航">
-  <div class="wrap">
-    <a class="brand" href="#"><img src="images/icon-64.png" alt="" width="26" height="26">mdPreview</a>
-    <div class="top-links">
-      <button class="lang-switch" id="language" type="button" disabled aria-label="Switch to English">English</button>
-      <a href="https://github.com/tahoeliu/mdPreview">GitHub ↗</a>
-    </div>
+  <a class="brand" href="#"><img src="images/icon-64.png" alt="" width="24" height="24">mdPreview</a>
+  <div class="top-links">
+    <button class="lang-switch" id="language" type="button" aria-label="Switch to English">English</button>
+    <a href="https://github.com/tahoeliu/mdPreview">GitHub ↗</a>
   </div>
 </nav>
+
 <main id="main">
-<header class="hero">
+
+<!-- =========================================================
+     HERO
+     ========================================================= -->
+<section class="band hero-band">
   <div class="wrap">
     <div class="hero-copy">
-      <div><p class="eyebrow" data-zh="mdPreview · 为 Mac 上的 .md 文件" data-en="mdPreview · A home for .md on Mac">mdPreview · 为 Mac 上的 .md 文件</p><h1><span data-zh="打开，看清。" data-en="Open. Read.">打开，看清。</span><span data-zh="改好，发出去。" data-en="Edit. Share.">改好，发出去。</span></h1></div>
-      <div><p class="lead" data-zh="打开 Markdown 文件，或粘贴一段 AI 回答。直接在页面上改，再导出 PDF 或 Word。离线可用，无需账号。" data-en="Open a Markdown file or paste an AI answer. Edit it on the page and export to PDF or Word. Works offline, with no account.">打开 Markdown 文件，或粘贴一段 AI 回答。直接在页面上改，再导出 PDF 或 Word。离线可用，无需账号。</p>
+      <h1>
+        <span data-zh="打开，看清。" data-en="Open. Read.">打开，看清。</span><br>
+        <span class="accent" data-zh="改好，发出去。" data-en="Edit. Share.">改好，发出去。</span>
+      </h1>
+      <div>
+        <p class="lead" data-zh="打开 Markdown 文件，或粘贴一段 AI 回答。直接在页面上改，再导出 PDF 或 Word。离线可用，无需账号。" data-en="Open a Markdown file or paste an AI answer. Edit it on the page and export to PDF or Word. Works offline, with no account.">打开 Markdown 文件，或粘贴一段 AI 回答。直接在页面上改，再导出 PDF 或 Word。离线可用，无需账号。</p>
         <div class="cta">
-          <a class="btn primary" href="#install" data-zh="下载 Mac 版" data-en="Download for Mac">下载 Mac 版</a>
+          <a class="btn" href="#install" data-zh="下载 Mac 版" data-en="Download for Mac">下载 Mac 版</a>
           <a class="text-link" id="ai-cta" href="#ai-install" data-zh="让 AI 帮你安装" data-en="Install with your AI">让 AI 帮你安装</a>
         </div>
       </div>
     </div>
+
     <figure class="hero-figure">
-      <div class="stage" id="hero-stage" role="img" aria-label="演示：AI 存下一份文件，双击打开，选中一句话加粗，再从文件菜单导出。" data-label-zh="演示：AI 存下一份文件，双击打开，选中一句话加粗，再从文件菜单导出。" data-label-en="Demo: an AI saves a file. Double-click to open it, select and bold a sentence, then export from the File menu.">
+      <div class="stage" id="hero-stage" role="img" aria-label="演示：双击打开一份 Markdown 文件，安静阅读，点击编辑用悬浮工具条加粗一句话，再导出为 PDF。">
         <div class="canvas" aria-hidden="true">
-          <div class="menubar"><b id="app-name">Finder</b><span class="menu-label file" id="menu-file" data-zh="文件" data-en="File">文件</span><span data-zh="编辑" data-en="Edit">编辑</span><span data-zh="视图" data-en="View">视图</span><span data-zh="窗口" data-en="Window">窗口</span><span data-zh="帮助" data-en="Help">帮助</span><span class="menu-right" data-zh="我的 Mac" data-en="My Mac">我的 Mac</span></div>
-          <div class="file-menu"><span data-zh="打开…" data-en="Open…">打开…</span><span data-zh="保存" data-en="Save">保存</span><span data-zh="另存为…" data-en="Save As…">另存为…</span><span class="sep"></span><span class="export-row" id="export-row" data-zh="导出为…" data-en="Export As…">导出为…</span></div>
-          <div class="desktop-file" id="desktop-file"><div class="file-paper"><img src="images/doc-icon.webp" alt="" width="56" height="56"></div><span class="file-name" data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span></div>
-          <div class="window" id="demo-window">
-            <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><img src="images/doc-icon.webp" alt="" width="14" height="14"><span data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span></div>
-            <div class="frames">
-              <div class="demo-progress" id="demo-progress"></div>
-              <div class="comp-side" id="hero-side"></div>
-              <div class="comp-long"><img data-frame="long" id="hero-long" alt=""></div>
-              <img data-frame="edit" alt="" width="1800" height="1304">
-              <img data-frame="select" alt="" width="1800" height="1304">
-              <img data-frame="bold" alt="" width="1800" height="1304">
+          <div class="menubar">
+            <b id="app-name">Finder</b>
+            <span data-zh="文件" data-en="File">文件</span>
+            <span data-zh="编辑" data-en="Edit">编辑</span>
+            <span data-zh="视图" data-en="View">视图</span>
+            <span data-zh="窗口" data-en="Window">窗口</span>
+            <span data-zh="帮助" data-en="Help">帮助</span>
+            <span class="m-right" data-zh="我的 Mac" data-en="My Mac">我的 Mac</span>
+          </div>
+
+          <!-- Desktop .md & exported .pdf -->
+          <div class="desktop-file" id="desktop-file">
+            <div class="file-paper"><img src="images/doc-icon.webp" alt="" width="54" height="54"></div>
+            <span class="file-name" data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span>
+          </div>
+          <div class="exported-file" id="exported-file">
+            <div class="pdf-paper">PDF</div>
+            <span class="file-name" data-zh="检索评估报告.pdf" data-en="rag-evaluation.pdf">检索评估报告.pdf</span>
+          </div>
+
+          <!-- Real 1:1 mdPreview Window -->
+          <div class="demo-win mdp-win" id="demo-window">
+            <div class="mdp-titlebar">
+              <div class="mdp-tb-left">
+                <div class="mdp-lights"><i></i><i></i><i></i></div>
+                <span class="mdp-tb-btn" id="demo-side-icon">
+                  <svg viewBox="0 0 18 14"><rect x="2" y="1.5" width="14" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M2 3.7A2.2 2.2 0 0 1 4.2 1.5H7v11H4.2A2.2 2.2 0 0 1 2 10.3Z" fill="currentColor"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="1.15"/></svg>
+                </span>
+                <span class="mdp-filename" data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span>
+              </div>
+              <div class="mdp-tb-right">
+                <span class="mdp-tb-btn" id="demo-edit-btn"></span>
+                <span class="mdp-tb-btn" id="demo-more-btn">
+                  <svg viewBox="0 0 18 14"><circle cx="4" cy="7" r="1.2" fill="currentColor"/><circle cx="9" cy="7" r="1.2" fill="currentColor"/><circle cx="14" cy="7" r="1.2" fill="currentColor"/></svg>
+                </span>
+              </div>
+            </div>
+
+            <!-- Real More Menu (•••) -->
+            <div class="mdp-more-menu" id="demo-more-menu" hidden>
+              <div class="menu-row"><span data-zh="查找…" data-en="Find…">查找…</span><kbd>⌘F</kbd></div>
+              <div class="menu-sep"></div>
+              <div class="menu-row"><span data-zh="复制" data-en="Copy">复制</span></div>
+              <div class="menu-row" id="demo-export-row"><span data-zh="导出…" data-en="Export…">导出…</span></div>
+              <div class="menu-row"><span data-zh="共享…" data-en="Share…">共享…</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-row"><span data-zh="设置…" data-en="Settings…">设置…</span><kbd>⌘,</kbd></div>
+            </div>
+
+            <!-- Real Centered Floating Rounded-Pill Formatting Bar -->
+            <div class="mdp-pill-wrap" id="demo-pill-wrap">
+              <div class="mdp-pill">
+                <span class="pill-btn text-pill" data-zh="+ 插入 ▾" data-en="+ Insert ▾">+ 插入 ▾</span>
+                <span class="pill-sep"></span>
+                <span class="pill-btn">↶</span>
+                <span class="pill-btn">↷</span>
+                <span class="pill-sep"></span>
+                <span class="pill-btn text-pill" data-zh="正文 ▾" data-en="Body ▾">正文 ▾</span>
+                <span class="pill-sep"></span>
+                <span class="pill-btn" id="demo-bold-btn"><b>B</b></span>
+                <span class="pill-btn"><i>I</i></span>
+                <span class="pill-btn"><s>S</s></span>
+                <span class="pill-btn">&lt;/&gt;</span>
+                <span class="pill-sep"></span>
+                <span class="pill-btn">•≡</span>
+                <span class="pill-btn">1≡</span>
+                <span class="pill-btn">☑</span>
+                <span class="pill-sep"></span>
+                <span class="mode-pill">
+                  <span class="mode-pill-thumb"></span>
+                  <button type="button" aria-pressed="true" tabindex="-1">Aa</button>
+                  <button type="button" aria-pressed="false" tabindex="-1">&lt;/&gt;</button>
+                </span>
+              </div>
+            </div>
+
+            <!-- Seamless White Split Body -->
+            <div class="mdp-body">
+              <aside class="mdp-sidebar">
+                <ul class="mdp-toc" id="demo-toc">
+                  <li class="l1 on" data-zh="评估一个 RAG 系统" data-en="Evaluating a RAG System">评估一个 RAG 系统</li>
+                  <li class="l2" data-zh="1. 先定义什么叫“好”" data-en="1. Define what good means">1. 先定义什么叫“好”</li>
+                  <li class="l2" data-zh="2. 单独衡量检索" data-en="2. Measure retrieval">2. 单独衡量检索</li>
+                  <li class="l2" data-zh="3. 评估流程" data-en="3. Evaluation flow">3. 评估流程</li>
+                </ul>
+                <div class="mdp-wordcount tabular" data-zh="312 字" data-en="312 words">312 字</div>
+              </aside>
+              <div class="mdp-pane">
+                <div class="mdp-progress" id="demo-progress"></div>
+                <div class="mdp-scroll" style="overflow:hidden;">
+                  <div class="mdp-doc" id="demo-doc-inner"></div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="exported-file" id="exported-file"><div class="pdf-paper">PDF</div><span class="file-name" data-zh="检索评估报告.pdf" data-en="rag-evaluation.pdf">检索评估报告.pdf</span></div>
+
+          <!-- Export Dialog -->
           <div class="export-dialog" id="export-dialog">
             <p class="ed-title" data-zh="导出为" data-en="Export As">导出为</p>
-            <div class="ed-row"><span data-zh="名称：" data-en="Name:">名称：</span><span class="ed-field" data-zh="检索评估报告" data-en="rag-evaluation">检索评估报告</span></div>
-            <div class="ed-row"><span data-zh="格式：" data-en="Format:">格式：</span><div class="ed-popup" id="fmt-popup"><span id="fmt-label">Markdown</span></div></div>
-            <div class="fmt-list" id="fmt-list"><span>Markdown</span><span data-zh="网页" data-en="Web page">网页</span><span class="pdf-item" id="fmt-pdf">PDF</span><span data-zh="纯文本" data-en="Plain text">纯文本</span><span>Word</span><span data-zh="图片" data-en="Image">图片</span></div>
+            <div class="ed-row"><span data-zh="名称：" data-en="Name:">名称：</span><span class="ed-field" data-zh="检索评估报告.pdf" data-en="rag-evaluation.pdf">检索评估报告.pdf</span></div>
+            <div class="ed-row"><span data-zh="格式：" data-en="Format:">格式：</span><span class="ed-popup"><span>PDF</span><span>⌄</span></span></div>
             <div class="ed-buttons"><span data-zh="取消" data-en="Cancel">取消</span><span class="ed-ok" id="ed-ok" data-zh="导出" data-en="Export">导出</span></div>
           </div>
-          <div class="dock" id="dock"><span class="dock-item generic"></span><span class="dock-item generic"></span><span class="dock-item generic"></span><span class="dock-item generic"></span><span class="dock-item app" id="dock-app"><img src="images/icon-160.webp" alt="" width="42" height="42"></span></div>
+
+          <div class="dock">
+            <span class="dock-item g1"></span>
+            <span class="dock-item g2"></span>
+            <span class="dock-item g3"></span>
+            <span class="dock-item g4"></span>
+            <span class="dock-item app" id="dock-app"><img src="images/icon-160.webp" alt="" width="40" height="40"></span>
+          </div>
           <div class="demo-cursor" id="cursor"><svg viewBox="0 0 24 30"><path d="M3 2v23l6-6 4 9 4-2-4-9h8z"/></svg></div>
           <span class="click-ring" id="ring"></span>
         </div>
       </div>
-      <figcaption class="demo-footer"><span><span id="hero-caption" data-zh="AI 存下了一份 .md 文件。" data-en="Your AI saved a .md file.">AI 存下了一份 .md 文件。</span><span class="demo-tag" data-zh="· 演示动画，界面取自真实 app 并做了简化" data-en="· Animated demo. The window is taken from the real app, simplified.">· 演示动画，界面取自真实 app 并做了简化</span></span><button class="motion-btn" type="button" id="motion" disabled>暂停演示</button></figcaption>
+      <figcaption class="demo-footer">
+        <span id="hero-caption" data-zh="AI 存下了一份 .md 文件，双击打开。" data-en="Your AI saved a .md file. Double-click it.">AI 存下了一份 .md 文件，双击打开。</span>
+        <button class="motion-btn" type="button" id="motion" data-zh="暂停演示" data-en="Pause demo">暂停演示</button>
+      </figcaption>
     </figure>
   </div>
-</header>
+</section>
 
-<section class="why" id="why">
+<!-- =========================================================
+     WHY: ONE CALM WINDOW
+     ========================================================= -->
+<section class="band alt" id="why">
   <div class="wrap">
     <div class="why-intro">
       <h2 data-zh="一个干净的窗口。" data-en="One calm window.">一个干净的窗口。</h2>
-      <p class="calm-copy"><strong data-zh="不是代码编辑器。不是知识库。" data-en="Not a code editor. Not a knowledge base.">不是代码编辑器。不是知识库。</strong><br><span data-zh="没有项目、导入、工作区。" data-en="No projects, imports or workspaces.">没有项目、导入、工作区。</span><br><span data-zh="只有你要看的那份文件。" data-en="Just the document you came to read.">只有你要看的那份文件。</span></p>
+      <p class="calm-copy">
+        <strong data-zh="不是代码编辑器。不是知识库。" data-en="Not a code editor. Not a knowledge base.">不是代码编辑器。不是知识库。</strong><br>
+        <span data-zh="没有项目、导入、工作区。" data-en="No projects, imports or workspaces.">没有项目、导入、工作区。</span><br>
+        <span data-zh="只有你要看的那份文件。" data-en="Just the document you came to read.">只有你要看的那份文件。</span>
+      </p>
       <p class="scene-context" data-zh="AI 存下来的报告，常常是一份 .md。同一份文件，在通用编辑器里是这样，在 mdPreview 里是那样。" data-en="A report your AI saved is often a .md file. Same file: here is a general-purpose editor, and there is mdPreview.">AI 存下来的报告，常常是一份 .md。同一份文件，在通用编辑器里是这样，在 mdPreview 里是那样。</p>
     </div>
+
     <div class="compare">
       <figure>
         <p class="compare-tag" data-zh="在通用编辑器里" data-en="In a general-purpose editor">在通用编辑器里</p>
-        <div class="cmp-window ed" role="img" aria-label="示意：标准的开发工作环境，满是标签、文件树、AI 对话、终端、问题面板和通知，并显示同一份 Markdown 源码。" data-label-zh="示意：标准的开发工作环境，满是标签、文件树、AI 对话、终端、问题面板和通知，并显示同一份 Markdown 源码。" data-label-en="Illustration: a typical development workspace full of tabs, a file tree, an AI chat, a terminal, problems and notifications, showing the same Markdown source.">
-          <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span>rag-evaluation.md — project — main</span></div>
-          <div class="ed-tabs"><span class="on">rag-evaluation.md<em>●</em><i>×</i></span><span>notes.md<i>×</i></span><span>todo.md<em>M</em></span><span>eval.py<i>×</i></span><span>config.json</span><span>…</span></div>
-          <div class="ed-crumb">docs › rag-evaluation.md › # Evaluating a RAG System › ## 1. Define</div>
+        <div class="cmp-window ed">
+          <div class="ed-titlebar"><div class="mdp-lights"><i></i><i></i><i></i></div><span>rag-evaluation.md — project — main</span></div>
+          <div class="ed-tabs"><span class="on">rag-evaluation.md<em>●</em></span><span>notes.md</span><span>todo.md<em>M</em></span><span>eval.py</span><span>config.json</span></div>
+          <div class="ed-crumb">docs › rag-evaluation.md › # Evaluating a RAG System</div>
           <div class="ed-main">
-            <div class="ed-act"><i></i><i></i><i></i><i></i><b></b></div>
-            <div class="ed-tree"><b>EXPLORER</b>▾ project<br>&nbsp;▾ docs<br>&nbsp;&nbsp;&nbsp;<span class="mod">rag-evaluation.md</span><br>&nbsp;&nbsp;&nbsp;notes.md<br>&nbsp;&nbsp;&nbsp;<span class="new">todo.md</span><br>&nbsp;▾ src<br>&nbsp;&nbsp;&nbsp;eval.py<br>&nbsp;&nbsp;&nbsp;judge.py<br>&nbsp;&nbsp;&nbsp;utils.py<br>&nbsp;▸ tests<br>&nbsp;▸ node_modules<br>&nbsp;&nbsp;config.json<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;.gitignore</div>
-            <div class="ed-code"><div class="ed-gutter">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18<br>19<br>20<br>21<br>22<br>23</div><pre data-zh="# 评估一个 RAG 系统\n\n一份从原型到上线的实用指南，**大多数团队会跳过前两步**。\n\n## 1. 先定义什么叫“好”\n\n> **提示：** 问题集小到一个下午能读完就好。\n\n## 2. 单独衡量检索\n\n| 指标 | 说明什么 |\n|---|---|\n| Recall@5 | 证据是否在前五条里 |\n\n```mermaid\nflowchart TD\n    Q[用户提问] --> R[改写并向量化]" data-en="# Evaluating a RAG System\n\nA practical guide, **from first prototype to production**.\n\n## 1. Define what “good” means\n\n> **Tip:** Keep the question set small enough to read in an afternoon.\n\n## 2. Measure retrieval separately\n\n| Metric | What it tells you |\n|---|---|\n| Recall@5 | Is the evidence in the top five? |\n\n```mermaid\nflowchart TD\n    Q[User question] --> R[Rewrite and embed]"># 评估一个 RAG 系统
-
-一份从原型到上线的实用指南，**大多数团队会跳过前两步**。
-
-## 1. 先定义什么叫“好”
-
-> **提示：** 问题集小到一个下午能读完就好。
-
-## 2. 单独衡量检索
-
-| 指标 | 说明什么 |
-|---|---|
-| Recall@5 | 证据是否在前五条里 |
-
-```mermaid
-flowchart TD
-    Q[用户提问] --> R[改写并向量化]</pre><div class="ed-mini"></div></div>
+            <div class="ed-act"><i></i><i></i><i></i><i></i></div>
+            <div class="ed-tree"><b>EXPLORER</b>▾ project<br>&nbsp;▾ docs<br>&nbsp;&nbsp;<span class="mod">rag-evaluation.md</span><br>&nbsp;&nbsp;notes.md<br>&nbsp;&nbsp;<span class="new">todo.md</span><br>&nbsp;▾ src<br>&nbsp;&nbsp;eval.py<br>&nbsp;&nbsp;judge.py<br>&nbsp;▸ tests<br>&nbsp;▸ node_modules</div>
+            <div class="ed-code"><div class="ed-gutter">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14</div><pre id="ide-source"></pre></div>
             <div class="ed-chat">
-              <div class="ed-chat-head">AI ASSISTANT<span>gpt ▾ · New chat ＋</span></div>
+              <div class="ed-chat-head">AI ASSISTANT<span>New +</span></div>
               <div class="ed-msgs">
                 <div class="ed-msg-u">Tidy this report and fix the table</div>
-                <div class="ed-msg-a"><b>Plan</b><br>1. Read rag-evaluation.md<br>2. Normalize headings<br>3. Align the table<br>4. Run the formatter</div>
-                <div class="ed-diff"><div class="del">- | Metric | What it tells you |</div><div class="add">+ | Metric   | What it tells you |</div><div class="del">- |---|---|</div><div class="add">+ |----------|-------------------|</div></div>
-                <div class="ed-act-row"><span class="go">Apply</span><span>Reject</span><span>Run ▸</span></div>
-                <div class="ed-msg-a">Tip: 3 files changed. Review the diff before committing.</div>
+                <div class="ed-msg-a"><b>Plan</b><br>1. Read rag-evaluation.md<br>2. Normalize headings<br>3. Align the table</div>
+                <div class="ed-diff"><div class="del">- | Metric | What it tells you |</div><div class="add">+ | Metric   | What it tells you |</div></div>
               </div>
-              <div class="ed-input"><span>Ask, or type / for commands</span><span>@ ⏎</span></div>
+              <div class="ed-input">Ask, or type / for commands</div>
             </div>
             <div class="ed-term">
-              <div class="ed-term-tabs"><span class="on">TERMINAL</span><span class="bad">PROBLEMS 3</span><span>OUTPUT</span><span>DEBUG CONSOLE</span></div>
-              <div class="ed-term-body">$ python src/eval.py --set fifty<br>recall@5 0.88&nbsp;&nbsp;mrr 0.62<br><span class="warn">warning: 2 deprecated calls</span><br><span class="err">error: judge.py:41 timeout</span><br>$ git status</div>
+              <div class="ed-term-tabs"><span class="on">TERMINAL</span><span class="bad">PROBLEMS 3</span><span>OUTPUT</span></div>
+              <div class="ed-term-body">$ python src/eval.py --set fifty<br>recall@5 0.88  mrr 0.62<br>warning: 2 deprecated calls</div>
             </div>
-            <div class="ed-toast">Update available. Restart to apply 14 changes.<br><span>Restart</span><span>Later</span></div>
+            <div class="ed-toast">Update available. Restart to apply 14 changes.</div>
           </div>
-          <div class="ed-status"><span><span>⎇ main*</span><span>↻ 0↓ 2↑</span><span>⊗ 3 ⚠ 2</span></span><span><span>Ln 12, Col 8</span><span>Spaces: 2</span><span>UTF-8</span><span>LF</span><span>Markdown</span><span>AI ✓</span><span>🔔</span></span></div>
+          <div class="ed-status"><span>⎇ main*  ⊗ 3 ⚠ 2</span><span>Ln 12, Col 8  UTF-8  Markdown</span></div>
         </div>
       </figure>
+
       <figure>
         <p class="compare-tag"><b>mdPreview</b></p>
-        <div class="cmp-window" role="img" aria-label="同一份文件在 mdPreview 里：只有一个干净的文档窗口。" data-label-zh="同一份文件在 mdPreview 里：只有一个干净的文档窗口。" data-label-en="The same file in mdPreview: just one calm document window.">
-          <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><img src="images/doc-icon.webp" alt="" width="14" height="14"><span data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span></div>
-          <div class="cmp-body"><div class="comp-side"><img class="on" data-frame="cmpside" alt=""></div><div class="comp-long"><img data-frame="cmplong" alt=""></div></div>
+        <div class="cmp-window mdp-win">
+          <div class="mdp-titlebar">
+            <div class="mdp-tb-left">
+              <div class="mdp-lights"><i></i><i></i><i></i></div>
+              <span class="mdp-tb-btn">
+                <svg viewBox="0 0 18 14"><rect x="2" y="1.5" width="14" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M2 3.7A2.2 2.2 0 0 1 4.2 1.5H7v11H4.2A2.2 2.2 0 0 1 2 10.3Z" fill="currentColor"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="1.15"/></svg>
+              </span>
+              <span class="mdp-filename" data-zh="检索评估报告.md" data-en="rag-evaluation.md">检索评估报告.md</span>
+            </div>
+            <div class="mdp-tb-right">
+              <span class="mdp-tb-btn">
+                <svg viewBox="0 0 18 16"><path d="M9.2 3H4.7A2.2 2.2 0 0 0 2.5 5.2v6.6A2.2 2.2 0 0 0 4.7 14h6.6a2.2 2.2 0 0 0 2.2-2.2V8.8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M7.2 9.4 13.8 2.8a1.1 1.1 0 0 1 1.6 1.6L8.8 11l-2.3.7z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="mdp-tb-btn">
+                <svg viewBox="0 0 18 14"><circle cx="4" cy="7" r="1.2" fill="currentColor"/><circle cx="9" cy="7" r="1.2" fill="currentColor"/><circle cx="14" cy="7" r="1.2" fill="currentColor"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="mdp-body" style="grid-template-columns: 146px minmax(0, 1fr);">
+            <aside class="mdp-sidebar" style="padding: 10px 8px 10px 12px;">
+              <ul class="mdp-toc">
+                <li class="l1 on" data-zh="评估一个 RAG 系统" data-en="Evaluating a RAG System">评估一个 RAG 系统</li>
+                <li class="l2" data-zh="1. 先定义什么叫“好”" data-en="1. Define what good means">1. 先定义什么叫“好”</li>
+                <li class="l2" data-zh="2. 单独衡量检索" data-en="2. Measure retrieval">2. 单独衡量检索</li>
+              </ul>
+              <div class="mdp-wordcount tabular" data-zh="312 字" data-en="312 words">312 字</div>
+            </aside>
+            <div class="mdp-pane">
+              <div class="mdp-scroll" style="padding: 10px 22px 16px; overflow:hidden;">
+                <div class="mdp-doc" id="cmp-doc" style="font-size: 11.5px; line-height: 1.65;"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </figure>
     </div>
-    <p class="cmp-cap" data-zh="示意：左侧为通用编辑器界面，不指向任何具体软件。" data-en="Illustration: the left side is a generic editor, not any specific product.">示意：左侧为通用编辑器界面，不指向任何具体软件。</p>
+
     <div class="support-reasons">
-      <div class="reason"><h3 data-zh="双击就开。" data-en="Double-click. You are in.">双击就开。</h3><p data-zh="设为默认打开方式，双击就是排好版的正文。不必先启动软件，再找一遍文件。" data-en="Set mdPreview as the default and double-click into a typeset page. No need to launch another tool and find the file again.">设为默认打开方式，双击就是排好版的正文。不必先启动软件，再找一遍文件。</p></div>
-      <div class="reason"><h3 data-zh="不联网，也能用。" data-en="Offline feels right at home.">不联网，也能用。</h3><p data-zh="不用账号，阅读和编辑都在本地完成。文档留在你的电脑里，不必先上传到哪里。" data-en="No account. Reading and editing happen on your Mac. Your documents stay on your computer, with nothing to upload first.">不用账号，阅读和编辑都在本地完成。文档留在你的电脑里，不必先上传到哪里。</p></div>
+      <div class="reason">
+        <h3 data-zh="双击就开。" data-en="Double-click. You are in.">双击就开。</h3>
+        <p data-zh="设为默认打开方式，双击就是排好版的正文。不必先启动软件，再找一遍文件。" data-en="Set mdPreview as the default and double-click into a typeset page. No need to launch another tool and find the file again.">设为默认打开方式，双击就是排好版的正文。不必先启动软件，再找一遍文件。</p>
+      </div>
+      <div class="reason">
+        <h3 data-zh="不联网，也能用。" data-en="Offline feels right at home.">不联网，也能用。</h3>
+        <p data-zh="不用账号，阅读和编辑都在本地完成。文档留在你的电脑里，不必先上传到哪里。" data-en="No account. Reading and editing happen on your Mac. Your documents stay on your computer, with nothing to upload first.">不用账号，阅读和编辑都在本地完成。文档留在你的电脑里，不必先上传到哪里。</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="editing-section" id="editing">
+<!-- =========================================================
+     TRY EDITING RIGHT HERE (Matches Real UI 1:1)
+     ========================================================= -->
+<section class="band" id="editing">
   <div class="wrap">
-    <div class="editing-head"><h2 data-zh="改一句，不换工具。" data-en="A small edit. Right here.">改一句，不换工具。</h2><p class="sub" data-zh="点正文，用工具条直接改。\n想看源码？⌘E，随时切换。" data-en="Click the text. Edit with familiar tools.\nWant the source? Switch with ⌘E.">点正文，用工具条直接改。<br>想看源码？⌘E，随时切换。</p></div>
-    <figure class="editing-figure">
-      <div class="try-window" id="try">
-        <div class="try-bar" id="try-bar" role="toolbar" aria-label="格式" data-label-zh="格式" data-label-en="Format"></div>
-        <div class="try-body"><div class="try-doc" id="try-doc" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="可以试着编辑的文档" data-label-zh="可以试着编辑的文档" data-label-en="A document you can try editing"></div><pre class="try-src" id="try-src" hidden></pre></div>
+    <div class="editing-head">
+      <h2>
+        <span data-zh="改一句，" data-en="A small edit.">改一句，</span>
+        <span class="accent" data-zh="不换工具。" data-en="Right here.">不换工具。</span>
+      </h2>
+      <p class="lead" data-zh="点右上角编辑，用悬浮工具条直接改。想看源码？点工具条右侧的 </> 或按 ⌘E，随时切换。" data-en="Click Edit to bring up the floating toolbar. Want the raw Markdown? Toggle </> or press ⌘E anytime.">点右上角编辑，用悬浮工具条直接改。想看源码？点工具条右侧的 &lt;/&gt; 或按 ⌘E，随时切换。</p>
+    </div>
+
+    <figure>
+      <div class="try-win mdp-win has-pill" id="try-win">
+        <!-- Real Seamless Titlebar -->
+        <div class="mdp-titlebar">
+          <div class="mdp-tb-left">
+            <div class="mdp-lights"><i></i><i></i><i></i></div>
+            <button class="mdp-tb-btn" id="try-sidebar-btn" type="button" aria-label="显示或隐藏大纲"></button>
+            <span class="mdp-filename" data-zh="周末计划.md" data-en="weekend.md">周末计划.md</span>
+          </div>
+          <div class="mdp-tb-right">
+            <button class="mdp-tb-btn" id="try-edit-btn" type="button" aria-label="编辑文档"></button>
+            <button class="mdp-tb-btn" id="try-more-btn" type="button" aria-label="更多">
+              <svg viewBox="0 0 18 14"><circle cx="4" cy="7" r="1.2" fill="currentColor"/><circle cx="9" cy="7" r="1.2" fill="currentColor"/><circle cx="14" cy="7" r="1.2" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Real More Menu -->
+        <div class="mdp-more-menu" id="try-more-menu" hidden>
+          <button type="button" id="try-menu-find"><span data-zh="查找…" data-en="Find…">查找…</span><kbd>⌘F</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" id="try-menu-copy"><span data-zh="复制 Markdown" data-en="Copy Markdown">复制 Markdown</span></button>
+          <button type="button" id="try-menu-export"><span data-zh="导出…" data-en="Export…">导出…</span></button>
+        </div>
+
+        <!-- Real Centered Floating Rounded-Pill Formatting Bar -->
+        <div class="mdp-pill-wrap visible" id="try-pill-wrap">
+          <div class="mdp-pill" id="try-bar" role="toolbar" aria-label="格式工具栏">
+            <button class="pill-btn" type="button" data-act="undo" aria-label="撤销">↶</button>
+            <button class="pill-btn" type="button" data-act="redo" aria-label="重做">↷</button>
+            <span class="pill-sep"></span>
+            <button class="pill-btn text-pill" type="button" data-act="heading" data-zh="正文 ▾" data-en="Body ▾">正文 ▾</button>
+            <span class="pill-sep"></span>
+            <button class="pill-btn" type="button" data-act="bold" aria-label="加粗"><b>B</b></button>
+            <button class="pill-btn" type="button" data-act="italic" aria-label="斜体"><i>I</i></button>
+            <button class="pill-btn" type="button" data-act="strike" aria-label="删除线"><s>S</s></button>
+            <button class="pill-btn" type="button" data-act="code" aria-label="代码">&lt;/&gt;</button>
+            <span class="pill-sep"></span>
+            <button class="pill-btn" type="button" data-act="ul" aria-label="无序列表">•≡</button>
+            <button class="pill-btn" type="button" data-act="ol" aria-label="有序列表">1≡</button>
+            <button class="pill-btn" type="button" data-act="quote" aria-label="引用">”</button>
+            <span class="pill-sep"></span>
+            <div class="mode-pill" id="try-mode-pill" role="group" aria-label="编辑与源码切换">
+              <span class="mode-pill-thumb"></span>
+              <button type="button" id="try-mode-edit" aria-pressed="true" title="编辑">Aa</button>
+              <button type="button" id="try-mode-src" aria-pressed="false" title="源码 (⌘E)">&lt;/&gt;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seamless White Split Body (with real docked Find & Replace in sidebar) -->
+        <div class="mdp-body" id="try-body">
+          <aside class="mdp-sidebar">
+            <div class="mdp-find-dock" id="try-find-dock" hidden>
+              <div class="find-sec-head">
+                <span data-zh="查找与替换" data-en="FIND &amp; REPLACE">查找与替换</span>
+                <button type="button" id="try-find-close" aria-label="关闭查找">✕</button>
+              </div>
+              <div class="find-pill-input">
+                <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><line x1="10.4" y1="10.4" x2="14" y2="14"/></svg>
+                <input id="try-find-input" type="text" placeholder="查找" aria-label="查找">
+                <span class="find-badge tabular" id="try-find-count" hidden>0/0</span>
+              </div>
+              <div class="find-actions">
+                <div class="find-nav-grp">
+                  <button class="find-mini-btn" type="button" id="try-find-prev" aria-label="上一个">⌃</button>
+                  <button class="find-mini-btn" type="button" id="try-find-next" aria-label="下一个">⌄</button>
+                </div>
+              </div>
+            </div>
+            <div class="outline-sec-label" id="try-outline-label" hidden data-zh="目录" data-en="OUTLINE">目录</div>
+            <ul class="mdp-toc" id="try-toc"></ul>
+            <div class="mdp-wordcount tabular" id="try-wordcount"></div>
+          </aside>
+          <div class="mdp-pane">
+            <div class="mdp-scroll">
+              <div class="mdp-doc" id="try-doc" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>
+              <pre class="mdp-src" id="try-src" hidden></pre>
+            </div>
+          </div>
+        </div>
       </div>
-      <figcaption class="try-hint"><span id="try-hint" data-zh="试一试：选中一句话，点工具条上的加粗。" data-en="Try it: select a sentence and press Bold.">试一试：选中一句话，点工具条上的加粗。</span><span class="note" data-zh="网页里的小体验，与真实 app 略有不同。" data-en="A small taste in the browser. The real app differs slightly.">网页里的小体验，与真实 app 略有不同。</span></figcaption>
+
+      <figcaption class="try-hint">
+        <span id="try-hint" data-zh="试一试：选中一句话点加粗，点右上角编辑图标收起工具条，或点 ••• 打开查找。" data-en="Try it: select a sentence to bold, click Edit in the titlebar to return to reading, or open ••• for Find.">试一试：选中一句话点加粗，点右上角编辑图标收起工具条，或点 ••• 打开查找。</span>
+      </figcaption>
     </figure>
-    <p class="export-note" data-zh="改完，从 macOS「文件」菜单导出 PDF、Word 或网页文件，发给别人。" data-en="When you are done, use the macOS File menu to export a PDF, Word document or web page file to share.">改完，从 macOS「文件」菜单导出 PDF、Word 或网页文件，发给别人。</p>
+    <p class="export-note" data-zh="改完，从 macOS「文件」菜单或右上角「•••」导出 PDF、Word 或网页文件，发给别人。" data-en="When you are done, export a PDF, Word document or web page from the File menu or •••.">改完，从 macOS「文件」菜单或右上角「•••」导出 PDF、Word 或网页文件，发给别人。</p>
   </div>
 </section>
 
-<section class="install" id="install">
+<!-- =========================================================
+     INSTALL
+     ========================================================= -->
+<section class="band alt" id="install">
   <div class="wrap">
-    <div class="install-head"><h2 data-zh="下载 mdPreview" data-en="Download mdPreview">下载 mdPreview</h2><p data-zh="适用于 macOS 13 或更新版本。" data-en="For macOS 13 or later.">适用于 macOS 13 或更新版本。</p></div>
+    <div class="install-head">
+      <h2 data-zh="下载 mdPreview" data-en="Download mdPreview">下载 mdPreview</h2>
+      <p data-zh="适用于 macOS 13 或更新版本。" data-en="For macOS 13 or later.">适用于 macOS 13 或更新版本。</p>
+    </div>
+
     <div class="install-grid">
-      <div class="manual-install">
+      <div class="install-col">
         <h3 data-zh="选择安装包" data-en="Choose your installer">选择安装包</h3>
-        <p><span data-zh="Apple 芯片（M1 或更新）： " data-en="Apple silicon (M1 or later): ">Apple 芯片（M1 或更新）： </span><code>arm64.dmg</code><br><span data-zh="Intel 芯片： " data-en="Intel: ">Intel 芯片： </span><code>x86_64.dmg</code></p>
-        <a class="btn primary" href="https://github.com/tahoeliu/mdPreview/releases/latest" data-zh="前往 GitHub 下载" data-en="Download on GitHub">前往 GitHub 下载</a>
-        <p data-zh="打开下载的磁盘映像，把 mdPreview 拖进「应用程序」。" data-en="Open the downloaded disk image and drag mdPreview into Applications.">打开下载的磁盘映像，把 mdPreview 拖进「应用程序」。</p>
-        <p class="fine"><span data-zh="首次打开提醒见" data-en="For first-open warnings, see the">首次打开提醒见</span> <a href="#manual-install-faq" data-zh="安装 FAQ" data-en="installation FAQ">安装 FAQ</a><span data-zh="。" data-en=".">。</span></p>
+        <p>
+          <span data-zh="Apple 芯片（M1 或更新）：" data-en="Apple silicon (M1 or later): ">Apple 芯片（M1 或更新）：</span><code>arm64.dmg</code><br>
+          <span data-zh="Intel 芯片：" data-en="Intel: ">Intel 芯片：</span><code>x86_64.dmg</code>
+        </p>
+        <a class="btn" href="https://github.com/tahoeliu/mdPreview/releases/latest" data-zh="前往 GitHub 下载" data-en="Download on GitHub">前往 GitHub 下载</a>
+        <p style="margin-top:16px;" data-zh="打开下载的磁盘映像，把 mdPreview 拖进「应用程序」。" data-en="Open the downloaded disk image and drag mdPreview into Applications.">打开下载的磁盘映像，把 mdPreview 拖进「应用程序」。</p>
+        <p style="font-size:13px;"><span data-zh="首次打开提醒见" data-en="For first-open warnings, see the">首次打开提醒见</span> <a href="#manual-install-faq" data-zh="安装 FAQ" data-en="installation FAQ">安装 FAQ</a><span data-zh="。" data-en=".">。</span></p>
       </div>
-      <div class="agent-card" id="ai-install">
+
+      <div class="install-col" id="ai-install">
         <span id="agent-install"></span>
-        <div class="agent-heading"><h3 data-zh="让 AI 帮你安装。" data-en="Let your AI install it.">让 AI 帮你安装。</h3></div>
-        <p class="intro" data-zh="粘给能操作这台 Mac 的 AI，如 Claude Code 或 Codex。" data-en="Paste into an AI that can work on your Mac, such as Claude Code or Codex.">粘给能操作这台 Mac 的 AI，如 Claude Code 或 Codex。</p>
-        <div class="prompt-box" id="install-prompt" tabindex="0" role="region" aria-label="AI 安装提示词">请帮我在本机上安装并打开最新版 mdPreview，按这里的说明操作：https://raw.githubusercontent.com/tahoeliu/mdPreview/main/docs/install.md 。最后用一两句话告诉我结果。</div>
-        <div class="copy-row"><button class="btn primary" id="copy-prompt" type="button" disabled data-zh="复制安装提示词" data-en="Copy install prompt">复制安装提示词</button><span class="copy-status" id="copy-status" role="status" aria-live="polite"></span></div>
-        <textarea class="manual-copy" id="prompt-fallback" hidden readonly rows="5" aria-label="手动复制提示词" data-label-zh="手动复制提示词" data-label-en="Manually copy the prompt"></textarea>
-        <noscript><p class="noscript-copy">脚本未启用，可直接选中上方提示词复制。JavaScript is off; select the prompt above to copy.</p></noscript>
+        <h3 data-zh="让 AI 帮你安装。" data-en="Let your AI install it.">让 AI 帮你安装。</h3>
+        <p data-zh="粘给能操作这台 Mac 的 AI，如 Claude Code 或 Codex。" data-en="Paste into an AI that can work on your Mac, such as Claude Code or Codex.">粘给能操作这台 Mac 的 AI，如 Claude Code 或 Codex。</p>
+        <div class="prompt-box" id="install-prompt" tabindex="0">请帮我在本机上安装并打开最新版 mdPreview，按这里的说明操作：https://raw.githubusercontent.com/tahoeliu/mdPreview/main/docs/install.md 。最后用一两句话告诉我结果。</div>
+        <div class="copy-row">
+          <button class="btn" id="copy-prompt" type="button" data-zh="复制安装提示词" data-en="Copy install prompt">复制安装提示词</button>
+          <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+        </div>
+        <textarea class="manual-copy" id="prompt-fallback" hidden readonly rows="3" aria-label="手动复制提示词"></textarea>
       </div>
     </div>
-    <p class="cli-line"><span data-zh="更习惯命令行？" data-en="Prefer the command line?">更习惯命令行？</span> <button class="cli-button" id="copy-cli" type="button" disabled data-zh="点击复制 CLI 命令。" data-en="Click to copy CLI command.">点击复制 CLI 命令。</button></p>
-    <div class="cli-feedback"><span class="copy-status" id="cli-status" role="status" aria-live="polite"></span><textarea class="manual-copy" id="cli-fallback" hidden readonly rows="3" aria-label="手动复制 CLI 命令" data-label-zh="手动复制 CLI 命令" data-label-en="Manually copy the CLI command"></textarea></div>
+
+    <div class="cli-line">
+      <span data-zh="更习惯命令行？" data-en="Prefer the command line?">更习惯命令行？</span>
+      <button class="cli-button" id="copy-cli" type="button" data-zh="点击复制 CLI 命令。" data-en="Click to copy CLI command.">点击复制 CLI 命令。</button>
+      <span class="copy-status" id="cli-status" role="status" aria-live="polite" style="margin-left:10px;"></span>
+      <textarea class="manual-copy" id="cli-fallback" hidden readonly rows="2" aria-label="手动复制 CLI 命令"></textarea>
+    </div>
   </div>
 </section>
 
-<section class="faq" id="faq">
+<!-- =========================================================
+     FAQ
+     ========================================================= -->
+<section class="band" id="faq">
   <div class="wrap faq-grid">
     <h2 data-zh="你可能还想问。" data-en="A few good questions.">你可能还想问。</h2>
     <div class="faq-list">
-      <details><summary data-zh="需要懂 Markdown 吗？" data-en="Do I need to know Markdown?">需要懂 Markdown 吗？</summary><p data-zh="不需要。打开就能读，点击正文可以编辑，用工具条加粗、设标题、加列表。复杂内容也可以切到源码模式处理，但日常阅读和简单修改不用学习语法。" data-en="No. Open a file to read it, click the body to edit, and use the toolbar for bold, headings and lists. Source mode is available for complex content, but everyday reading and simple edits do not require syntax.">不需要。打开就能读，点击正文可以编辑，用工具条加粗、设标题、加列表。复杂内容也可以切到源码模式处理，但日常阅读和简单修改不用学习语法。</p></details>
-      <details><summary data-zh="免费吗？" data-en="Is it free?">免费吗？</summary><p data-zh="免费，也开源，采用 MIT 许可证。没有账号、订阅或广告。你可以在 GitHub 查看源码。" data-en="Yes. Free and open source under the MIT license. No account, subscription or ads. The source is available on GitHub.">免费，也开源，采用 MIT 许可证。没有账号、订阅或广告。你可以在 GitHub 查看源码。</p></details>
-      <details><summary data-zh="会上传我的文档吗？" data-en="Does it upload my documents?">会上传我的文档吗？</summary><p data-zh="不会自动上传文档，也没有云同步或遥测。阅读、编辑和导出在本地完成。自动更新会联网检查并下载新版本，可以在设置中关闭；远程图片默认不加载，由你决定是否联网加载。主动分享或打开带远程图片的导出网页，是另外的操作。" data-en="It does not automatically upload documents, and has no cloud sync or telemetry. Reading, editing and export happen locally. Automatic updates check for and download new versions online; you can turn them off. Remote images are blocked until you allow them. Sharing files or opening an exported page with remote images is a separate action.">不会自动上传文档，也没有云同步或遥测。阅读、编辑和导出在本地完成。自动更新会联网检查并下载新版本，可以在设置中关闭；远程图片默认不加载，由你决定是否联网加载。主动分享或打开带远程图片的导出网页，是另外的操作。</p></details>
-      <details id="manual-install-faq"><summary data-zh="为什么 macOS 会提醒我？" data-en="Why does macOS show a warning?">为什么 macOS 会提醒我？</summary><p data-zh="目前发布配置不要求 Apple 公证，浏览器下载的安装包可能触发 macOS 的首次打开保护。确认来自本项目发布页后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。官方脚本保留签名与校验和验证；如果校验失败、设备管理策略或系统阻止安装，请停止，不要绕过限制。AI 安装也不能保证系统放行，网页不会控制你的 AI。" data-en="The current release setup does not require Apple notarization, so browser downloads may trigger first-open protection. After verifying the source, use System Settings → Privacy & Security → Open Anyway. The official script keeps signature and checksum verification. Stop if verification fails or device or system policy blocks installation; do not bypass restrictions. Installing through an AI cannot guarantee system approval, and this page does not control your AI.">目前软件没有付费完成Apple的开发者认证，浏览器下载的安装包可能触发 macOS 的首次打开保护。确认来自本项目发布页后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。官方脚本保留签名与校验和验证；如果校验失败、设备管理策略或系统阻止安装，请停止，不要绕过限制。AI 安装也不能保证系统放行，网页不会控制你的 AI。</p></details>
-      <details><summary data-zh="在 Finder 里，按空格能预览吗？" data-en="Can I preview with the spacebar in Finder?">在 Finder 里，按空格能预览吗？</summary><p data-zh="应用包含 Quick Look 扩展。在 Finder 中选中文件，按空格即可尝试预览。如果没有生效，可到「系统设置 → 通用 → 登录项与扩展 → 快速查看」检查 mdPreview 扩展是否启用。不同 macOS 版本的入口和兼容性可能不同，请以发布说明为准。" data-en="The app includes a Quick Look extension. Select a file in Finder and press Space to try it. If it does not appear, check mdPreview under System Settings → General → Login Items & Extensions → Quick Look. Settings and compatibility vary with macOS; check the release notes.">应用包含 Quick Look 扩展。在 Finder 中选中文件，按空格即可尝试预览。如果没有生效，可到「系统设置 → 通用 → 登录项与扩展 → 快速查看」检查 mdPreview 扩展是否启用。不同 macOS 版本的入口和兼容性可能不同，请以发布说明为准。</p></details>
+      <details>
+        <summary data-zh="需要懂 Markdown 吗？" data-en="Do I need to know Markdown?">需要懂 Markdown 吗？</summary>
+        <p data-zh="不需要。打开就能安静阅读，点右上角编辑按钮就能用悬浮工具条加粗、设标题、加列表。需要看原文时点 </> 或按 ⌘E 即可切到源码模式。" data-en="No. Open a file to read it calmly, click Edit in the titlebar to format with the floating toolbar, and switch to source with </> or ⌘E whenever needed.">不需要。打开就能安静阅读，点右上角编辑按钮就能用悬浮工具条加粗、设标题、加列表。需要看原文时点 &lt;/&gt; 或按 ⌘E 即可切到源码模式。</p>
+      </details>
+      <details>
+        <summary data-zh="免费吗？" data-en="Is it free?">免费吗？</summary>
+        <p data-zh="免费，也开源，采用 MIT 许可证。没有账号、订阅或广告。你可以在 GitHub 查看源码。" data-en="Yes. Free and open source under the MIT license. No account, subscription or ads. The source is available on GitHub.">免费，也开源，采用 MIT 许可证。没有账号、订阅或广告。你可以在 GitHub 查看源码。</p>
+      </details>
+      <details>
+        <summary data-zh="会上传我的文档吗？" data-en="Does it upload my documents?">会上传我的文档吗？</summary>
+        <p data-zh="不会自动上传文档，也没有云同步或遥测。阅读、编辑和导出在本地完成。自动更新会联网检查并下载新版本，可以在设置中关闭；远程图片默认不加载，由你决定是否联网加载。" data-en="It does not automatically upload documents, and has no cloud sync or telemetry. Reading, editing and export happen locally. Automatic updates can be turned off in Settings, and remote images stay blocked until you allow them.">不会自动上传文档，也没有云同步或遥测。阅读、编辑和导出在本地完成。自动更新会联网检查并下载新版本，可以在设置中关闭；远程图片默认不加载，由你决定是否联网加载。</p>
+      </details>
+      <details id="manual-install-faq">
+        <summary data-zh="为什么 macOS 会提醒我？" data-en="Why does macOS show a warning?">为什么 macOS 会提醒我？</summary>
+        <p data-zh="目前软件未购买 Apple 开发者公证，浏览器下载的安装包可能触发 macOS 的首次打开保护。确认来自本项目发布页后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。官方脚本保留签名与校验和验证；如果校验失败，请停止安装。" data-en="The current release is not Apple-notarized, so browser downloads may trigger macOS first-open protection. After verifying the source, use System Settings → Privacy & Security → Open Anyway. The official script verifies signatures and checksums automatically.">目前软件未购买 Apple 开发者公证，浏览器下载的安装包可能触发 macOS 的首次打开保护。确认来自本项目发布页后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。官方脚本保留签名与校验和验证；如果校验失败，请停止安装。</p>
+      </details>
+      <details>
+        <summary data-zh="在 Finder 里，按空格能预览吗？" data-en="Can I preview with the spacebar in Finder?">在 Finder 里，按空格能预览吗？</summary>
+        <p data-zh="应用包含 Quick Look 扩展。在 Finder 中选中文件，按空格即可预览。如果没有生效，可到「系统设置 → 通用 → 登录项与扩展 → 快速查看」检查 mdPreview 扩展是否启用。" data-en="The app includes a Quick Look extension. Select a file in Finder and press Space to preview. If it does not appear, enable mdPreview under System Settings → General → Login Items & Extensions → Quick Look.">应用包含 Quick Look 扩展。在 Finder 中选中文件，按空格即可预览。如果没有生效，可到「系统设置 → 通用 → 登录项与扩展 → 快速查看」检查 mdPreview 扩展是否启用。</p>
+      </details>
     </div>
   </div>
 </section>
 
-<section class="closing">
+<!-- =========================================================
+     CLOSING
+     ========================================================= -->
+<section class="band alt closing-band">
   <div class="wrap">
-    <img src="images/icon-160.webp" alt="" width="96" height="96">
-    <h2 data-zh="双击一个 .md，看看它本该有的样子。" data-en="Double-click a .md. See how it was meant to look.">双击一个 .md，看看它本该有的样子。</h2>
-    <div class="cta"><a class="btn primary" href="#install" data-zh="下载 Mac 版" data-en="Download for Mac">下载 Mac 版</a><a class="text-link" id="ai-cta-2" href="#ai-install" data-zh="让 AI 帮你安装" data-en="Install with your AI">让 AI 帮你安装</a></div>
+    <img src="images/icon-160.webp" alt="" width="84" height="84">
+    <h2>
+      <span data-zh="双击一个 .md，" data-en="Double-click a .md.">双击一个 .md，</span>
+      <span class="accent" data-zh="看看它本该有的样子。" data-en="See how it was meant to look.">看看它本该有的样子。</span>
+    </h2>
+    <div class="cta">
+      <a class="btn" href="#install" data-zh="下载 Mac 版" data-en="Download for Mac">下载 Mac 版</a>
+      <a class="text-link" id="ai-cta-2" href="#ai-install" data-zh="让 AI 帮你安装" data-en="Install with your AI">让 AI 帮你安装</a>
+    </div>
+    <footer>
+      <div class="wrap">
+        <span>mdPreview · MIT © Tahoe Liu</span>
+        <div class="footer-links">
+          <a href="https://github.com/tahoeliu/mdPreview">GitHub</a>
+          <a href="https://github.com/tahoeliu/mdPreview/releases" data-zh="版本发布" data-en="Releases">版本发布</a>
+          <a href="https://github.com/tahoeliu/mdPreview/blob/main/.github/SECURITY.md" data-zh="安全说明" data-en="Security">安全说明</a>
+        </div>
+      </div>
+    </footer>
   </div>
 </section>
+
 </main>
-<footer><div class="wrap"><span>mdPreview · MIT © Tahoe Liu</span><div class="footer-links"><a href="https://github.com/tahoeliu/mdPreview">GitHub</a><a href="https://github.com/tahoeliu/mdPreview/releases" data-zh="版本发布" data-en="Releases">版本发布</a><a href="https://github.com/tahoeliu/mdPreview/blob/main/.github/SECURITY.md" data-zh="安全说明" data-en="Security">安全说明</a></div></div></footer>
 
 <script>
 (function () {
   'use strict';
-  const param = new URLSearchParams(location.search).get('lang');
-  let lang = param === 'en' ? 'en' : param === 'zh' ? 'zh' : 'en';
-  const tr = (zh, en) => lang === 'zh' ? zh : en;
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const dark = matchMedia('(prefers-color-scheme: dark)');
   const clamp = n => Math.max(0, Math.min(1, n));
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const ease = p => p * p * (3 - 2 * p);
 
-  // ── 真实界面帧：由真实前端代码截图生成（tests/e2e/site-demo-frames.spec.js） ──
-  function frameSrc(name) { return 'images/demo-' + name + (lang === 'zh' ? '-zh' : '') + (dark.matches ? '-dark' : '') + '.webp'; }
-  const SIDES = 7;
-  function setFrames() {
-    $$('img[data-frame]').forEach(img => { const s = frameSrc(img.dataset.frame); if (img.getAttribute('src') !== s) img.src = s; });
-    ['hero-side', 'strip-side'].forEach(id => {
-      const box = $('#' + id); if (!box) return;
-      if (!box.children.length) for (let i = 0; i < SIDES; i++) { const im = document.createElement('img'); im.alt = ''; im.dataset.side = i; box.append(im); }
-      [...box.children].forEach(im => { const s = frameSrc('side-' + im.dataset.side); if (im.getAttribute('src') !== s) im.src = s; });
-      box.children[0].classList.add('on');
-    });
-  }
+  const param = new URLSearchParams(location.search).get('lang');
+  let lang = param === 'en' ? 'en' : param === 'zh' ? 'zh' : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const tr = (zh, en) => lang === 'zh' ? zh : en;
 
-  // ── 来自真实 format-toolbar.js 的图标路径（子集） ──
-  const icons = {
-    bold: '<path d="M7 4.5h6a3.4 3.4 0 0 1 0 6.8H7zM7 11.3h7.2a3.6 3.6 0 0 1 0 7.2H7z"/>',
-    italic: '<path d="M10 5h7M7 19h7M14 5 10 19"/>',
-    strike: '<path d="M16.8 7.4C16.3 5.6 14.6 4.5 12.2 4.5 9.6 4.5 7.8 5.8 7.8 7.7c0 1.5 1 2.4 2.7 3M13.8 13.2c1.8.6 2.8 1.6 2.8 3.2 0 2-2 3.3-4.6 3.3-2.5 0-4.3-1.1-4.9-3M3.5 12h17"/>',
-    code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.6 6.5l-3.2 11"/>',
-    ul: '<path d="M9.5 7h10.5M9.5 12h10.5M9.5 17h10.5"/><circle cx="5" cy="7" r=".9" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r=".9" fill="currentColor" stroke="none"/>',
-    ol: '<path d="M10 7h10M10 12h10M10 17h10M4.5 5.6 6 5v4M4.4 13.8c0-.8.6-1.2 1.3-1.2s1.2.5 1.2 1.1c0 .5-.3.8-.7 1.1L4.4 16.3H7M4.4 18.3h2.4l-1.1 1.1c.7 0 1.3.4 1.3 1.1s-.6 1.1-1.4 1.1c-.6 0-1-.2-1.3-.6"/>',
-    quote: '<path d="M4.5 11V8.4c0-1.4.9-2.5 2.3-2.9M4.5 11h3v3.5h-3zM10.5 11V8.4c0-1.4.9-2.5 2.3-2.9M10.5 11h3v3.5h-3zM17 8h3M16 11.5h4M4.5 19h15.5"/>',
-    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3.5"/>',
-    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3.5"/>'
-  };
-  const icon = n => '<svg class="edit-icon" viewBox="0 0 24 24" aria-hidden="true">' + icons[n] + '</svg>';
+  // Exact two-state icons from native_chrome.py
+  const ICON_SIDEBAR_ON = '<svg viewBox="0 0 18 14"><rect x="2" y="1.5" width="14" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M2 3.7A2.2 2.2 0 0 1 4.2 1.5H7v11H4.2A2.2 2.2 0 0 1 2 10.3Z" fill="currentColor"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="1.15"/></svg>';
+  const ICON_SIDEBAR_OFF = '<svg viewBox="0 0 18 14"><rect x="2" y="1.5" width="14" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.15"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="1.15"/></svg>';
+  const ICON_EDIT_OFF = '<svg viewBox="0 0 18 16"><path d="M9.2 3H4.7A2.2 2.2 0 0 0 2.5 5.2v6.6A2.2 2.2 0 0 0 4.7 14h6.6a2.2 2.2 0 0 0 2.2-2.2V8.8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M7.2 9.4 13.8 2.8a1.1 1.1 0 0 1 1.6 1.6L8.8 11l-2.3.7z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>';
+  const ICON_EDIT_ON = '<svg viewBox="0 0 18 16"><rect x="2" y="2.5" width="12" height="12" rx="2.6" fill="currentColor"/><path d="M11.6 4.2 14 1.8a1.1 1.1 0 0 1 1.6 1.6L13.2 5.8" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M5.7 10.6 12.6 3.7l1.8 1.8-6.9 6.9-2.2.5z" fill="#ffffff"/></svg>';
 
-  // ── 可以亲手试的编辑区 ──
-  const doc = $('#try-doc'), src = $('#try-src'), bar = $('#try-bar'), hint = $('#try-hint');
-  const sample = {
-    zh: '<h1>周末，慢一点。</h1><p>一本书，一杯咖啡。从一顿好好吃的早餐开始。</p><h2>周六 · 出门走走</h2><ul><li>逛书店，沿河散步</li><li>傍晚带一本新书回家</li></ul><p>把时间留给真正喜欢的事。</p>',
-    en: '<h1>A slower weekend.</h1><p>A book. A coffee. Start with a proper breakfast.</p><h2>Saturday · Step outside</h2><ul><li>Browse a bookshop, walk by the river</li><li>Head home with a new book</li></ul><p>Make time for what you love.</p>'
-  };
-  const actions = {
-    bold: () => document.execCommand('bold'), italic: () => document.execCommand('italic'), strike: () => document.execCommand('strikeThrough'),
-    ul: () => document.execCommand('insertUnorderedList'), ol: () => document.execCommand('insertOrderedList'),
-    undo: () => document.execCommand('undo'), redo: () => document.execCommand('redo'),
-    code: () => {
-      const sel = getSelection(); if (!sel.rangeCount) return;
-      const inCode = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('code');
-      if (inCode) { inCode.replaceWith(document.createTextNode(inCode.textContent)); return; }
-      const text = sel.toString(); if (!text) return;
-      document.execCommand('insertHTML', false, '<code>' + text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</code>');
+  // Shared realistic document content
+  const demoDocCopy = {
+    zh: {
+      ide: '# 评估一个 RAG 系统\n\n一份从原型到上线的实用指南，**大多数团队会跳过前两步**。\n\n## 1. 先定义什么叫“好”\n\n> [!TIP]\n> 问题集小到一个下午能读完就好。\n\n## 2. 单独衡量检索\n\n| 指标 | 说明什么 |\n|---|---|\n| Recall@5 | 证据是否在前五条里 |',
+      rendered: '<h1>评估一个 RAG 系统</h1><p>一份从原型到上线的实用指南，<span id="demo-target">大多数团队会跳过前两步</span>。</p><h2>1. 先定义什么叫“好”</h2><blockquote><b>提示：</b>问题集小到一个下午能读完就好，重点是把检索与生成拆开衡量。</blockquote><h2>2. 单独衡量检索</h2><table><thead><tr><th>指标</th><th>说明什么</th></tr></thead><tbody><tr><td><code>Recall@5</code></td><td>证据是否在前五条结果里</td></tr><tr><td><code>MRR</code></td><td>第一条相关证据排在第几位</td></tr></tbody></table><h2>3. 评估流程</h2><p>先确认证据进入上下文，再调优提示词与重排阈值。</p>'
     },
-    quote: () => { const b = block(); document.execCommand('formatBlock', false, b && b.tagName === 'BLOCKQUOTE' ? 'p' : 'blockquote'); },
-    heading: () => { const b = block(); document.execCommand('formatBlock', false, b && b.tagName === 'H2' ? 'p' : 'h2'); }
+    en: {
+      ide: '# Evaluating a RAG System\n\nA practical guide, **from first prototype to production**.\n\n## 1. Define what good means\n\n> [!TIP]\n> Keep the question set small enough to read in an afternoon.\n\n## 2. Measure retrieval\n\n| Metric | What it tells you |\n|---|---|\n| Recall@5 | Is the evidence in the top five? |',
+      rendered: '<h1>Evaluating a RAG System</h1><p>A practical guide, <span id="demo-target">most teams skip the first two steps</span>.</p><h2>1. Define what good means</h2><blockquote><b>Tip:</b> Keep the question set small enough to read in an afternoon, and separate retrieval from generation.</blockquote><h2>2. Measure retrieval</h2><table><thead><tr><th>Metric</th><th>What it tells you</th></tr></thead><tbody><tr><td><code>Recall@5</code></td><td>Whether key evidence appears in the top five</td></tr><tr><td><code>MRR</code></td><td>How high the first relevant hit ranks</td></tr></tbody></table><h2>3. Evaluation flow</h2><p>Confirm the evidence reaches context before tuning prompts or rerankers.</p>'
+    }
   };
-  const states = { bold: 'bold', italic: 'italic', strike: 'strikeThrough', ul: 'insertUnorderedList', ol: 'insertOrderedList' };
-  function block() {
-    const sel = getSelection(); if (!sel.rangeCount) return null;
-    const n = sel.anchorNode; const el = n && (n.nodeType === 1 ? n : n.parentElement);
-    return el && el.closest('h1,h2,p,li,blockquote') && doc.contains(el) ? el.closest('h1,h2,p,li,blockquote') : null;
-  }
-  function inDoc() { const sel = getSelection(); return sel.rangeCount && doc.contains(sel.anchorNode); }
-  function buildBar() {
-    const t = (name, label) => '<button class="edit-tool" type="button" data-act="' + name + '" aria-label="' + label + '" title="' + label + '">' + icon(name) + '</button>';
-    const sep = '<span class="edit-sep"></span>';
-    bar.innerHTML = t('undo', tr('撤销', 'Undo')) + t('redo', tr('重做', 'Redo')) + sep
-      + '<button class="edit-tool text" type="button" data-act="heading" aria-label="' + tr('标题', 'Heading') + '">' + tr('标题', 'Heading') + '</button>' + sep
-      + t('bold', tr('加粗', 'Bold')) + t('italic', tr('斜体', 'Italic')) + t('strike', tr('删除线', 'Strikethrough')) + t('code', tr('代码', 'Code')) + sep
-      + t('ul', tr('无序列表', 'Bulleted list')) + t('ol', tr('有序列表', 'Numbered list')) + t('quote', tr('引用', 'Quote'))
-      + '<span class="try-spacer"></span><button class="edit-tool text" type="button" data-act="source" aria-pressed="false">' + tr('源码 ⌘E', 'Source ⌘E') + '</button>';
-  }
-  function refreshBar() {
-    $$('[data-act]', bar).forEach(b => {
-      const a = b.dataset.act; let on = false;
-      if (states[a]) { try { on = inDoc() && document.queryCommandState(states[a]); } catch (e) {} }
-      if (a === 'heading') { const bl = block(); on = !!bl && bl.tagName === 'H2'; }
-      if (a === 'quote') { const bl = block(); on = !!bl && bl.tagName === 'BLOCKQUOTE'; }
-      if (a === 'code') { const sel = getSelection(); on = sel.rangeCount && doc.contains(sel.anchorNode) && !!(sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('code'); }
-      if (a === 'source') on = !src.hidden;
-      b.classList.toggle('on', !!on);
-      if (a === 'source') b.setAttribute('aria-pressed', String(!src.hidden));
-    });
-  }
-  function toMarkdown() {
-    const inline = node => [...node.childNodes].map(n => {
-      if (n.nodeType === 3) return n.nodeValue;
-      const tag = n.tagName.toLowerCase(), inner = inline(n);
-      if (tag === 'b' || tag === 'strong') return inner.trim() ? '**' + inner + '**' : inner;
-      if (tag === 'i' || tag === 'em') return inner.trim() ? '*' + inner + '*' : inner;
-      if (tag === 's' || tag === 'strike' || tag === 'del') return inner.trim() ? '~~' + inner + '~~' : inner;
-      if (tag === 'code') return '`' + inner + '`';
-      if (tag === 'br') return '';
-      return inner;
-    }).join('');
-    const out = [];
-    [...doc.children].forEach(el => {
-      const tag = el.tagName.toLowerCase();
-      if (tag === 'h1') out.push('# ' + inline(el));
-      else if (tag === 'h2') out.push('## ' + inline(el));
-      else if (tag === 'ul') out.push([...el.children].map(li => '- ' + inline(li)).join('\n'));
-      else if (tag === 'ol') out.push([...el.children].map((li, i) => (i + 1) + '. ' + inline(li)).join('\n'));
-      else if (tag === 'blockquote') out.push('> ' + inline(el));
-      else { const s = inline(el); if (s.trim()) out.push(s); }
-    });
-    return out.join('\n\n');
-  }
-  function renderSource() {
-    const esc = toMarkdown().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    src.innerHTML = esc.replace(/(\*\*|~~|`|^#{1,2} |^&gt; |^- |^\d+\. )/gm, '<span class="mk">$1</span>');
-  }
-  function toggleSource(force) {
-    const show = typeof force === 'boolean' ? force : src.hidden;
-    if (show) renderSource();
-    src.hidden = !show; doc.hidden = show; refreshBar();
-    if (!show) doc.focus({ preventScroll: true });
-  }
-  bar.addEventListener('mousedown', e => { if (e.target.closest('[data-act]')) e.preventDefault(); });
-  bar.addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const a = b.dataset.act;
-    if (a === 'source') { toggleSource(); return; }
-    if (!src.hidden) toggleSource(false);
-    if (!inDoc()) { doc.focus({ preventScroll: true }); hint.style.color = 'var(--accent)'; setTimeout(() => { hint.style.color = ''; }, 900); if (a !== 'undo' && a !== 'redo') return; }
-    actions[a](); refreshBar();
-  });
-  document.addEventListener('selectionchange', () => { if (inDoc()) refreshBar(); });
-  doc.addEventListener('input', refreshBar);
-  $('#try').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); toggleSource(); } });
 
-  // ── 首屏演示：time → DOM，不依赖 CSS 动画 ──
-  const stage = $('#hero-stage'), canvas = $('.canvas', stage), win = $('#demo-window'), cursor = $('#cursor'), ring = $('#ring');
-  const fEdit = $('[data-frame="edit"]', win), fSelect = $('[data-frame="select"]', win), fBold = $('[data-frame="bold"]', win);
-  const heroLong = $('#hero-long'), heroSide = $('#hero-side'), exported = $('#exported-file'), dockApp = $('#dock-app'), caption = $('#hero-caption'), motionBtn = $('#motion');
-  const DUR = 20600;
-  // 位置来自 tests/e2e/site-demo-frames.spec.js 生成的真实界面（单位：窗口内容区的点）
-  const coords = {
-    en: { end: 1620, max: 1821, stops: [0, 293, 561, 870, 1290, 1524, 1620], text: [325, 313.5], bold: [387.7, 20.5] },
-    zh: { end: 1494, max: 1667, stops: [0, 235, 474, 784, 1174, 1428, 1494], text: [290, 314.3], bold: [383.9, 20.5] }
+  // =========================================================
+  // HERO ANIMATED DEMO (Real 1:1 Native UI)
+  // =========================================================
+  const stage = $('#hero-stage'), canvas = $('.canvas', stage), win = $('#demo-window');
+  const demoDocInner = $('#demo-doc-inner'), demoEditBtn = $('#demo-edit-btn');
+  const demoMoreBtn = $('#demo-more-btn'), demoMoreMenu = $('#demo-more-menu'), demoExportRow = $('#demo-export-row');
+  const demoPillWrap = $('#demo-pill-wrap'), demoBoldBtn = $('#demo-bold-btn');
+  const exported = $('#exported-file'), dockApp = $('#dock-app'), dialog = $('#export-dialog');
+  const cursor = $('#cursor'), ring = $('#ring'), caption = $('#hero-caption'), motionBtn = $('#motion');
+
+  const DUR = 16400;
+  const center = el => {
+    let x = 0, y = 0, n = el;
+    while (n && n !== canvas) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return [x + el.offsetWidth / 2, y + el.offsetHeight / 2];
   };
-  const K = 700 / 900, OX = 130, OY = 34 + 28;
-  const toCanvas = ([x, y]) => [OX + x * K, OY + y * K];
-  const center = el => { let x = 0, y = 0, n = el; while (n && n !== canvas) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x + el.offsetWidth / 2, y + el.offsetHeight / 2]; };
-  let keys = [], clicks = [], scene = { time: 0, last: null, visible: false, paused: false, raf: 0 };
+
+  let keys = [], clicks = [];
+  let scene = { time: 0, last: null, visible: true, paused: false, raf: 0 };
+
   function buildKeys() {
-    const c = coords[lang], file = center($('#desktop-file')), text = toCanvas(c.text), bold = toCanvas(c.bold);
-    const menu = center($('#menu-file')), row = center($('#export-row')), popup = center($('#fmt-popup')), pdfItem = center($('#fmt-pdf')), ok = center($('#ed-ok'));
-    const compact = stage.classList.contains('compact'), mid = [OX + 380, OY + 230];
+    const file = center($('#desktop-file'));
+    const editPos = [76 + 736 - 58, 38 + 20];
+    const morePos = [76 + 736 - 24, 38 + 20];
+    const boldPos = [76 + 346, 38 + 64];
+    const exportRowPos = [76 + 736 - 90, 38 + 132];
+    const okPos = [266 + 305, 108 + 114];
+    const textPos = [76 + 440, 38 + 168];
     keys = [
-      { t: 0, p: [720, 520] }, { t: 1100, p: [720, 520] }, { t: 1900, p: [file[0] - 4, file[1] - 8] }, { t: 2700, p: [file[0] - 4, file[1] - 8] },
-      { t: 3500, p: mid }, { t: 9400, p: mid },
-      { t: 10300, p: text }, { t: 11500, p: text },
-      { t: 12300, p: bold }, { t: 13200, p: bold },
-      { t: 14000, p: compact ? bold : menu }, { t: 14500, p: compact ? bold : menu },
-      { t: 15300, p: compact ? bold : row }, { t: 16000, p: compact ? bold : row },
-      { t: 16900, p: popup }, { t: 17050, p: popup }, { t: 17700, p: pdfItem }, { t: 17900, p: pdfItem }, { t: 18400, p: ok }, { t: 18600, p: ok }, { t: 19400, p: [720, 560] }, { t: DUR, p: [720, 560] }
+      { t: 0, p: [700, 480] },
+      { t: 900, p: [700, 480] },
+      { t: 1600, p: [file[0], file[1] - 6] },
+      { t: 2300, p: [file[0], file[1] - 6] },
+      { t: 3100, p: [470, 290] },
+      { t: 6200, p: [470, 290] },
+      { t: 7000, p: editPos },
+      { t: 7600, p: editPos },
+      { t: 8400, p: textPos },
+      { t: 9200, p: textPos },
+      { t: 9900, p: boldPos },
+      { t: 10500, p: boldPos },
+      { t: 11300, p: morePos },
+      { t: 11900, p: morePos },
+      { t: 12600, p: exportRowPos },
+      { t: 13200, p: exportRowPos },
+      { t: 13900, p: okPos },
+      { t: 14500, p: okPos },
+      { t: 15200, p: [720, 520] },
+      { t: DUR, p: [720, 520] }
     ];
-    clicks = [1900, 2400, 10500, 11300, 11480, 13200, 17050, 17900, 18600].concat(compact ? [] : [14500, 16000]);
+    clicks = [1600, 2000, 7400, 8800, 10300, 11700, 13000, 14300];
   }
+
   function cursorAt(t) {
-    let i = 0; while (i < keys.length - 2 && t >= keys[i + 1].t) i++;
+    let i = 0;
+    while (i < keys.length - 2 && t >= keys[i + 1].t) i++;
     const a = keys[i], b = keys[i + 1], k = ease(seg(t, a.t, b.t));
     return [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k];
   }
-  const captions = [[0, 'AI 存下了一份长文档，双击它。', 'Your AI saved a long document. Double-click it.'], [2300, '立刻打开：目录、表格、公式、代码、流程图，都排好了。', 'It opens at once: outline, tables, math, code and diagrams, all typeset.'], [9600, '点一下正文，就能改。', 'Click the text to edit it.'], [12000, '选中一段，点加粗，和在 Word 里一样。', 'Select, press Bold, just like in Word.'], [13800, '改完，从“文件”菜单导出。', 'When you are done, export from the File menu.'], [16200, '选择格式：PDF。', 'Choose a format: PDF.'], [18800, '新文件就在桌面上。', 'The new file lands on your desktop.']];
-  let lastSide = -1;
-  function render(t) {
-    const compact = stage.classList.contains('compact'), c = coords[lang];
-    const open = seg(t, 2700, 3200), openE = ease(open);
-    const bounce = t > 2400 && t < 3500 ? -Math.abs(Math.sin((t - 2400) / 1100 * Math.PI * 2)) * 18 * (1 - (t - 2400) / 1100) : 0;
-    stage.classList.toggle('is-file-selected', t >= 1900 && t < 18800);
-    stage.classList.toggle('has-window', t >= 2700);
-    stage.classList.toggle('is-menu-open', !compact && t >= 14500 && t < 16050);
-    stage.classList.toggle('is-export-hover', !compact && t >= 15400 && t < 16050);
-    $('#app-name').textContent = t >= 2700 ? 'mdPreview' : 'Finder';
-    dockApp.style.transform = 'translateY(' + bounce.toFixed(1) + 'px)';
-    // 窗口打开；手机裁切时，导出后窗口收起，露出桌面上的新文件
-    const hide = compact ? ease(seg(t, 18800, 19200)) : 0;
-    win.style.opacity = String(openE * (1 - hide));
-    win.style.transform = 'scale(' + (.9 + .1 * openE).toFixed(4) + ') translateY(' + ((1 - openE) * 26).toFixed(1) + 'px)';
-    win.style.visibility = open > 0 && hide < 1 ? 'visible' : 'hidden';
-    // 滚动长文：竖向长图平移，大纲随之切换
-    const sc = c.end * ease(seg(t, 3600, 9300));
-    heroLong.style.transform = 'translateY(' + (-sc * K).toFixed(2) + 'px)';
-    let idx = 0; c.stops.forEach((v, i) => { if (sc >= v - 1) idx = i; });
-    if (idx !== lastSide) { [...heroSide.children].forEach((im, i) => im.classList.toggle('on', i === idx)); lastSide = idx; }
-    $('#demo-progress').style.width = (sc / c.max * 100).toFixed(2) + '%';
-    const dlg = ease(seg(t, 16150, 16450)) * (1 - ease(seg(t, 18650, 18850)));
-    const dialog = $('#export-dialog');
-    dialog.style.opacity = String(dlg); dialog.style.transform = 'translateY(' + ((1 - dlg) * -16).toFixed(1) + 'px)';
-    $('#fmt-list').style.opacity = t >= 17050 && t < 17950 ? '1' : '0';
-    $('#fmt-pdf').classList.toggle('hi', t >= 17600 && t < 17950);
-    $('#fmt-label').textContent = t >= 17900 ? 'PDF' : 'Markdown';
-    const e = ease(seg(t, 10500, 10950));
-    fEdit.style.opacity = t >= 10500 ? '1' : '0';
-    fEdit.style.clipPath = e >= 1 ? 'none' : 'inset(0 0 ' + (100 - e * 7.4).toFixed(2) + '% 0)';
-    fSelect.style.opacity = String(seg(t, 11480, 11620));
-    fBold.style.opacity = String(seg(t, 13200, 13360));
-    // 导出：桌面上出现一个新的 PDF 文件
-    const ex = ease(seg(t, 18800, 19300));
+
+  const demoCaptions = [
+    [0, 'AI 存下了一份 .md 文件，双击打开。', 'Your AI saved a .md file. Double-click it.'],
+    [2100, '默认安静阅读：标题、目录、提示块与表格直接排好。', 'Opens calm and read-only: outline, callouts and tables typeset.'],
+    [7200, '点右上角编辑，悬浮格式条轻柔滑出。', 'Click Edit in the titlebar to reveal the floating format pill.'],
+    [9800, '选中一句话加粗，和在文字处理软件里一样。', 'Select and bold a phrase, just like in a word processor.'],
+    [11500, '点右上角「•••」，一键导出 PDF。', 'Open ••• and export cleanly to PDF.'],
+    [14400, '新文件就在桌面上。', 'The PDF lands right on your desktop.']
+  ];
+
+  function renderDemo(t) {
+    const open = seg(t, 2200, 2700), openE = ease(open);
+    const bounce = t > 2000 && t < 3000 ? -Math.abs(Math.sin((t - 2000) / 1000 * Math.PI * 2)) * 14 * (1 - (t - 2000) / 1000) : 0;
+    stage.classList.toggle('is-file-selected', t >= 1600 && t < 14600);
+    stage.classList.toggle('has-window', t >= 2200);
+    $('#app-name').textContent = t >= 2200 ? 'mdPreview' : 'Finder';
+    dockApp.style.transform = `translateY(${bounce.toFixed(1)}px)`;
+
+    win.style.opacity = String(openE);
+    win.style.transform = `scale(${(0.92 + 0.08 * openE).toFixed(4)}) translateY(${((1 - openE) * 20).toFixed(1)}px)`;
+
+    // Calm scroll in reading phase, then back to top for edit
+    const scrollDown = ease(seg(t, 3300, 5600));
+    const scrollBack = ease(seg(t, 6000, 6900));
+    const scY = (scrollDown - scrollBack) * 145;
+    demoDocInner.style.transform = `translateY(${(-scY).toFixed(1)}px)`;
+    $('#demo-progress').style.width = `${(Math.max(0, scY) / 145 * 68).toFixed(1)}%`;
+
+    // Sync active outline item during scroll
+    const tocItems = $$('#demo-toc li');
+    const activeIdx = scY > 110 ? 2 : scY > 45 ? 1 : 0;
+    tocItems.forEach((li, i) => li.classList.toggle('on', i === activeIdx));
+
+    // Edit state + floating pill bar
+    const isEditing = t >= 7400 && t < 14500;
+    win.classList.toggle('has-pill', isEditing);
+    demoPillWrap.classList.toggle('visible', isEditing);
+    demoEditBtn.innerHTML = isEditing ? ICON_EDIT_ON : ICON_EDIT_OFF;
+
+    // Selection + Bold highlight
+    const targetSpan = $('#demo-target', demoDocInner);
+    if (targetSpan) {
+      targetSpan.classList.toggle('sim-sel', t >= 8800 && t < 11000);
+      targetSpan.style.fontWeight = t >= 10300 ? '700' : '';
+    }
+    demoBoldBtn.classList.toggle('on', t >= 10300 && t < 11400);
+
+    // More menu & Export dialog
+    const showMenu = t >= 11700 && t < 13150;
+    demoMoreMenu.hidden = !showMenu;
+    demoExportRow.classList.toggle('hi', t >= 12550 && t < 13150);
+
+    const dlg = ease(seg(t, 13200, 13500)) * (1 - ease(seg(t, 14350, 14550)));
+    dialog.style.opacity = String(dlg);
+    dialog.style.transform = `translateY(${((1 - dlg) * -10).toFixed(1)}px)`;
+
+    // Exported PDF appears on desktop
+    const ex = ease(seg(t, 14500, 14950));
     exported.style.opacity = String(ex);
-    exported.style.transform = 'translateY(' + ((1 - ex) * -14).toFixed(1) + 'px) scale(' + (.85 + .15 * ex).toFixed(3) + ')';
+    exported.style.transform = `translateY(${((1 - ex) * -12).toFixed(1)}px) scale(${(0.88 + 0.12 * ex).toFixed(3)})`;
+
+    // Cursor & click ring
     const pos = cursorAt(t);
-    cursor.style.transform = 'translate(' + (pos[0] - 3) + 'px,' + (pos[1] - 2) + 'px)';
-    const hit = clicks.filter(h => t >= h && t < h + 380).pop();
-    if (hit === undefined) ring.style.opacity = '0';
-    else { const p = (t - hit) / 380; ring.style.opacity = String(.7 * (1 - p)); ring.style.transform = 'translate(' + (pos[0] - 17) + 'px,' + (pos[1] - 17) + 'px) scale(' + (.35 + p * .9) + ')'; }
-    canvas.style.opacity = String(Math.min(seg(t, 0, 350), 1 - seg(t, DUR - 500, DUR)));
-    const cp = captions.filter(x => t >= x[0]).pop(); const text = lang === 'zh' ? cp[1] : cp[2];
-    if (caption.textContent !== text) caption.textContent = text;
+    cursor.style.transform = `translate(${pos[0] - 3}px, ${pos[1] - 2}px)`;
+    const hit = clicks.filter(h => t >= h && t < h + 360).pop();
+    if (hit === undefined) {
+      ring.style.opacity = '0';
+    } else {
+      const p = (t - hit) / 360;
+      ring.style.opacity = String(0.65 * (1 - p));
+      ring.style.transform = `translate(${pos[0] - 16}px, ${pos[1] - 16}px) scale(${0.35 + p * 0.85})`;
+    }
+
+    canvas.style.opacity = String(Math.min(seg(t, 0, 300), 1 - seg(t, DUR - 450, DUR)));
+    const cp = demoCaptions.filter(x => t >= x[0]).pop();
+    const txt = lang === 'zh' ? cp[1] : cp[2];
+    if (caption.textContent !== txt) caption.textContent = txt;
   }
-  const STATIC_T = 13600; // 动效关闭或不可用时的静止画面：长文已滚动到位，句子已加粗
-  const active = () => scene.visible && !document.hidden && !scene.paused && !reduce.matches;
+
+  const STATIC_T = 10700;
+  const demoActive = () => scene.visible && !document.hidden && !scene.paused && !reduce.matches;
   function tick(now) {
     scene.raf = 0;
-    if (!active()) { scene.last = null; return; }
+    if (!demoActive()) { scene.last = null; return; }
     if (scene.last !== null) scene.time = (scene.time + now - scene.last) % DUR;
-    scene.last = now; render(scene.time); scene.raf = requestAnimationFrame(tick);
+    scene.last = now;
+    renderDemo(scene.time);
+    scene.raf = requestAnimationFrame(tick);
   }
-  function sync() { if (active()) { if (!scene.raf) scene.raf = requestAnimationFrame(tick); } else { cancelAnimationFrame(scene.raf); scene.raf = 0; scene.last = null; if (reduce.matches) render(STATIC_T); } stage.dataset.playback = active() ? 'running' : 'frozen'; motionBtn.disabled = reduce.matches; }
-  function measure() {
-    const compact = stage.parentElement.clientWidth < 600;
-    stage.classList.toggle('compact', compact);
-    stage.style.setProperty('--scale', String(stage.clientWidth / (compact ? 760 : 960)));
-    lastSide = -1; buildKeys(); render(reduce.matches ? STATIC_T : scene.time);
+  function syncDemo() {
+    if (demoActive()) {
+      if (!scene.raf) scene.raf = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(scene.raf);
+      scene.raf = 0;
+      scene.last = null;
+      if (reduce.matches) renderDemo(STATIC_T);
+    }
+    motionBtn.textContent = scene.paused ? tr('继续演示', 'Play demo') : tr('暂停演示', 'Pause demo');
   }
-  function buttonText() { motionBtn.textContent = scene.paused ? tr('继续演示', 'Play demo') : tr('暂停演示', 'Pause demo'); }
-  motionBtn.addEventListener('click', () => { scene.paused = !scene.paused; scene.last = null; buttonText(); sync(); });
+  function measureStage() {
+    stage.style.setProperty('--scale', String(stage.clientWidth / 960));
+    buildKeys();
+    renderDemo(reduce.matches ? STATIC_T : scene.time);
+  }
+  motionBtn.addEventListener('click', () => { scene.paused = !scene.paused; scene.last = null; syncDemo(); });
 
-  // ── 复制安装提示词 / 命令 ──
+  // =========================================================
+  // TRY-IT INTERACTIVE REAL NATIVE WINDOW
+  // =========================================================
+  const tryWin = $('#try-win'), tryBody = $('#try-body'), tryDoc = $('#try-doc'), trySrc = $('#try-src');
+  const trySidebarBtn = $('#try-sidebar-btn'), tryEditBtn = $('#try-edit-btn');
+  const tryMoreBtn = $('#try-more-btn'), tryMoreMenu = $('#try-more-menu');
+  const tryPillWrap = $('#try-pill-wrap'), tryBar = $('#try-bar');
+  const tryModePill = $('#try-mode-pill'), tryModeEdit = $('#try-mode-edit'), tryModeSrc = $('#try-mode-src');
+  const tryFindDock = $('#try-find-dock'), tryFindInput = $('#try-find-input'), tryFindCount = $('#try-find-count');
+  const tryOutlineLabel = $('#try-outline-label'), tryToc = $('#try-toc'), tryWordcount = $('#try-wordcount');
+
+  const trySample = {
+    zh: '<h1>周末，慢一点。</h1><p>一本书，一杯咖啡。从一顿好好吃的早餐开始。</p><h2>周六 · 出门走走</h2><ul><li>逛书店，沿河散步</li><li>傍晚带一本新书回家</li></ul><p>把时间留给真正喜欢的事。</p>',
+    en: '<h1>A slower weekend.</h1><p>A book. A coffee. Start with a proper breakfast.</p><h2>Saturday · Step outside</h2><ul><li>Browse a bookshop, walk by the river</li><li>Head home with a new book</li></ul><p>Make time for what you love.</p>'
+  };
+
+  let tryEditing = true;
+  let tryIsSource = false;
+  let trySidebarOpen = true;
+  let tryFindOpen = false;
+  let tryMatches = [], tryMatchIdx = 0;
+
+  function syncTryChrome() {
+    trySidebarBtn.innerHTML = trySidebarOpen ? ICON_SIDEBAR_ON : ICON_SIDEBAR_OFF;
+    tryEditBtn.innerHTML = tryEditing ? ICON_EDIT_ON : ICON_EDIT_OFF;
+    tryBody.classList.toggle('collapsed', !trySidebarOpen);
+    tryWin.classList.toggle('has-pill', tryEditing);
+    tryWin.classList.toggle('is-source', tryIsSource);
+    tryPillWrap.classList.toggle('visible', tryEditing);
+    tryDoc.setAttribute('contenteditable', String(tryEditing && !tryIsSource));
+    tryDoc.hidden = tryIsSource;
+    trySrc.hidden = !tryIsSource;
+    tryModePill.classList.toggle('is-source', tryIsSource);
+    tryModeEdit.setAttribute('aria-pressed', String(!tryIsSource));
+    tryModeSrc.setAttribute('aria-pressed', String(tryIsSource));
+    tryFindDock.hidden = !tryFindOpen;
+    tryOutlineLabel.hidden = !tryFindOpen;
+  }
+
+  function updateTryTocAndCount() {
+    const headings = $$('h1, h2, h3', tryDoc);
+    tryToc.innerHTML = headings.map((h, i) => {
+      const lvl = h.tagName === 'H1' ? 'l1' : h.tagName === 'H2' ? 'l2' : 'l3';
+      return `<li class="${lvl}${i === 0 ? ' on' : ''}">${h.textContent.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</li>`;
+    }).join('');
+    const txt = (tryDoc.textContent || '').trim();
+    const count = lang === 'zh' ? txt.replace(/\s+/g, '').length : (txt ? txt.split(/\s+/).length : 0);
+    tryWordcount.textContent = lang === 'zh' ? `${count} 字` : `${count} words`;
+  }
+
+  function toMarkdown(root) {
+    const inline = node => [...node.childNodes].map(n => {
+      if (n.nodeType === 3) return n.nodeValue;
+      const t = n.tagName.toLowerCase();
+      if (t === 'mark') return inline(n);
+      const inner = inline(n);
+      if (t === 'b' || t === 'strong') return inner.trim() ? `**${inner}**` : inner;
+      if (t === 'i' || t === 'em') return inner.trim() ? `*${inner}*` : inner;
+      if (t === 's' || t === 'strike' || t === 'del') return inner.trim() ? `~~${inner}~~` : inner;
+      if (t === 'code') return `\`${inner}\``;
+      return inner;
+    }).join('');
+    const out = [];
+    [...root.children].forEach(el => {
+      const t = el.tagName.toLowerCase();
+      if (t === 'h1') out.push('# ' + inline(el));
+      else if (t === 'h2') out.push('## ' + inline(el));
+      else if (t === 'ul') out.push([...el.children].map(li => '- ' + inline(li)).join('\n'));
+      else if (t === 'ol') out.push([...el.children].map((li, i) => `${i + 1}. ` + inline(li)).join('\n'));
+      else if (t === 'blockquote') out.push('> ' + inline(el));
+      else { const s = inline(el).trim(); if (s) out.push(s); }
+    });
+    return out.join('\n\n');
+  }
+
+  function renderTrySource() {
+    clearTryFind();
+    const esc = toMarkdown(tryDoc).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    trySrc.innerHTML = esc.replace(/(\*\*|~~|`|^#{1,2} |^&gt; |^- |^\d+\. )/gm, '<span class="mk">$1</span>');
+  }
+
+  function clearTryFind() {
+    $$('mark.hit', tryDoc).forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+    tryDoc.normalize();
+    tryMatches = [];
+    tryMatchIdx = 0;
+  }
+
+  function runTryFind(q) {
+    clearTryFind();
+    const s = (q || '').trim();
+    if (!s) { tryFindCount.hidden = true; return; }
+    const low = s.toLowerCase();
+    const w = document.createTreeWalker(tryDoc, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = w.nextNode())) { if (n.nodeValue.toLowerCase().includes(low)) nodes.push(n); }
+    nodes.forEach(node => {
+      const txt = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let i = 0, p;
+      while ((p = txt.toLowerCase().indexOf(low, i)) !== -1) {
+        if (p > i) frag.append(txt.slice(i, p));
+        const m = document.createElement('mark');
+        m.className = 'hit';
+        m.textContent = txt.slice(p, p + s.length);
+        frag.append(m);
+        tryMatches.push(m);
+        i = p + s.length;
+      }
+      if (i < txt.length) frag.append(txt.slice(i));
+      node.replaceWith(frag);
+    });
+    tryFindCount.hidden = false;
+    tryMatchIdx = 0;
+    syncTryMatch();
+  }
+
+  function syncTryMatch() {
+    tryMatches.forEach((m, i) => m.classList.toggle('cur', i === tryMatchIdx));
+    tryFindCount.textContent = tryMatches.length ? `${tryMatchIdx + 1}/${tryMatches.length}` : '0/0';
+  }
+
+  trySidebarBtn.addEventListener('click', () => { trySidebarOpen = !trySidebarOpen; syncTryChrome(); });
+  tryEditBtn.addEventListener('click', () => {
+    tryEditing = !tryEditing;
+    if (!tryEditing) tryIsSource = false;
+    syncTryChrome();
+  });
+  tryMoreBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    tryMoreMenu.hidden = !tryMoreMenu.hidden;
+  });
+  document.addEventListener('click', e => {
+    if (!tryMoreMenu.hidden && !e.target.closest('#try-more-menu') && !e.target.closest('#try-more-btn')) {
+      tryMoreMenu.hidden = true;
+    }
+  });
+  $('#try-menu-find').addEventListener('click', () => {
+    tryMoreMenu.hidden = true;
+    tryFindOpen = true;
+    trySidebarOpen = true;
+    tryIsSource = false;
+    syncTryChrome();
+    tryFindInput.focus();
+    runTryFind(tryFindInput.value);
+  });
+  $('#try-menu-copy').addEventListener('click', () => {
+    tryMoreMenu.hidden = true;
+    if (navigator.clipboard) navigator.clipboard.writeText(toMarkdown(tryDoc)).catch(() => {});
+  });
+  $('#try-menu-export').addEventListener('click', () => {
+    tryMoreMenu.hidden = true;
+    $('#install').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
+  });
+  $('#try-find-close').addEventListener('click', () => {
+    tryFindOpen = false;
+    clearTryFind();
+    syncTryChrome();
+  });
+  tryFindInput.addEventListener('input', () => runTryFind(tryFindInput.value));
+  $('#try-find-next').addEventListener('click', () => {
+    if (!tryMatches.length) return;
+    tryMatchIdx = (tryMatchIdx + 1) % tryMatches.length;
+    syncTryMatch();
+  });
+  $('#try-find-prev').addEventListener('click', () => {
+    if (!tryMatches.length) return;
+    tryMatchIdx = (tryMatchIdx - 1 + tryMatches.length) % tryMatches.length;
+    syncTryMatch();
+  });
+
+  tryModeEdit.addEventListener('click', () => { tryIsSource = false; syncTryChrome(); tryDoc.focus({ preventScroll: true }); });
+  tryModeSrc.addEventListener('click', () => { renderTrySource(); tryIsSource = true; syncTryChrome(); });
+
+  tryBar.addEventListener('mousedown', e => { if (e.target.closest('[data-act]')) e.preventDefault(); });
+  tryBar.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    if (tryIsSource) { tryIsSource = false; syncTryChrome(); }
+    tryDoc.focus({ preventScroll: true });
+    const a = b.dataset.act;
+    if (a === 'bold') document.execCommand('bold');
+    else if (a === 'italic') document.execCommand('italic');
+    else if (a === 'strike') document.execCommand('strikeThrough');
+    else if (a === 'ul') document.execCommand('insertUnorderedList');
+    else if (a === 'ol') document.execCommand('insertOrderedList');
+    else if (a === 'undo') document.execCommand('undo');
+    else if (a === 'redo') document.execCommand('redo');
+    else if (a === 'heading') document.execCommand('formatBlock', false, 'h2');
+    else if (a === 'quote') document.execCommand('formatBlock', false, 'blockquote');
+    else if (a === 'code') {
+      const sel = getSelection();
+      if (sel && sel.toString()) document.execCommand('insertHTML', false, '<code>' + sel.toString().replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</code>');
+    }
+    updateTryTocAndCount();
+  });
+  tryDoc.addEventListener('input', updateTryTocAndCount);
+  tryWin.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      if (!tryIsSource) renderTrySource();
+      tryIsSource = !tryIsSource;
+      tryEditing = true;
+      syncTryChrome();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      tryFindOpen = true;
+      trySidebarOpen = true;
+      tryIsSource = false;
+      syncTryChrome();
+      tryFindInput.focus();
+    } else if (e.key === 'Escape') {
+      if (tryFindOpen) { tryFindOpen = false; clearTryFind(); syncTryChrome(); }
+      else if (tryEditing) { tryEditing = false; tryIsSource = false; syncTryChrome(); }
+    }
+  });
+
+  // =========================================================
+  // COPY INSTALL PROMPT & CLI
+  // =========================================================
   const promptBox = $('#install-prompt');
-  const prompts = { zh: promptBox.textContent, en: 'Please install and open the latest mdPreview on this Mac, following the instructions here: https://raw.githubusercontent.com/tahoeliu/mdPreview/main/docs/install.md . ' };
+  const prompts = {
+    zh: '请帮我在本机上安装并打开最新版 mdPreview，按这里的说明操作：https://raw.githubusercontent.com/tahoeliu/mdPreview/main/docs/install.md 。最后用一两句话告诉我结果。',
+    en: 'Please install and open the latest mdPreview on this Mac, following the instructions here: https://raw.githubusercontent.com/tahoeliu/mdPreview/main/docs/install.md .'
+  };
   const cliCommand = 'curl -fsSL https://raw.githubusercontent.com/tahoeliu/mdPreview/main/scripts/get.sh | bash';
-  const copies = [
-    { button: $('#copy-prompt'), status: $('#copy-status'), fallback: $('#prompt-fallback'), value: () => prompts[lang], kind: 'prompt', token: 0 },
-    { button: $('#copy-cli'), status: $('#cli-status'), fallback: $('#cli-fallback'), value: () => cliCommand, kind: 'cli', token: 0 }
-  ];
-  function resetCopies() { copies.forEach(c => { c.token++; c.button.disabled = false; c.status.textContent = ''; c.fallback.hidden = true; c.fallback.value = ''; }); }
-  copies.forEach(c => c.button.addEventListener('click', async () => {
-    const token = ++c.token, value = c.value();
-    c.button.disabled = true; c.fallback.hidden = true; c.status.textContent = tr('正在复制…', 'Copying…');
-    let timer, copied = false;
-    try {
-      if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable');
-      await Promise.race([navigator.clipboard.writeText(value), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 1600); })]);
-      copied = true;
-    } catch (_) { /* 拒绝、不可用或超时：提供可选择文本，不把回退当作成功 */ } finally { clearTimeout(timer); }
-    if (token !== c.token) return;
-    c.button.disabled = false;
-    if (copied) c.status.textContent = c.kind === 'prompt' ? tr('已复制，粘给你的 AI。', 'Copied. Paste into your AI.') : tr('CLI 命令已复制。', 'CLI command copied.');
-    else { c.fallback.value = value; c.fallback.hidden = false; c.fallback.focus({ preventScroll: true }); c.fallback.select(); c.status.textContent = c.kind === 'prompt' ? tr('未能自动复制。提示词已选中，请按 ⌘C。', 'Could not copy. Prompt selected; press ⌘C.') : tr('未能自动复制。CLI 命令已选中，请按 ⌘C。', 'Could not copy. CLI command selected; press ⌘C.'); }
-  }));
 
-  // ── 语言 ──
+  function bindCopy(btn, status, fallback, getVal, okZh, okEn) {
+    btn.addEventListener('click', async () => {
+      const val = getVal();
+      fallback.hidden = true;
+      try {
+        if (!navigator.clipboard || !window.isSecureContext) throw new Error('unavailable');
+        await navigator.clipboard.writeText(val);
+        status.textContent = tr(okZh, okEn);
+      } catch (_) {
+        fallback.value = val;
+        fallback.hidden = false;
+        fallback.focus({ preventScroll: true });
+        fallback.select();
+        status.textContent = tr('提示已选中，请按 ⌘C 复制。', 'Selected; press ⌘C to copy.');
+      }
+    });
+  }
+  bindCopy($('#copy-prompt'), $('#copy-status'), $('#prompt-fallback'), () => prompts[lang], '已复制，粘给你的 AI。', 'Copied. Paste into your AI.');
+  bindCopy($('#copy-cli'), $('#cli-status'), $('#cli-fallback'), () => cliCommand, 'CLI 命令已复制。', 'CLI command copied.');
+
+  // =========================================================
+  // LANGUAGE SWITCH
+  // =========================================================
   function setLanguage() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    $$('[data-zh]').forEach(el => { el.textContent = el.dataset[lang].replace(/\\n/g, '\n'); });
-    $$('[data-label-zh]').forEach(el => el.setAttribute('aria-label', lang === 'zh' ? el.dataset.labelZh : el.dataset.labelEn));
-    $('nav').setAttribute('aria-label', tr('主导航', 'Main navigation'));
-    promptBox.setAttribute('aria-label', tr('AI 安装提示词', 'AI install prompt'));
-    promptBox.textContent = prompts[lang];
     document.title = tr('mdPreview — 打开，就能好好读。', 'mdPreview — Open it. Settle into reading.');
-    $('meta[name="description"]').content = tr('mdPreview，一个轻巧的 Mac 小 app。双击 Markdown 文件，安静阅读，需要时像 Word 一样编辑，再导出 PDF、Word 或网页。不用账号，文档留在本地。', 'mdPreview, a little Mac app. Double-click Markdown files, enjoy a calm read, edit like Word, and export PDF, Word or web pages. No account. Your files stay local.');
+    $$('[data-zh]').forEach(el => { el.textContent = el.dataset[lang]; });
     $('#language').textContent = tr('English', '中文');
     $('#language').setAttribute('aria-label', tr('Switch to English', '切换为中文'));
-    doc.innerHTML = sample[lang]; src.hidden = true; doc.hidden = false;
-    buildBar(); refreshBar(); resetCopies(); setFrames(); buttonText();
-    scene.time = 0; scene.last = null; measure(); sync();
+    promptBox.textContent = prompts[lang];
+    $('#ide-source').textContent = demoDocCopy[lang].ide;
+    $('#cmp-doc').innerHTML = demoDocCopy[lang].rendered;
+    demoDocInner.innerHTML = demoDocCopy[lang].rendered;
+    tryDoc.innerHTML = trySample[lang];
+    tryFindInput.placeholder = tr('查找', 'Find');
+    tryIsSource = false;
+    tryFindOpen = false;
+    syncTryChrome();
+    updateTryTocAndCount();
+    scene.time = 0;
+    scene.last = null;
+    measureStage();
+    syncDemo();
   }
-  setLanguage();
-  $('#language').disabled = false;
+
   $('#language').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; setLanguage(); });
-  new ResizeObserver(measure).observe(stage.parentElement);
-  new IntersectionObserver(es => { scene.visible = es.some(e => e.isIntersecting); scene.last = null; sync(); }, { threshold: [0, .15] }).observe(stage);
-  document.addEventListener('visibilitychange', sync);
-  reduce.addEventListener('change', () => { measure(); sync(); });
-  dark.addEventListener('change', setFrames);
+  new ResizeObserver(measureStage).observe(stage.parentElement);
+  new IntersectionObserver(es => { scene.visible = es.some(e => e.isIntersecting); scene.last = null; syncDemo(); }, { threshold: [0, 0.15] }).observe(stage);
+  document.addEventListener('visibilitychange', syncDemo);
+  reduce.addEventListener('change', () => { measureStage(); syncDemo(); });
+
   [$('#ai-cta'), $('#ai-cta-2')].forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
     $('#ai-install').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
     $('#copy-prompt').focus({ preventScroll: true });
   }));
-  const manualInstallFaq = $('#manual-install-faq');
-  function openManualInstallFaq() { manualInstallFaq.open = true; }
-  function revealLinkedFaq() {
-    if (location.hash === '#manual-install-faq') openManualInstallFaq();
-  }
-  $('a[href="#manual-install-faq"]').addEventListener('click', openManualInstallFaq);
-  window.addEventListener('hashchange', revealLinkedFaq);
-  revealLinkedFaq();
+  const faqManual = $('#manual-install-faq');
+  if (location.hash === '#manual-install-faq') faqManual.open = true;
+  window.addEventListener('hashchange', () => { if (location.hash === '#manual-install-faq') faqManual.open = true; });
+
+  setLanguage();
 })();
 </script>
 </body>

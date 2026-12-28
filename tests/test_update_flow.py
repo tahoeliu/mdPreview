@@ -79,8 +79,9 @@ class DownloadErrorContractTests(unittest.TestCase):
     """_download_and_extract 把签名下载管线的异常映射为界面使用的错误码。"""
 
     def setUp(self):
-        self._tmp = tempfile.mkdtemp(prefix='mdpreview-update-test-',
-                                     dir=os.path.join(PROJECT_ROOT, 'WorkSpace'))
+        temporary = tempfile.TemporaryDirectory(prefix='mdpreview-update-test-')
+        self.addCleanup(temporary.cleanup)
+        self._tmp = temporary.name
         patcher = mock.patch.object(mv, 'UPDATE_STAGING_DIR', self._tmp)
         patcher.start()
         self.addCleanup(patcher.stop)

@@ -61,13 +61,16 @@ window.SaveDialogs = {
       return { saved: false, error: result.error || 'save-failed' };
     }
 
-    function saveAsFile() {
-      return queueSave(chooseSaveAs);
+    function saveAsFile(suggestedName) {
+      return queueSave(() => chooseSaveAs(suggestedName));
     }
 
-    async function chooseSaveAs() {
+    async function chooseSaveAs(suggestedName) {
       const identity = documentSession.snapshot();
-      const result = await deps.Bridge.call('save_as_choose', currentDocTitle() + '.md');
+      const defaultName = (typeof suggestedName === 'string' && suggestedName.trim())
+        ? suggestedName.trim()
+        : (currentDocTitle() + '.md');
+      const result = await deps.Bridge.call('save_as_choose', defaultName);
       if (!documentSession.isCurrent(identity)) return { saved: false, stale: true };
       if (result && result.success) {
         const markdown = getCurrentMarkdown();

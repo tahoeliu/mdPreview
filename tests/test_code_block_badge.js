@@ -160,7 +160,7 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     ok(/\.markdown pre \.code-lang-label\s*\{[^}]*user-select:\s*none/.test(css), 'badge has user-select:none (non-selectable)');
     ok(/\.markdown pre \.code-lang-label\s*\{[^}]*pointer-events:\s*none/.test(css), 'badge has pointer-events:none');
     ok(/@media print[\s\S]*?\.code-lang-label[^{}]*\{\s*display:\s*none/.test(css), 'badge hidden in print');
-    ok(/prefers-color-scheme:\s*dark[\s\S]*?\.markdown pre \.code-lang-label\s*\{\s*color:\s*var\(--dark-15\)/.test(css) && /--dark-15:\s*rgba\(255,\s*255,\s*255/.test(css), 'badge has a dark-mode color');
+    ok(/prefers-color-scheme:\s*dark[\s\S]*?\.markdown pre \.code-lang-label\s*\{\s*color:\s*var\(--ink-code-label-dark\)/.test(css) && /--ink-code-label-dark:\s*rgba\(255,\s*255,\s*255/.test(css), 'badge has a dark-mode color');
   }
 
   console.log('\n==== ' + passed + ' passed, ' + failed + ' failed ====');

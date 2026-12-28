@@ -16,6 +16,14 @@ class PreferencesTests(unittest.TestCase):
         self.assertEqual(settings({'settings': {'toggle_shortcut': 'cmd+alt+o'}})['toggle_shortcut'], 'cmd+e')
         self.assertEqual(validated({'toggle_shortcut': 'cmd+shift+u'}), {'toggle_shortcut': 'cmd+shift+u'})
 
+    def test_page_width_bounds(self):
+        self.assertEqual(validated({'page_width': 330}), {'page_width': 330})
+        self.assertEqual(validated({'page_width': 2016}), {'page_width': 2016})
+        with self.assertRaises(ValueError):
+            validated({'page_width': 329})
+        with self.assertRaises(ValueError):
+            validated({'page_width': 2017})
+
     def test_lru(self):
         values = {}
         for n in range(301):

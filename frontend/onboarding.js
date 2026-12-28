@@ -52,10 +52,13 @@ window.Onboarding=(()=>{
  }
  function tile(kind,label,run){
   const button=document.createElement('button');button.type='button';button.className='welcome-tile';button.dataset.kind=kind;
-  button.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[kind]+'</svg><span></span>';
-  button.lastChild.textContent=label;
+  button.innerHTML='<span class="welcome-tile-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[kind]+'</svg></span><span class="welcome-tile-label"></span>';
+  button.querySelector('.welcome-tile-label').textContent=label;
   button.addEventListener('click',()=>void attempt(run));
   return button;
+ }
+ function canonicalRecentKey(p){
+  return String(p||'').replace(/^\/private\/(tmp|var)\//,'/$1/');
  }
  const recentRequests=new WeakMap();
  async function refresh(overlay){
@@ -66,33 +69,43 @@ window.Onboarding=(()=>{
   let files;
   try{files=await request;}catch(error){files=[];}
   if(overlay.id!=='welcomeOverlay'||recentRequests.get(list)!==request)return;
-  const items=(Array.isArray(files)?files:[]).filter(file=>file&&typeof file.name==='string'&&typeof file.path==='string').slice(0,3);
+  const seen=new Set();
+  const items=[];
+  for(const file of (Array.isArray(files)?files:[])){
+   if(!file||typeof file.name!=='string'||typeof file.path!=='string')continue;
+   const key=canonicalRecentKey(file.path);
+   if(seen.has(key))continue;
+   seen.add(key);items.push(file);
+   if(items.length>=3)break;
+  }
   const paths=items.map(file=>file.path);
   if(JSON.stringify(paths)===list.dataset.paths)return;
   list.dataset.paths=JSON.stringify(paths);
   list.hidden=!items.length;
   const heading=document.createElement('div');heading.className='welcome-recents-label';heading.textContent=t('Recent Documents','最近文档');
   const rows=document.createElement('ul');
+  const folderOf=item=>item.folder||item.path.slice(0,item.path.lastIndexOf('/'))||'/';
+  const nameCounts=new Map();
+  for(const file of items)nameCounts.set(file.name,(nameCounts.get(file.name)||0)+1);
   for(const file of items){
    const row=document.createElement('li');
    const button=document.createElement('button');button.type='button';
-   const name=document.createElement('span');name.textContent=file.name;
-   button.append(name);
-   const duplicates=items.filter(other=>other!==file&&other.name===file.name);
-   if(duplicates.length){
-    const folderOf=item=>item.folder||item.path.slice(0,item.path.lastIndexOf('/'))||'/';
-    const folder=folderOf(file), parts=folder.split('/').filter(Boolean);
-    const otherFolders=duplicates.map(folderOf);
-    let label=folder;
-    for(let depth=1;depth<=parts.length;depth++){
-     const suffix=parts.slice(-depth).join('/');
-     if(!otherFolders.some(other=>other===suffix||other.endsWith('/'+suffix))){
-      label=suffix;
-      break;
-     }
-    }
-    const context=document.createElement('span');context.className='welcome-recent-folder';context.textContent=label;
-    button.title=folder;button.append(context);
+   const docIcon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   docIcon.setAttribute('class','welcome-recent-icon');docIcon.setAttribute('viewBox','0 0 16 16');
+   docIcon.setAttribute('width','14');docIcon.setAttribute('height','14');
+   docIcon.setAttribute('fill','none');docIcon.setAttribute('stroke','currentColor');
+   docIcon.setAttribute('stroke-width','1.3');docIcon.setAttribute('stroke-linecap','round');docIcon.setAttribute('stroke-linejoin','round');
+   docIcon.setAttribute('aria-hidden','true');
+   docIcon.innerHTML='<path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1z"/><path d="M9 2.2V5.5h3.5"/>';
+   const name=document.createElement('span');name.className='welcome-recent-name';name.textContent=file.name;
+   const folder=folderOf(file), parts=folder.split('/').filter(Boolean);
+   const shortFolder=parts.length?parts[parts.length-1]:'/';
+   if(nameCounts.get(file.name)>1){
+    const context=document.createElement('span');context.className='welcome-recent-folder';context.textContent=shortFolder;
+    button.title=folder;
+    button.append(docIcon,name,context);
+   }else{
+    button.append(docIcon,name);
    }
    button.addEventListener('click',()=>void attempt(()=>Bridge.call('open_recent_file',file.path)));
    row.append(button);rows.append(row);

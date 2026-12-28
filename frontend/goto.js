@@ -27,9 +27,23 @@ window.GoToHeading = (() => {
     close();
     const overlay = document.createElement('div'); overlay.className = 'goto-overlay'; overlay.id = 'gotoOverlay';
     const box = document.createElement('div'); box.className = 'goto-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', t('Go to heading', '跳转到标题'));
+    const header = document.createElement('div'); header.className = 'goto-header';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'goto-icon'); icon.setAttribute('viewBox', '0 0 16 16');
+    icon.setAttribute('width', '15'); icon.setAttribute('height', '15');
+    icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '1.6'); icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('aria-hidden', 'true');
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', '7'); c.setAttribute('cy', '7'); c.setAttribute('r', '4.7');
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    ln.setAttribute('d', 'M10.6 10.6L14 14');
+    icon.append(c, ln);
     const input = document.createElement('input'); input.type = 'text'; input.placeholder = t('Go to heading…', '跳转到标题…'); input.setAttribute('aria-label', input.placeholder);
+    const esc = document.createElement('kbd'); esc.className = 'goto-esc'; esc.textContent = 'Esc';
+    header.append(icon, input, esc);
     const list = document.createElement('ul'); list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', t('Headings', '标题')); list.tabIndex = 0;
-    box.append(input, list); overlay.append(box); document.body.append(overlay);
+    box.append(header, list); overlay.append(box); document.body.append(overlay);
     let shown = [], active = 0;
     function render() {
       shown = rank(all, input.value).slice(0, 80); active = Math.min(active, Math.max(0, shown.length - 1));

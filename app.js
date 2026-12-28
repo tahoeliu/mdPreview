@@ -1,5 +1,5 @@
 const documentSession = new DocumentSession();
-let appSettings={remote_images:'ask',auto_update:true,auto_reload:true,font_size:16,page_width:720,restore_session:false,language:'system',format_bar:false,reading_font:'sans',toggle_shortcut:'cmd+e'};
+let appSettings={remote_images:'ask',auto_update:true,auto_reload:true,font_size:16,page_width:660,restore_session:false,language:'system',format_bar:false,reading_font:'sans',toggle_shortcut:'cmd+e'};
 let syncInFlight = null;
 let syncRetryCount = 0;
 let isSource = false;
@@ -201,11 +201,6 @@ var {
     }
   }
 
-  // Extensions now run in the lexer, so code and HTML attributes are never scanned as prose.
-  function preprocessMarkdownExtensions(markdown) { return { body: markdown, footnotes: [], mathBlocks: [] }; }
-  function renderMathPlaceholders() {}
-  function renderFootnotes() {}
-
   function containsMermaidFence(markdown) {
     return /(^|\n)\s*(```+|~~~+)\s*mermaid(?:\s|$)/i.test(markdown || '');
   }
@@ -249,11 +244,8 @@ var {
   Node,
   clearTimeout,
   t: (...args) => t(...args),
-  preprocessMarkdownExtensions: (...args) => preprocessMarkdownExtensions(...args),
   showStatus: (...args) => showStatus(...args),
   renderFrontmatter: (...args) => renderFrontmatter(...args),
-  renderMathPlaceholders: (...args) => renderMathPlaceholders(...args),
-  renderFootnotes: (...args) => renderFootnotes(...args),
   applyHeadingAnchors: (...args) => applyHeadingAnchors(...args),
   highlightRenderedCodeBlocks: (...args) => highlightRenderedCodeBlocks(...args),
   balanceTableColumns: (...args) => balanceTableColumns(...args),
@@ -282,7 +274,7 @@ var {
   let tocManualOverride = null;
 
 var {
-  syncTocToggle, isTocAutoHideWidth, shouldAutoShowToc, updateTocAwarePageLayout, setTocVisible, 
+  syncTocToggle, isTocAutoHideWidth, shouldAutoShowToc, updateTocAwarePageLayout, setTocVisible, cancelViewportAnchor,
   applyTocVisibility, handleTocResize, buildToc, setupScrollSpy, updateScrollSpy, scheduleScrollSpy, 
   scheduleTocSync, toggleToc, slugifyHeading, applyHeadingAnchors, scrollToHash, getActiveTocTarget, 
   setTocActive, markExplicitTocTarget, placeCaretAtHeading, collectMarkdownHeadingSlugs, 
@@ -321,24 +313,38 @@ var {
   // the source-mode geometry code uses them to locate a line inside the <pre>
   // (whose rendered text is HTML-escaped, so character offsets differ from
   // the textarea's value).
-  let _sourceLayerText = '';
-  let _sourceLineStarts = null;
-
+  let _sourceLayerText = '', _sourceLineStarts = null, _sourceLineAnchors = null, _lastHighlightedText = null;
+  function updateActiveSourceLine() {
+    const source = document.getElementById('source'), layer = document.getElementById('highlightLayer'), ta = document.getElementById('textarea');
+    if (!source || !layer || !ta || !_sourceLineAnchors?.length) return;
+    let band = document.getElementById('sourceActiveLine');
+    if (!band) { band = document.createElement('div'); band.id = 'sourceActiveLine'; band.className = 'src-active-line'; band.setAttribute('aria-hidden', 'true'); source.insertBefore(band, source.firstChild); }
+    const pos = ta.selectionStart || 0, val = ta.value || '';
+    let idx = 0; for (let i = 0; i < pos && i < val.length; i++) if (val.charCodeAt(i) === 10) idx++;
+    const a = _sourceLineAnchors[idx];
+    if (!a) { band.style.display = 'none'; return; }
+    const sr = source.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    const lh = parseFloat(getComputedStyle(layer).lineHeight) || 24;
+    const pad = (lh - ar.height) / 2 + 2.5, next = _sourceLineAnchors[idx + 1], top = ar.top - sr.top - pad;
+    const h = next ? Math.max(lh, (next.getBoundingClientRect().top - sr.top - pad) - top) : lh;
+    band.style.top = top + 'px'; band.style.height = h + 'px'; band.style.display = 'block';
+  }
   function syncHighlight() {
-    const t0 = performance.now();
-    const layer = document.getElementById('highlightLayer');
-    const sourceText = document.getElementById('textarea').value;
-    layer.innerHTML = (sourceText.length > 500000 ? escHtml(sourceText) : highlightMarkdown(sourceText)) + '\n';
-    _sourceLayerText = layer.textContent;
-    const starts = [0];
-    for (let i = 0; i < _sourceLayerText.length; i++) {
-      if (_sourceLayerText[i] === '\n') starts.push(i + 1);
+    const t0 = performance.now(), layer = document.getElementById('highlightLayer');
+    const source = document.getElementById('source'), sourceText = document.getElementById('textarea').value;
+    const rich = sourceText.length <= 500000;
+    if (sourceText === _lastHighlightedText && ((rich && _sourceLineAnchors) || (!rich && _sourceLayerText === sourceText + '\n'))) {
+      if (rich) updateActiveSourceLine();
+      return;
     }
+    source?.classList.toggle('has-gutter', rich); layer.classList.toggle('has-gutter', rich);
+    layer.innerHTML = (rich ? highlightMarkdown(sourceText) : escHtml(sourceText)) + '\n';
+    _lastHighlightedText = sourceText;
+    _sourceLayerText = layer.textContent; _sourceLineAnchors = rich ? layer.querySelectorAll('.src-ln') : null;
+    const starts = [0]; for (let i = 0; i < _sourceLayerText.length; i++) if (_sourceLayerText[i] === '\n') starts.push(i + 1);
     _sourceLineStarts = starts;
-    // Adaptive sync strategy: light documents re-highlight on the next frame so
-    // fast typing never shows transparent text (the textarea's own text is
-    // transparent; the highlight layer below provides the visible colors). Heavy
-    // documents fall back to debouncing so keystrokes never block on a long pass.
+    if (rich) updateActiveSourceLine();
+    else { const band = document.getElementById('sourceActiveLine'); if (band) band.style.display = 'none'; }
     _highlightHeavy = (performance.now() - t0) > 24;
   }
 
@@ -357,12 +363,12 @@ var {
   }
 
   // Page width is expressed as a percentage of the base reading-column width.
-  // 100% = the default column (720px); each step is ±10% (⌘. / ⌘,), clamped to
+  // 100% = the default column (660px); each step is ±10% (⌘. / ⌘,), clamped to
   // 50%–280%. The px value stored/used by CSS is derived from this percentage.
-  const BASE_WIDTH = 720;
+  const BASE_WIDTH = 660;
   const WIDTH_STEP = 10;
-  const WIDTH_MIN = 50;   // 50%  → 360px
-  const WIDTH_MAX = 280;  // 280% → 2016px
+  const WIDTH_MIN = 50;   // 50%  → 330px
+  const WIDTH_MAX = 280;  // 280% → 1848px
   let pageWidthPct = 100;
 
   function setPageWidth(px) {
@@ -375,7 +381,8 @@ var {
   }
   function getPageWidth() {
     const page = document.getElementById('page');
-    return parseInt(getComputedStyle(page).getPropertyValue('--page-width').trim()) || 720;
+    const base = parseInt(getComputedStyle(page).getPropertyValue('--page-width').trim()) || BASE_WIDTH;
+    return isSource && base <= 740 ? Math.min(Math.max(base + 80, 780), 820) : base;
   }
   function normalizePageWidthPct(value) {
     return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, Math.round(value / WIDTH_STEP) * WIDTH_STEP));
@@ -400,7 +407,10 @@ var {
   // In-memory only (not persisted), clamped to a sane range.
   let contentFontSize = 16;
   function applyReadingFont() { document.documentElement.setAttribute('data-reading-font', appSettings.reading_font === 'serif' ? 'serif' : 'sans'); }
-  window.toggleFormatBar = function () { if (window.formatToolbar) window.formatToolbar.togglePinned(); };
+  window.toggleFormatBar = function () {
+    if (window.NativeChrome && document.body.classList.contains('native-chrome')) return NativeChrome.toggleEditing();
+    if (window.formatToolbar) window.formatToolbar.togglePinned();
+  };
   function applyFontSize() {
     document.documentElement.style.setProperty('--content-font-size', contentFontSize + 'px');
   }
@@ -453,7 +463,10 @@ var {
         if(/\.(md|markdown|mdown|mkd|mkdown|txt)$/i.test(file.name)){
           if(!file.path){showStatus(t('No file path provided. Use the Open File menu.','浏览器未提供文件路径，请使用打开文件菜单'),true);continue;}
           const result=await Bridge.call('open_linked_document',file.path,'',false);if(!result.success)showStatus(t('Could not open dropped document','无法打开拖入的文档'),true);
-        }else if(file.type.startsWith('image/'))await EditorFeatures.image(file);
+        }else if(file.type.startsWith('image/')) {
+          if (document.body.classList.contains('native-chrome') && !NativeChrome.snapshot().editing) continue;
+          await EditorFeatures.image(file);
+        }
       }catch(error){showStatus(t('Drop failed','拖入文件失败'),true);}
     }
   }
@@ -581,7 +594,20 @@ var {
     page.classList.remove('full-width');
     isSource = false;
     updateEmptyState();
-    await new Promise(res => requestAnimationFrame(res));
+    await new Promise(resolve => {
+      let frame, settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer); cancelAnimationFrame(frame);
+        void content.offsetHeight;
+        resolve();
+      };
+      // Occluded WebKit windows suspend rAF; exports still need a bounded
+      // layout flush when their source document is on another Space.
+      const timer = setTimeout(finish, 500);
+      frame = requestAnimationFrame(finish);
+    });
   }
 
   function restoreSourceMode() {
@@ -806,6 +832,7 @@ var {
     // Normal opens start at the beginning; explicit heading links still jump.
     if (meta.hash) scrollToHash('#' + meta.hash);
     else scroller.scrollTop = 0;
+    if (window.NativeChrome) NativeChrome.documentLoaded({ path, content, readError: meta.readError });
     if (meta.readError) {
       document.getElementById('textarea').readOnly = true;
       document.getElementById('content').setAttribute('contenteditable', 'false');
@@ -813,6 +840,7 @@ var {
     } else {
       document.getElementById('textarea').readOnly = false;
       document.getElementById('content').setAttribute('contenteditable', 'true');
+      if (window.NativeChrome) NativeChrome.sync();
       // A blank document gets the caret on the page right away — no click needed.
       if (!content.trim()) focusBlankPage();
     }
@@ -883,14 +911,24 @@ var {
       if(!acknowledged?.success){conflict();return false;}
       const position=ReadingFeatures.captureReloadPosition(isSource);
       document.getElementById('textarea').value=result.content;renderedDirty=false;lastPushedHash=result.content;
-      await renderMarkdown(result.content,document.getElementById('content'));
+      if(typeof cancelViewportAnchor==='function')cancelViewportAnchor();
+      if(typeof setTocVisible==='function')setTocVisible.suppressAnchor=true;
+      try {
+        await renderMarkdown(result.content,document.getElementById('content'));
+      } finally {
+        if(typeof setTocVisible==='function')setTocVisible.suppressAnchor=false;
+      }
       if(!current())return false;
       syncHighlight();ReadingFeatures.restoreReloadPosition(position);
       const finalized=await Bridge.call('finalize_reload_from_disk',result.candidateId,id,revision);
       if(!sameDocument())return false;
       if(!finalized?.success){conflict();return false;}
-      document.getElementById('textarea').readOnly=false;
-      document.getElementById('content').setAttribute('contenteditable','true');
+      if(window.NativeChrome&&document.body.classList.contains('native-chrome')){
+        NativeChrome.sync();
+      }else{
+        document.getElementById('textarea').readOnly=false;
+        document.getElementById('content').setAttribute('contenteditable','true');
+      }
       showStatus(t('File updated externally','文件已在外部更新'));return true;
     } catch(error) {
       if(current())conflict();
@@ -912,6 +950,10 @@ var {
 
   let _flashModeNext = false;
   async function toggleView() {
+    const switchAnchor = isSource
+      ? (syncPositionToRendered.capture ? syncPositionToRendered.capture() : null)
+      : (syncPositionToSource.capture ? syncPositionToSource.capture() : null);
+    if (window.NativeChrome) NativeChrome.beforeToggle();
     imageViewer.close();
     _flashModeNext = true;
     if (!isSource) {
@@ -930,7 +972,7 @@ var {
       syncHighlight();
       isSource = true;
       updateView();
-      syncPositionToSource();
+      syncPositionToSource(switchAnchor);
     } else {
       // source → rendered: re-render if needed, then scroll to TOC position.
       // Capture the active TOC target BEFORE re-rendering: renderMarkdown()
@@ -945,7 +987,7 @@ var {
       renderedDirty = false;
       isSource = false;
       updateView();
-      syncPositionToRendered(headingId);
+      syncPositionToRendered(headingId, switchAnchor);
     }
     if (document.getElementById('findBar').classList.contains('visible')) doFind();
   }
@@ -956,15 +998,23 @@ var {
     const source = document.getElementById('source');
     const page = document.getElementById('page');
     page.classList.remove('full-width');
-    if (isSource) {
-      content.classList.add('hidden');
-      source.classList.add('visible');
-    } else {
-      content.classList.remove('hidden');
-      source.classList.remove('visible');
+    const prevSource = document.body.classList.contains('is-source');
+    document.body.classList.toggle('is-source', !!isSource);
+    const activePane = isSource ? source : content;
+    if (isSource) { content.classList.add('hidden'); source.classList.add('visible'); }
+    else { content.classList.remove('hidden'); source.classList.remove('visible'); }
+    updateTocAwarePageLayout();
+    if (isSource) requestAnimationFrame(updateActiveSourceLine);
+    if (prevSource !== !!isSource && activePane) {
+      activePane.classList.remove('mode-enter');
+      void activePane.offsetWidth;
+      activePane.classList.add('mode-enter');
+      clearTimeout(updateView._t);
+      updateView._t = setTimeout(() => activePane.classList.remove('mode-enter'), 160);
     }
     updateEmptyState();
     if (window.SourceToolbar) SourceToolbar.sync();
+    if (window.NativeChrome) NativeChrome.sync();
     if (_flashModeNext) { _flashModeNext = false; showModeIndicator(); }
   }
 
@@ -1329,7 +1379,10 @@ var {
   }
 
   document.getElementById('content').addEventListener('input', () => { renderedDirty = true; setDirty(true); schedulePythonSync(PYTHON_SYNC_DEBOUNCE_MS); dismissWelcomeOverlay(); });
-  document.getElementById('textarea').addEventListener('input', () => { setDirty(true); scheduleHighlightSync(); schedulePythonSync(700); updateEmptyState(); });
+  const _sourceTextarea = document.getElementById('textarea');
+  _sourceTextarea.addEventListener('input', () => { setDirty(true); scheduleHighlightSync(); updateActiveSourceLine(); schedulePythonSync(700); updateEmptyState(); });
+  for (const evt of ['keyup', 'click', 'focus']) _sourceTextarea.addEventListener(evt, updateActiveSourceLine);
+  document.addEventListener('selectionchange', () => { if (document.activeElement === _sourceTextarea) updateActiveSourceLine(); });
   const scrollWrapEl = document.querySelector('.scroll-wrap');
   if (scrollWrapEl) scrollWrapEl.addEventListener('scroll', scheduleTocSync, { passive: true });
   const sourceTextarea = document.getElementById('textarea');

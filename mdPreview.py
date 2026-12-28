@@ -194,6 +194,68 @@ def _t(en, zh):
     return bundle['messages'].get(en, zh if bundle['locale'] == 'zh-Hans' else en)
 
 
+def _open_native_settings():
+    """Open the independent native macOS Preferences window and live-apply changes."""
+    if not HAS_COCOA:
+        return
+    from mdpreview_core import native_settings
+    api = MarkdownAPI()
+
+    def _broadcast_js(js):
+        """Fire-and-forget JS dispatch on WKWebView so AppKit never blocks."""
+        browser_instances = {}
+        try:
+            from webview.platforms.cocoa import BrowserView
+            browser_instances = getattr(BrowserView, 'instances', {}) or {}
+        except Exception:
+            browser_instances = {}
+        for win in list(getattr(webview, 'windows', []) or []):
+            try:
+                browser = browser_instances.get(getattr(win, 'uid', None))
+                wv = getattr(browser, 'webview', None) if browser is not None else None
+                if wv is not None and hasattr(wv, 'evaluateJavaScript_completionHandler_'):
+                    wv.evaluateJavaScript_completionHandler_(js, None)
+                else:
+                    threading.Thread(target=win.evaluate_js, args=(js,), daemon=True).start()
+            except Exception:
+                pass
+
+    def on_applied(section, patch):
+        if section == 'ui' and 'show_word_count' in patch:
+            mode = 'show' if patch['show_word_count'] else 'hidden'
+            js = f"(()=>{{if(typeof window.__nativeOutlineSetCountMode==='function')window.__nativeOutlineSetCountMode({json.dumps(mode)});}})()"
+            _broadcast_js(js)
+            return
+        if section != 'settings':
+            return
+        try:
+            payload = json.dumps({'settings': api.get_settings(), 'patch': patch})
+            js = (
+                f"(()=>{{const d={payload};if(typeof appSettings==='object')Object.assign(appSettings,d.settings);"
+                "if('font_size' in d.patch&&typeof applyFontSize==='function'){contentFontSize=d.settings.font_size;applyFontSize();}"
+                "if('reading_font' in d.patch&&typeof applyReadingFont==='function')applyReadingFont();"
+                "if('page_width' in d.patch&&typeof applyPageWidth==='function'){pageWidthPct=normalizePageWidthPct(d.settings.page_width/BASE_WIDTH*100);applyPageWidth();}"
+                "if('language' in d.patch&&window.I18n){I18n.load().then(()=>{if(typeof applyStaticUiLanguage==='function')applyStaticUiLanguage();});}"
+                "if('appearance' in d.patch&&window.applyChromeColor)setTimeout(applyChromeColor,200);"
+                "})()"
+            )
+            _broadcast_js(js)
+        except Exception:
+            log_exception('broadcast native settings update failed')
+
+    native_settings.show(
+        get_settings=api.get_settings,
+        set_settings=api.set_settings,
+        get_output=api.get_output_settings,
+        set_output=api.set_output_settings,
+        on_applied=on_applied,
+        translate=_t,
+        version=_get_current_version(),
+        icon_path=get_resource_path('app_icon.icns'),
+        on_check_updates=lambda: _view_menu_handler.checkForUpdates_(None) if _view_menu_handler is not None else None,
+    )
+
+
 _TITLEBAR_STATE = {'overlay': False, 'height': 0}
 _DRAG_STRIP_CLASS = []
 
@@ -265,17 +327,26 @@ def _blend_titlebar(window):
         if browser is None:
             return
         win = browser.window
+        win.setTitlebarAppearsTransparent_(True)
+        if hasattr(win, 'setTitlebarSeparatorStyle_'):
+            win.setTitlebarSeparatorStyle_(1)
+        try:
+            for view in win.contentView().superview().subviews():
+                if view.className() == 'NSTitlebarContainerView':
+                    layer = view.layer()
+                    if layer is not None:
+                        layer.setBackgroundColor_(None)
+                    for sub in view.subviews():
+                        if sub.className() == '_NSTitlebarDecorationView':
+                            sub.setHidden_(True)
+        except Exception:
+            pass
+        native_chrome = getattr(window, '_native_chrome_delegate', None)
+        if native_chrome is not None:
+            native_chrome.sync({'title': str(win.title() or 'mdPreview')})
+            return
         if not (win.styleMask() & (1 << 15)):
             win.setStyleMask_(win.styleMask() | (1 << 15))
-        win.setTitlebarAppearsTransparent_(True)
-        for view in win.contentView().superview().subviews():
-            if view.className() == 'NSTitlebarContainerView':
-                layer = view.layer()
-                if layer is not None:
-                    layer.setBackgroundColor_(None)
-                for sub in view.subviews():
-                    if sub.className() == '_NSTitlebarDecorationView':
-                        sub.setHidden_(True)
         _TITLEBAR_STATE['overlay'] = True
         _ensure_drag_strip(win, max(1.0, win.frame().size.height - win.contentLayoutRect().size.height))
         _TITLEBAR_STATE['height'] = round(max(0.0, win.frame().size.height - win.contentLayoutRect().size.height))
@@ -293,6 +364,8 @@ def _set_represented_file(window, path):
             browser = BrowserView.instances.get(window.uid)
             if browser is not None:
                 browser.window.setRepresentedFilename_(path if path and os.path.isfile(path) else '')
+                api = _window_apis.get(id(window))
+                browser.window.setDocumentEdited_(bool(api and api.is_dirty))
                 _blend_titlebar(window)
         except Exception:
             pass
@@ -587,34 +660,48 @@ if HAS_COCOA:
         acc = holder['acc']
         rows = holder.get('output_controls', [])
         visible = [row for row in rows if ext in row[3]]
-        offset = len(visible) * 28
         if not rows:
             return
-        for key in ('label', 'popup', 'disclaimer'):
-            control = holder[key]
-            frame = control.frame()
-            control.setFrame_(NSMakeRect(frame.origin.x, frame.origin.y + offset, frame.size.width, frame.size.height))
+        disc = holder['disclaimer']
+        has_disc = bool(_format_disclaimer(ext))
+        base_h = 82.0 if has_disc else 64.0
+        row_step = 28.0
+        total_h = base_h + len(visible) * row_step
+        label = holder['label']
+        popup = holder['popup']
+        lf = label.frame()
+        pf = popup.frame()
         width = acc.frame().size.width
+        ly = total_h - (40.0 if has_disc else 42.0)
+        py = total_h - (44.0 if has_disc else 46.0)
+        label.setFrame_(NSMakeRect(lf.origin.x, ly, lf.size.width, lf.size.height))
+        popup.setFrame_(NSMakeRect(pf.origin.x, py, pf.size.width, pf.size.height))
+        base_y = 34.0 if has_disc else 12.0
         for row in rows:
-            key, label, control, formats, choices = row
+            key, r_label, control, formats, choices = row
             hidden = row not in visible
-            label.setHidden_(hidden); control.setHidden_(hidden)
+            r_label.setHidden_(hidden); control.setHidden_(hidden)
             if not hidden:
-                y = offset - (visible.index(row)+1)*28 + 8
-                label.setFrame_(NSMakeRect(0,y+3,holder['label_w']-4,20))
-                control.setFrame_(NSMakeRect(holder['label_w'],y,width-holder['label_w']-20,25))
-        acc.setFrame_(NSMakeRect(0,0,width,acc.frame().size.height+offset))
+                y = base_y + (len(visible) - visible.index(row) - 1) * row_step
+                r_label.setFrame_(NSMakeRect(0, y + 3, holder['label_w'] - 4, 20))
+                control.setFrame_(NSMakeRect(holder['label_w'], y, width - holder['label_w'] - 20, 25))
+        if has_disc:
+            disc.setFrame_(NSMakeRect(holder['label_w'], 12.0, max(80, width - holder['label_w'] - 16), 18))
+            disc.setHidden_(False)
+        else:
+            disc.setHidden_(True)
+        acc.setFrame_(NSMakeRect(0, 0, width, total_h))
 
     def _make_output_controls(holder):
         from AppKit import NSPopUpButton, NSButton, NSTextField, NSSwitchButton, NSMakeRect, NSRightTextAlignment
         from mdpreview_core.export.settings import CHOICES
         specs = [('paper',_t('Paper','纸张'),('pdf',)), ('margins',_t('Margins','边距'),('pdf',)), ('font',_t('Font size','字号'),('pdf',)),
-                 ('pdf_layout',_t('PDF layout','PDF布局'),('pdf',)), ('page_numbers',_t('Page numbers','页码'),('pdf',)),
+                 ('pdf_layout',_t('PDF layout','PDF 布局'),('pdf',)), ('page_numbers',_t('Page numbers','页码'),('pdf',)),
                  ('show_urls',_t('Show links','显示链接'),('pdf',)), ('hide_frontmatter',_t('Hide metadata','隐藏元数据'),('pdf','html','png')),
-                 ('h1_new_page',_t('Start heading 1 on new page','一级标题另页'),('pdf',)), ('png_width',_t('PNG width','PNG宽度'),('png',))]
+                 ('h1_new_page',_t('Start heading 1 on new page','一级标题另页'),('pdf',)), ('png_width',_t('PNG width','PNG 宽度'),('png',))]
         names = {'auto':_t('Auto','自动'),'a4':'A4','letter':'Letter','narrow':_t('Narrow','窄'),'normal':_t('Normal','标准'),'wide':_t('Wide','宽'),
                  'small':_t('Small','小'),'large':_t('Large','大'),'paged':_t('Paged','分页'),'continuous':_t('Continuous long page','连续长页'),
-                 'original':_t('Current width','当前宽度'),'mobile':_t('Phone 540px','手机 540px')}
+                 'original':_t('Current width','当前宽度'),'mobile':_t('Phone','手机')}
         values = MarkdownAPI().get_output_settings()
         rows = []
         for key, title, formats in specs:
@@ -683,7 +770,7 @@ if HAS_COCOA:
             except Exception:
                 log_exception('format popup changed failed')
 
-    def _run_format_panel(holder, base_name, formats, title, name_label=None):
+    def _run_format_panel(holder, base_name, formats, title, name_label=None, prompt=None):
         """Native save panel with a format popup in its accessory view.
 
         Layout: the label column width is measured at runtime from a "Where:"
@@ -712,7 +799,7 @@ if HAS_COCOA:
                         except Exception:
                             pass
                     try:
-                        panel.setPrompt_(title)
+                        panel.setPrompt_(prompt or title)
                     except Exception:
                         pass
                     panel.setCanCreateDirectories_(True)
@@ -1001,6 +1088,8 @@ class MarkdownAPI:
 
     def native_integrity_completed(self, result):
         self.selftest_paths()
+        if '--selftest-window-report' in sys.argv:
+            _write_ui_timeout_report(self.window, 0)
         _safe_write_text(os.path.join(APP_SUPPORT_DIR, 'native-result.json'), json.dumps(result))
         if result.get('success'):
             AppHelper.callAfter(lambda: NSApplication.sharedApplication().terminate_(None))
@@ -1080,6 +1169,11 @@ class MarkdownAPI:
 
     def startup_ready(self, ms):
         """只记录首次首屏；更新启动仅回执版本和 PID。"""
+        # A prepared hidden WKWebView may suspend both animation frames and
+        # timers. Present natively on the completed-render bridge handshake,
+        # without making the first visible window depend on a JS timer.
+        if self.presentation_pending:
+            self.document_presented(self.document_id)
         if _UI_READY.is_set():
             return
         try:
@@ -1365,6 +1459,109 @@ class MarkdownAPI:
                 log_exception('save file failed')
                 return {'success': False, 'error': str(exc)}
 
+    def rename_document(self, new_name):
+        """Rename the current document on disk without losing state or overwriting."""
+        import shutil
+        if not isinstance(new_name, str):
+            return {'success': False, 'error': _t('Rename failed.', '重命名失败。')}
+        new_name = new_name.strip()
+        if (not new_name or new_name in ('.', '..')
+                or '/' in new_name or os.sep in new_name
+                or ':' in new_name or '\x00' in new_name):
+            return {'success': False, 'error': _t('Rename failed.', '重命名失败。')}
+        with self._save_lock:
+            try:
+                with self._session_lock:
+                    old_path = self.file_path
+                    if not old_path or self.is_untitled or not os.path.exists(old_path):
+                        return {'success': False, 'error': _t('Save the document before renaming.', '请先保存文档再重命名。')}
+                    cur_dir = os.path.dirname(os.path.abspath(old_path))
+                    new_path = os.path.join(cur_dir, new_name)
+                    if os.path.dirname(os.path.abspath(new_path)) != os.path.abspath(cur_dir):
+                        return {'success': False, 'error': _t('Rename failed.', '重命名失败。')}
+                    if os.path.abspath(old_path) == os.path.abspath(new_path):
+                        return {'success': True, 'path': old_path}
+                    if os.path.exists(new_path):
+                        try:
+                            if not os.path.samefile(old_path, new_path):
+                                return {'success': False, 'error': _t(
+                                    f'A file named “{new_name}” already exists here.',
+                                    f'当前位置已存在名为 “{new_name}” 的文件。')}
+                        except OSError:
+                            return {'success': False, 'error': _t(
+                                f'A file named “{new_name}” already exists here.',
+                                f'当前位置已存在名为 “{new_name}” 的文件。')}
+                    identity = self.document_id
+                    if os.path.exists(new_path):
+                        tmp_path = os.path.join(cur_dir, f'.mdp-rename-{os.getpid()}-{new_name}')
+                        os.rename(old_path, tmp_path)
+                        try:
+                            os.rename(tmp_path, new_path)
+                        except Exception:
+                            try:
+                                os.rename(tmp_path, old_path)
+                            except OSError:
+                                pass
+                            raise
+                    else:
+                        shutil.move(old_path, new_path)
+                    self.file_path = new_path
+                    self._record_baseline_stat(new_path)
+                    _remove_draft(old_path, identity)
+                    with _state_lock:
+                        _opened_files.discard(os.path.abspath(old_path))
+                        _opened_files.add(os.path.abspath(new_path))
+                add_recent_file(new_path)
+                _remember_save_directory(new_path)
+                return {'success': True, 'path': new_path}
+            except Exception as exc:
+                log_exception('rename document failed')
+                return {'success': False, 'error': str(exc)}
+
+    def move_document(self, dest_dir, save_first=False):
+        """Move the current document to another folder with conflict protection."""
+        import shutil
+        with self._save_lock:
+            try:
+                with self._session_lock:
+                    old_path = self.file_path
+                    if not old_path or self.is_untitled or not os.path.exists(old_path):
+                        return {'success': False, 'error': _t('Save the document before moving.', '请先保存文档再移动。')}
+                    if not os.path.isdir(dest_dir):
+                        return {'success': False, 'error': _t('Destination folder does not exist.', '目标文件夹不存在。')}
+                    filename = os.path.basename(old_path)
+                    new_path = os.path.join(dest_dir, filename)
+                    if os.path.realpath(os.path.dirname(os.path.abspath(old_path))) == os.path.realpath(dest_dir):
+                        return {'success': True, 'path': old_path, 'noop': True}
+                    if os.path.exists(new_path):
+                        return {'success': False, 'error': _t(
+                            f'A file named “{filename}” already exists here.',
+                            f'目标文件夹已存在名为 “{filename}” 的文件。')}
+                    identity = self.document_id
+                    encoding = self.encoding or 'utf-8'
+                    content_to_save = self.cached_content if self.cached_content is not None else self.file_content
+                    was_dirty = bool(self.is_dirty)
+                if save_first and was_dirty:
+                    _safe_write_text(old_path, content_to_save or '', encoding=encoding)
+                shutil.move(old_path, new_path)
+                with self._session_lock:
+                    self.file_path = new_path
+                    if save_first and was_dirty:
+                        self.file_content = content_to_save or ''
+                        self.saved_revision = self.revision
+                        self.is_dirty = False
+                    self._record_baseline_stat(new_path)
+                    _remove_draft(old_path, identity)
+                    with _state_lock:
+                        _opened_files.discard(os.path.abspath(old_path))
+                        _opened_files.add(os.path.abspath(new_path))
+                add_recent_file(new_path)
+                _remember_save_directory(new_path)
+                return {'success': True, 'path': new_path, 'dirty': self.is_dirty}
+            except Exception as exc:
+                log_exception('move document failed')
+                return {'success': False, 'error': str(exc)}
+
     def save_as_choose(self, default_name=''):
         """Save As with a native format popup (md/html/pdf/txt).
 
@@ -1418,7 +1615,7 @@ class MarkdownAPI:
                 (_t('Markdown Source (.md)', 'Markdown 源文件 (.md)'), 'md'),
             ]
             holder = {}
-            _run_format_panel(holder, base, formats, _t('Export As', '导出为'), _t('Export As:', '导出为：'))
+            _run_format_panel(holder, base, formats, _t('Export As', '导出为'), _t('Export As:', '导出为：'), prompt=_t('Export', '导出'))
             if holder.get('cancelled'):
                 return {'success': False, 'cancelled': True}
             if 'error' in holder:
@@ -1973,6 +2170,12 @@ class MarkdownAPI:
     def save_font_size(self, size):
         return self.set_settings({'font_size': size})
 
+    def open_native_settings(self):
+        if not HAS_COCOA:
+            return {'success': False}
+        _open_native_settings()
+        return {'success': True}
+
     def open_linked_document(self, path, hash='', same_window=False):
         if not isinstance(path, str) or not isinstance(hash, str) or type(same_window) is not bool:
             return {'success': False, 'error': 'invalid-link'}
@@ -2023,7 +2226,9 @@ class MarkdownAPI:
 
     def save_page_width(self, width):
         """Persist the user's preferred page width"""
-        self.set_settings({'page_width': max(360, min(2016, int(width)))})
+        from mdpreview_core.settings import PAGE_WIDTH_RANGE
+        low, high = PAGE_WIDTH_RANGE
+        self.set_settings({'page_width': max(low, min(high, int(width)))})
         return True
 
     def open_file_dialog(self):
@@ -2343,7 +2548,7 @@ class MarkdownAPI:
     def get_chrome_color(self):
         """Tells the page how tall the (transparent) title bar is, so its top bar and outline start below the traffic lights.
         AppKit work happens on the main thread; this call only schedules it and returns the last known height."""
-        if not HAS_COCOA:
+        if not HAS_COCOA or getattr(self.window, '_native_chrome_delegate', None):
             return {'overlay': False, 'height': 0}
         try:
             from PyObjCTools import AppHelper
@@ -2362,12 +2567,33 @@ class MarkdownAPI:
         AppHelper.callAfter(_begin_window_drag)
         return {'success': True}
 
+    def sync_native_chrome(self, state):
+        """Synchronize per-document native titlebar state from the web surface."""
+        if not HAS_COCOA or self.window is None:
+            return False
+        from mdpreview_core.native_chrome import sync
+        return sync(self.window, state)
+
+    def sync_native_outline(self, state):
+        """Synchronize per-document native outline state from the web surface."""
+        if not HAS_COCOA or self.window is None:
+            return False
+        from mdpreview_core.native_outline import sync
+        return sync(self.window, state)
+
+    def sync_native_find(self, state):
+        """Synchronize per-document native find overlay state from the web surface."""
+        if not HAS_COCOA or self.window is None:
+            return False
+        from mdpreview_core.native_find import sync
+        return sync(self.window, state)
+
     def share_document(self, x=None, y=None):
         """Open the Share sheet next to the footer button that asked for it."""
         if not HAS_COCOA:
             return {'success': False}
         from PyObjCTools import AppHelper
-        AppHelper.callAfter(_share_active_document, x, y)
+        AppHelper.callAfter(_share_active_document, x, y, self.window)
         return {'success': True}
 
     def set_as_default_for_md(self):
@@ -2606,10 +2832,86 @@ _config_lock = threading.RLock()
 _format_panel_lock = threading.Lock()
 
 
+def _install_native_outline(browser, window):
+    from mdpreview_core import native_outline
+    native_outline.install(browser, window, translate=_t, notify_web=True)
+    try:
+        from mdpreview_core import native_doc_popover
+        api = _window_apis.get(id(window))
+
+        def _get_doc_state():
+            if api is None:
+                return {'path': '', 'title': str(browser.window.title() or 'Untitled.md'), 'dirty': False, 'is_untitled': True}
+            with api._session_lock:
+                path = api.file_path or ''
+                is_untitled = bool(api.is_untitled or not path)
+                return {
+                    'path': path,
+                    'title': os.path.basename(path) if (path and not is_untitled) else 'Untitled.md',
+                    'dirty': bool(api.is_dirty),
+                    'is_untitled': is_untitled,
+                    'content': api.cached_content or api.file_content or '',
+                }
+
+        def _sync_window_path(new_path):
+            name = os.path.basename(new_path)
+            if hasattr(browser.window, 'setRepresentedFilename_'):
+                browser.window.setRepresentedFilename_(new_path)
+            if hasattr(browser.window, 'setTitle_'):
+                browser.window.setTitle_(name)
+            delegate = getattr(window, '_native_chrome_delegate', None)
+            if delegate is not None and hasattr(delegate, '_update_document_control'):
+                delegate._update_document_control(name)
+            js_path = json.dumps(new_path)
+            js_name = json.dumps(name)
+            browser.webview.evaluateJavaScript_completionHandler_(
+                f"(()=>{{if(typeof filePath!=='undefined')filePath={js_path};document.title={js_name};"
+                f"if(window.NativeChrome&&typeof NativeChrome.sync==='function')NativeChrome.sync();}})()",
+                None,
+            )
+
+        def _on_rename(new_name):
+            if api is None:
+                return {'success': False, 'error': _t('Rename failed.', '重命名失败。')}
+            res = api.rename_document(new_name)
+            if res.get('success') and res.get('path'):
+                _sync_window_path(res['path'])
+            return res
+
+        def _on_move(dest_dir, save_first=False):
+            if api is None:
+                return {'success': False, 'error': _t('Move failed.', '移动失败。')}
+            res = api.move_document(dest_dir, save_first=save_first)
+            if res.get('success') and res.get('path'):
+                _sync_window_path(res['path'])
+            return res
+
+        def _on_save_as(suggested_name):
+            js_name = json.dumps(suggested_name or 'Untitled.md')
+            browser.webview.evaluateJavaScript_completionHandler_(
+                f"(()=>{{if(typeof saveAsFile==='function')saveAsFile({js_name});}})()",
+                None,
+            )
+
+        native_doc_popover.install(
+            browser.window,
+            get_state=_get_doc_state,
+            on_rename=_on_rename,
+            on_move=_on_move,
+            on_save_as=_on_save_as,
+            translate=_t,
+        )
+    except Exception:
+        log_exception('native doc popover installation failed')
+
+
 def _mark_window_js_ready(window):
     try:
         with _state_lock:
             _windows_js_ready.add(id(window))
+        if HAS_COCOA:
+            from mdpreview_core.native_chrome import install
+            install(window, _t, on_installed=_install_native_outline)
     except Exception:
         pass
 
@@ -3366,6 +3668,7 @@ if HAS_COCOA:
                 if about_item:
                     about_item.setAction_('showAbout:')
                     about_item.setTarget_(_view_menu_handler)
+                    _set_symbol_icon(about_item, 'info.circle')
                 for idx in range(app_menu.numberOfItems() - 1, 0, -1):
                     item = app_menu.itemAtIndex_(idx)
                     title = str(item.title() or '')
@@ -3375,6 +3678,7 @@ if HAS_COCOA:
                 # Insert "Check for Updates…" after the standard About item.
                 update_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Check for Updates…", "检查更新…"), "checkForUpdates:", "")
                 update_item.setTarget_(_view_menu_handler)
+                _set_symbol_icon(update_item, 'arrow.triangle.2.circlepath')
                 app_menu.insertItem_atIndex_(update_item, 1)
                 _app_menu_setup = True
 
@@ -3468,13 +3772,15 @@ if HAS_COCOA:
                     reset_item.setTarget_(_view_menu_handler)
                     zoom_in_item.setTarget_(_view_menu_handler)
                     zoom_out_item.setTarget_(_view_menu_handler)
-                    reset_font = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_('重置字号', 'resetFontSize:', '0')
+                    reset_font = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t('Reset Font Size', '重置字号'), 'resetFontSize:', '0')
                     reset_font.setKeyEquivalentModifierMask_(1 << 20)
                     reset_font.setTarget_(_view_menu_handler)
+                    _set_symbol_icon(reset_font, 'textformat.size')
                     view_menu.addItem_(reset_font)
-                    preferences = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_('设置…', 'openSettings:', ',')
+                    preferences = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t('Settings…', '设置…'), 'openSettings:', ',')
                     preferences.setKeyEquivalentModifierMask_(1 << 20)
                     preferences.setTarget_(_view_menu_handler)
+                    _set_symbol_icon(preferences, 'gearshape')
                     main_menu.itemAtIndex_(0).submenu().insertItem_atIndex_(preferences, 1)
                     _view_menu_setup = True
 
@@ -3894,7 +4200,7 @@ if HAS_COCOA:
             _dispatch_js('Onboarding.diagnostics()')
 
         def openSettings_(self, sender):
-            _dispatch_js('openSettings()')
+            _open_native_settings()
 
         def resetFontSize_(self, sender):
             _dispatch_js('resetFontSize()')
@@ -3941,6 +4247,15 @@ if HAS_COCOA:
         def closeWindow_(self, sender):
             global _properties_panel_ref, _about_window_ref
             try:
+                try:
+                    from mdpreview_core import native_settings as _ns
+                    sc = getattr(_ns, '_controller', None)
+                    sw = getattr(sc, 'window', None) if sc is not None else None
+                    if sw is not None and sw.isVisible() and sw.isKeyWindow():
+                        sc.close_animated()
+                        return
+                except Exception:
+                    pass
                 if _properties_panel_ref and _properties_panel_ref.isVisible():
                     _properties_panel_ref.close()
                     return
@@ -4028,39 +4343,54 @@ if HAS_COCOA:
                     False,
                 )
                 panel.setTitlebarAppearsTransparent_(True)
+                if hasattr(panel, 'setTitlebarSeparatorStyle_'):
+                    panel.setTitlebarSeparatorStyle_(0)
                 panel.setTitle_(_t('About mdPreview', '关于 mdPreview'))
                 panel.setReleasedWhenClosed_(False)
                 panel.setBackgroundColor_(NSColor.windowBackgroundColor())
                 content = panel.contentView()
+                try:
+                    from mdpreview_core import native_glass
+                    g_view, g_content, _is_native = native_glass.make_liquid_glass_view(
+                        NSMakeRect(0, 0, width, height),
+                        corner_radius=20.0,
+                        light_tint_alpha=0.76,
+                        dark_tint_alpha=0.66,
+                    )
+                    if g_view is not None and g_content is not None:
+                        content.addSubview_(g_view)
+                        content = g_content
+                except Exception:
+                    pass
 
                 icon_size = 82
-                icon_view = NSImageView.alloc().initWithFrame_(NSMakeRect((width - icon_size) / 2, 146, icon_size, icon_size))
+                icon_view = NSImageView.alloc().initWithFrame_(NSMakeRect((width - icon_size) / 2, 148, icon_size, icon_size))
                 icon = NSImage.alloc().initWithContentsOfFile_(get_resource_path('app_icon.icns'))
                 if icon is not None:
                     icon_view.setImage_(icon)
                 icon_view.setImageScaling_(NSImageScaleProportionallyUpOrDown)
                 content.addSubview_(icon_view)
 
-                title_font = NSFont.systemFontOfSize_weight_(20, 0.35)
+                title_font = NSFont.systemFontOfSize_weight_(20, 0.25)
                 text_font = NSFont.systemFontOfSize_(13)
                 small_font = NSFont.systemFontOfSize_(12)
 
                 title = NSTextField.labelWithString_('mdPreview')
-                title.setFrame_(NSMakeRect(0, 100, width, 26))
+                title.setFrame_(NSMakeRect(0, 104, width, 26))
                 title.setAlignment_(NSCenterTextAlignment)
                 title.setFont_(title_font)
                 title.setTextColor_(NSColor.labelColor())
                 content.addSubview_(title)
 
-                version = NSTextField.labelWithString_('Version ' + _get_current_version())
-                version.setFrame_(NSMakeRect(0, 72, width, 20))
+                version = NSTextField.labelWithString_(_t('Version ', '版本 ') + _get_current_version())
+                version.setFrame_(NSMakeRect(0, 78, width, 20))
                 version.setAlignment_(NSCenterTextAlignment)
                 version.setFont_(text_font)
                 version.setTextColor_(NSColor.secondaryLabelColor())
                 content.addSubview_(version)
 
                 credit = NSTextField.labelWithString_('Opensourced on GitHub\n©tahoeliu')
-                credit.setFrame_(NSMakeRect(0, 12, width, 44))
+                credit.setFrame_(NSMakeRect(0, 18, width, 44))
                 credit.setAlignment_(NSCenterTextAlignment)
                 credit.setFont_(small_font)
                 credit.setTextColor_(NSColor.secondaryLabelColor())
@@ -4431,24 +4761,86 @@ def _write_ui_timeout_report(main_window, timeout):
 
     def on_main_thread():
         try:
-            from AppKit import NSApplication
+            from AppKit import NSApplication, NSWorkspace
             app = NSApplication.sharedApplication()
             report['appActive'] = bool(app.isActive())
+            front = NSWorkspace.sharedWorkspace().frontmostApplication()
+            report['frontmostApp'] = str(front.localizedName()) if front else None
+            api = _window_apis.get(id(main_window))
+            report['presentationPending'] = bool(api.presentation_pending) if api else None
             report['windows'] = [{'title': str(w.title()), 'visible': bool(w.isVisible()),
                                   'key': bool(w.isKeyWindow()), 'occlusionState': int(w.occlusionState())}
                                  for w in app.windows()]
         except Exception as exc:
             report['appError'] = repr(exc)
         try:
+            from Quartz import CGSessionCopyCurrentDictionary
+            session = CGSessionCopyCurrentDictionary() or {}
+            report['screenLocked'] = bool(session.get('CGSSessionScreenIsLocked'))
+        except Exception:
+            report['screenLocked'] = None
+        try:
             from webview.platforms.cocoa import BrowserView
             browser = BrowserView.instances.get(main_window.uid)
             view = browser.webview
+            outline = getattr(main_window, '_native_outline', None)
+            if outline is not None and getattr(outline, 'installed', False) is True:
+                report['nativeOutline'] = {
+                    'installed': True,
+                    'rows': int(outline.outline.numberOfRows()),
+                    'sidebarWidth': float(outline.sidebar_width()),
+                    'webWidth': float(view.frame().size.width),
+                    'containerWidth': float(browser.window.contentView().bounds().size.width),
+                }
+            fmt = getattr(main_window, '_native_format', None) or getattr(browser, '_native_format', None)
+            if fmt is not None and getattr(fmt, 'installed', False) is True:
+                host_view = getattr(fmt, 'host_view', None)
+                bar_view = getattr(fmt, 'bar_view', None)
+                host_frame = host_view.frame() if host_view is not None else None
+                bar_frame = bar_view.frame() if bar_view is not None else None
+                report['nativeFormat'] = {
+                    'installed': True,
+                    'visible': bool(getattr(fmt, '_visible', False)),
+                    'barHidden': bool(bar_view.isHidden()) if bar_view is not None else None,
+                    'barWidth': float(bar_frame.size.width) if bar_frame is not None else None,
+                    'barHeight': float(bar_frame.size.height) if bar_frame is not None else None,
+                    'hostWidth': float(host_frame.size.width) if host_frame is not None else None,
+                    'hostHeight': float(host_frame.size.height) if host_frame is not None else None,
+                    'webWidth': float(view.frame().size.width),
+                    'webHeight': float(view.frame().size.height),
+                    'webviewInHost': bool(host_view is not None and (view.isDescendantOf_(host_view) if hasattr(view, 'isDescendantOf_') else view.superview() is host_view)),
+                    'buttonCount': len(getattr(fmt, 'buttons', {}) or {}),
+                }
+            find = getattr(main_window, '_native_find', None) or getattr(browser, '_native_find', None)
+            if find is not None and getattr(find, 'installed', False) is True:
+                host_view = getattr(find, 'host_view', None)
+                overlay = getattr(find, 'overlay', None)
+                host_frame = host_view.frame() if host_view is not None else None
+                overlay_frame = overlay.frame() if overlay is not None else None
+                report['nativeFind'] = {
+                    'installed': True,
+                    'visible': bool(getattr(find, '_visible', False)),
+                    'source': bool(getattr(find, '_source', False)),
+                    'overlayHidden': bool(overlay.isHidden()) if overlay is not None else None,
+                    'overlayX': float(overlay_frame.origin.x) if overlay_frame is not None else None,
+                    'overlayY': float(overlay_frame.origin.y) if overlay_frame is not None else None,
+                    'overlayWidth': float(overlay_frame.size.width) if overlay_frame is not None else None,
+                    'overlayHeight': float(overlay_frame.size.height) if overlay_frame is not None else None,
+                    'hostWidth': float(host_frame.size.width) if host_frame is not None else None,
+                    'hostHeight': float(host_frame.size.height) if host_frame is not None else None,
+                    'overlayInHost': bool(host_view is not None and overlay is not None and overlay.superview() is host_view),
+                }
             url = view.URL()
             report['url'] = str(url) if url else None
             report['loading'] = bool(view.isLoading())
             report['progress'] = float(view.estimatedProgress())
             probe = ("JSON.stringify({readyState: document.readyState, href: location.href, "
+                     "visibilityState: document.visibilityState, hidden: document.hidden, "
                      "hasBridge: typeof Bridge !== 'undefined', "
+                     "nativeChrome: document.documentElement.dataset.nativeChrome === 'true', "
+                     "nativeOutline: document.documentElement.dataset.nativeOutline === 'true', "
+                     "nativeFormat: document.documentElement.dataset.nativeFormat === 'true', "
+                     "nativeFind: document.documentElement.dataset.nativeFind === 'true', "
                      "body: document.body ? document.body.innerText.slice(0, 300) : null})")
 
             def on_probe(result, error):
@@ -4465,7 +4857,13 @@ def _write_ui_timeout_report(main_window, timeout):
     done = threading.Event()
     try:
         from PyObjCTools import AppHelper
-        AppHelper.callAfter(on_main_thread)
+        # document_presented() -> repaint() -> window.show() -> _show() takes
+        # two main-thread hops. Defer one extra turn for the post-ready report
+        # so it observes post-show visibility instead of racing ahead of show().
+        if timeout == 0:
+            AppHelper.callAfter(lambda: AppHelper.callAfter(on_main_thread))
+        else:
+            AppHelper.callAfter(on_main_thread)
     except Exception as exc:
         report['dispatchError'] = repr(exc)
         finish()
@@ -4507,7 +4905,9 @@ def _maybe_run_selftest(main_window):
                 os._exit(5)
             with open(get_resource_path('tests/native-check.js')) as stream:
                 script = stream.read()
-            _dispatch_js_to(main_window, script)
+            AppHelper.callAfter(_dispatch_js_to, main_window, script)
+            if '--selftest-window-report' in sys.argv:
+                _write_ui_timeout_report(main_window, 0)
         threading.Thread(target=run_integrity, daemon=True).start()
     elif '--selftest-close' in sys.argv:
         threading.Thread(target=_close_after, args=(4.0,), daemon=True).start()
@@ -4876,13 +5276,13 @@ def _apply_toggle_shortcut(spec):
     item.setKeyEquivalentModifierMask_(mask)
 
 
-def _share_active_document(x=None, y=None):
+def _share_active_document(x=None, y=None, window=None):
     """Open the system Share sheet for the front document (file if saved and unchanged, else its text)."""
     try:
         from AppKit import NSSharingServicePicker
         from Foundation import NSURL, NSMakeRect
         from webview.platforms.cocoa import BrowserView
-        ref = _get_target_window()
+        ref = window if window is not None else _get_target_window()
         api = _window_apis.get(id(ref)) if ref else None
         browser = BrowserView.instances.get(ref.uid) if ref else None
         if api is None or browser is None:
@@ -4971,22 +5371,6 @@ def _offer_default_handler():
             log_exception('default handler offer failed')
     from PyObjCTools import AppHelper
     AppHelper.callAfter(ask)
-
-
-def _try_set_default_handler():
-    """On first launch, register mdPreview as the default app for .md files."""
-    if not HAS_COCOA:
-        return
-    try:
-        cfg = load_config()
-        if cfg.get('default_handler_set'):
-            return  # Already done
-        api = MarkdownAPI()
-        result = api.set_as_default_for_md()
-        if result.get('success'):
-            update_config({'default_handler_set': True})
-    except Exception:
-        log_exception('set default handler failed')
 
 
 def _check_pending_install():

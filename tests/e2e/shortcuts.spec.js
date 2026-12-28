@@ -60,16 +60,26 @@ test('outline: colour-only selection, word count at the bottom with three ways t
   const gap=await footer.evaluate(el=>innerHeight-el.getBoundingClientRect().bottom);
   expect(gap).toBeLessThan(24);                                  // pinned to the window's lower edge
   await footer.locator('button').click();
-  await expect(page.locator('.count-menu button')).toHaveCount(3);
+  await expect(page.locator('.count-menu button')).toHaveCount(5);
   await page.locator('.count-menu button').nth(1).click();
   await expect(footer).toContainText('characters');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    const wrap=document.querySelector('.scroll-wrap'), original=wrap.scrollTo;
+    window.__outlineScrolls=[];
+    wrap.scrollTo=function(...args){window.__outlineScrolls.push(args[0]);return original.apply(this,args);};
+  });
   await page.click('#tocSidebar a >> nth=2');
   const active=page.locator('#tocSidebar a.toc-active');
   await expect(active).toHaveCount(1);
   const bg=await active.evaluate(el=>getComputedStyle(el).backgroundColor);
   expect(bg).toBe('rgba(0, 0, 0, 0)');
-  const early=await page.evaluate(()=>document.querySelector('.scroll-wrap').scrollTop);
-  await expect.poll(()=>page.evaluate(()=>document.querySelector('.scroll-wrap').scrollTop),{timeout:4000}).toBeGreaterThan(early);
+  await expect.poll(()=>page.evaluate(()=>window.__outlineScrolls.some(x=>x&&x.behavior==='smooth'))).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>{
+    const wrap=document.querySelector('.scroll-wrap');
+    const heading=[...document.querySelectorAll('#content h2')].find(el=>el.textContent.trim()==='丙');
+    return Math.abs(heading.getBoundingClientRect().top-wrap.getBoundingClientRect().top-20);
+  }),{timeout:4000}).toBeLessThan(3);
   await page.evaluate(()=>{document.getElementById('tocSidebar').classList.add('hidden');});
   await expect(footer).not.toBeInViewport();
 });

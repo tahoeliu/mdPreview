@@ -10,17 +10,25 @@ window.DocumentFind = {
     let findState = { matches: [], currentIdx: -1 };
     let highlights = [];
 
+    function isNativeFindActive() {
+      return document.documentElement.dataset.nativeFind === 'true';
+    }
+
+    function isNativeFindFocused() {
+      return isNativeFindActive() && !!(window.NativeFind && typeof window.NativeFind.isFocused === 'function' && window.NativeFind.isFocused());
+    }
+
     function openFindBar() {
       const bar = document.getElementById('findBar');
       const input = document.getElementById('findInput');
       // ⌘F again (or Edit ▸ Find) while the box is active closes it, like ⎋ does.
-      if (bar.classList.contains('visible') && document.activeElement === input) { closeFindBar(); return; }
+      if (bar.classList.contains('visible') && (document.activeElement === input || isNativeFindFocused())) { closeFindBar(); return; }
       bar.classList.add('visible');
       document.body.classList.add('has-find-bar');
-      input.focus();
+      if (!isNativeFindActive()) input.focus();
       const sel = window.getSelection().toString();
       if (sel) { input.value = sel; doFind(); }
-      else { input.select(); doFind(); }
+      else { if (!isNativeFindActive()) input.select(); doFind(); }
     }
 
     function closeFindBar() {
@@ -99,9 +107,9 @@ window.DocumentFind = {
       // focusing reveals the caret, and a pre-scrolled caret doesn't fight it.
       scrollTextareaToLine(lines - 1, 100);
       textarea.setSelectionRange(start, end);
-      // While the person is still typing the query, focus must stay in the Find box, or the rest of
-      // the query would be typed into the document.
-      if (keepFocus) return;
+      // While the person is still typing the query (or native AppKit find holds focus),
+      // focus must stay in the Find box, or the rest of the query would be typed into the document.
+      if (keepFocus || isNativeFindActive()) return;
       try { textarea.focus({ preventScroll: true }); } catch (e) { textarea.focus(); }
     }
 
@@ -185,7 +193,8 @@ window.DocumentFind = {
       if (findState.matches.length === 0) return;
       findState.currentIdx = (findState.currentIdx + step + findState.matches.length) % findState.matches.length;
       if (state.isSource) {
-        scrollToTextareaMatch(findState.currentIdx, document.activeElement.closest('#findBar'));
+        const keepFocus = isNativeFindActive() || !!(document.activeElement && document.activeElement.closest('#findBar'));
+        scrollToTextareaMatch(findState.currentIdx, keepFocus);
       } else {
         highlightCurrentMatch();
       }

@@ -44,7 +44,7 @@ Double-click a `.md` file, edit it like Word, and share it as PDF, Word or a web
 |  |  |
 |---|---|
 | 📖 **Reading that feels calm** | Proper headings, tables, task lists, maths, diagrams and callout boxes. A side outline, folding sections, and a thin progress line for long documents. |
-| ✏️ **Edit without learning Markdown** | Click into the page and a slim toolbar appears, like a word processor's. Bold, lists, links, tables. Your file stays clean Markdown underneath. |
+| ✏️ **Edit without learning Markdown** | Click Edit to reveal a slim toolbar, like a word processor's. Bold, lists, links, tables. Your file stays clean Markdown underneath. |
 | 📤 **Share in the format people expect** | PDF with real page numbers, Word with real heading styles, one-file web pages, or rich text you can paste straight into Mail. |
 | 🔒 **Private and offline** | No account, no ads, no tracking. Your documents never leave your Mac. Open source under the MIT licence. |
 | 👀 **Press Space in Finder** | Preview any `.md` file without opening it (Quick Look is built in). |
@@ -84,9 +84,9 @@ Type a few letters, press Return, and you are there. No scrolling through a 5,00
 </picture>
 </div>
 
-### Edit: click and type, like a word processor
+### Edit: click Edit and type, like a word processor
 
-Documents open for reading. Click into the text and a formatting bar slides in. Press `Esc` when you are done. Only things Markdown can express are offered, so the file never fills with surprises.
+Existing documents open for reading. Click Edit in the title bar and a formatting bar slides in; blank new documents are ready to type. Press `Esc` when you are done. Only things Markdown can express are offered, so the file never fills with surprises.
 
 <div align="center">
 <picture>

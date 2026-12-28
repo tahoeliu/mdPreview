@@ -15,7 +15,16 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: macos-15
+    name: Verify (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/WorkSpace/browsers
@@ -50,13 +59,14 @@ jobs:
       - name: JavaScript tests
         run: npm test
 
-      - name: Python tests (coverage gate 90% on mdpreview_core)
+      - name: Python tests (core 90%, native UI 70% coverage gates)
         run: scripts/retry.sh 2 .venv/bin/python scripts/test-python.py
 
       - name: Browser end-to-end (Chromium + WebKit)
         run: npm run test:e2e
 
       - name: Large-document performance and accessibility (WebKit)
+        if: matrix.arch == 'arm64'
         run: >
           node node_modules/@playwright/test/cli.js test
           --config=tests/release-playwright.config.js --project=webkit
@@ -64,6 +74,9 @@ jobs:
 
       - name: Build the application
         run: scripts/build.sh
+
+      - name: Verify native architecture
+        run: test "$(lipo -archs "$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app/Contents/MacOS/mdPreview")" = "${{ matrix.arch }}"
 
       # The window-based check (scripts/verify-native.py) cannot run on GitHub's display-less runners; it stays a local pre-release check.
       - name: Native acceptance on the built app (headless and update pipeline)
@@ -74,6 +87,7 @@ jobs:
           scripts/retry.sh 3 .venv/bin/python scripts/verify-update-live.py --app "$APP"
 
       - name: Measure cold start (reported, not a CI gate on shared runners)
+        if: matrix.arch == 'arm64'
         continue-on-error: true
         run: >
           .venv/bin/python scripts/measure-cold-start.py
@@ -85,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ci-evidence
+          name: ci-evidence-${{ matrix.arch }}
           if-no-files-found: ignore
           path: |
             WorkSpace/perf.json

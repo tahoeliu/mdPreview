@@ -1,5 +1,6 @@
-node_modules/
-.venv/
+/node_modules
+/.venv
+/_deliverables/
 __pycache__/
 *.py[cod]
 .DS_Store

@@ -321,7 +321,7 @@ class NormalQuitTests(unittest.TestCase):
 
     def test_startup_receipt_contains_no_workspace(self):
         self.ns['sys'].argv = ['mdPreview', '--update-ready', '/private/install/ready.json']
-        self.ns['startup_ready'](object(), 5)
+        self.ns['startup_ready'](types.SimpleNamespace(presentation_pending=False), 5)
         self.assertEqual(self.writes['/private/install/ready.json'],
                          {'pid': 901, 'version': '1.0.0', 'success': True})
         self.assertTrue(self.ns['_update_scheduler_resume'].is_set())

@@ -2,8 +2,8 @@
 window.MarkdownRendering = {
   create(deps) {
     const {
-      document, window, Node, clearTimeout, t, preprocessMarkdownExtensions, renderFrontmatter, 
-      renderMathPlaceholders, renderFootnotes, applyHeadingAnchors, highlightRenderedCodeBlocks, 
+      document, window, Node, clearTimeout, t, renderFrontmatter,
+      applyHeadingAnchors, highlightRenderedCodeBlocks,
       balanceTableColumns, buildToc, hasRenderableMermaid, renderMermaidDiagrams, state,
     } = deps;
     function appendParsedMarkdown(markdown, container, options = {}) {
@@ -16,8 +16,6 @@ window.MarkdownRendering = {
         body = body.substring(fmMatch[0].length);
       }
 
-      const extensions = preprocessMarkdownExtensions(body);
-      body = extensions.body;
       const fragment = document.createDocumentFragment();
 
       if (frontmatter) {
@@ -42,8 +40,6 @@ window.MarkdownRendering = {
 
       const work = document.createElement('div');
       work.appendChild(fragment);
-      renderMathPlaceholders(work, extensions.mathBlocks);
-      renderFootnotes(work, extensions.footnotes);
 
       if (!keepExisting) container.innerHTML = '';
       while (work.firstChild) container.appendChild(work.firstChild);

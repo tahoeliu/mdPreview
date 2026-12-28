@@ -494,7 +494,11 @@ window.SyntaxHighlight = {
 
     function highlightInlineMarkdown(line) {
       let h = escHtml(line);
-      h = h.replace(/^(#{1,6})(\s)/, '<span class="syn-heading">$1</span>$2');
+      const isHeading = /^(#{1,6})(\s)/.test(h);
+      if (isHeading) {
+        h = h.replace(/^(#{1,6})(\s)(.*)$/, '<span class="syn-heading">$1$2$3</span>');
+        return h;
+      }
       h = h.replace(/(\*\*|__)(.+?)\1/g, '<span class="syn-bold">$1</span>$2<span class="syn-bold">$1</span>');
       h = h.replace(/(^|[^\*])(\*)([^\s\*][^\*]*?)\*(?!\*)/g, '$1<span class="syn-italic">$2</span>$3<span class="syn-italic">$2</span>');
       // Single-underscore italic (_like this_). Runs after the bold rule so __
@@ -503,13 +507,12 @@ window.SyntaxHighlight = {
       // which does not emphasize inside words with _.
       h = h.replace(/(^|[^\w_])_([^_\s][^_]*?)_(?!\w)/g, '$1<span class="syn-italic">_</span>$2<span class="syn-italic">_</span>');
       h = h.replace(/(~~)([^~]+?)(~~)/g, '<span class="syn-strike">$1</span>$2<span class="syn-strike">$1</span>');
-      h = h.replace(/`([^`]+)`/g, '<span class="syn-code">`</span>$1<span class="syn-code">`</span>');
-      // Image marker "!" gets its own color; the [alt](url) is colored by the
-      // link rule that follows.
+      h = h.replace(/`([^`]+)`/g, '<span class="syn-code">`$1`</span>');
+      // Image marker "!" gets its own color; [alt](url) separates bracket/parens from URL.
       h = h.replace(/!\[/g, '<span class="syn-image">!</span>[');
-      h = h.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<span class="syn-link">[</span>$1<span class="syn-link">]</span><span class="syn-link">(</span>$2<span class="syn-link">)</span>');
+      h = h.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<span class="syn-link">[</span>$1<span class="syn-link">](</span><span class="syn-link-url">$2</span><span class="syn-link">)</span>');
       h = h.replace(/^(\s*)((?:(?:\* ?){2,}\*)|(?:(?:- ?){2,}-))\s*$/, '$1<span class="syn-hr">$2</span>');
-      h = h.replace(/^(\s*)([-*+])(\s)/, '$1<span class="syn-list">$2</span>$3');
+      h = h.replace(/^(\s*)([-*+]|\d+\.)(\s)/, '$1<span class="syn-list">$2</span>$3');
       h = h.replace(/^(&gt;)(\s?)/, '<span class="syn-quote">$1</span>$2');
       return h;
     }
@@ -520,15 +523,16 @@ window.SyntaxHighlight = {
       let inFence = false;
       let fenceMarker = '';
       let inFrontmatter = false;
+      const wrapLine = (idx, html) => `<span class="src-ln" data-ln="${idx + 1}"></span>${html}`;
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         if (i === 0 && /^\s*---\s*$/.test(line)) {
           inFrontmatter = true;
-          out.push('<span class="syn-codeblock">' + escHtml(line) + '</span>');
+          out.push(wrapLine(i, '<span class="syn-codeblock">' + escHtml(line) + '</span>'));
           continue;
         }
         if (inFrontmatter) {
-          out.push('<span class="syn-codeblock">' + escHtml(line) + '</span>');
+          out.push(wrapLine(i, '<span class="syn-codeblock">' + escHtml(line) + '</span>'));
           if (/^\s*(---|\.\.\.)\s*$/.test(line)) inFrontmatter = false;
           continue;
         }
@@ -538,7 +542,7 @@ window.SyntaxHighlight = {
           // Color the fence markers AND the language tag (e.g. "text" in
           // ```text) so every part of the fence line is highlighted.
           const highlighted = escHtml(line).replace(/^(```+|~~~+)([^\s`]*)/, '<span class="syn-codeblock">$1</span><span class="syn-lang">$2</span>');
-          out.push(highlighted);
+          out.push(wrapLine(i, highlighted));
           if (!inFence) {
             inFence = true;
             fenceMarker = marker;
@@ -551,10 +555,10 @@ window.SyntaxHighlight = {
         if (inFence) {
           // Code content inside a fence: give it a code color so a fenced block
           // is visibly distinct from body text in the source view.
-          out.push('<span class="syn-codeblock">' + escHtml(line) + '</span>');
+          out.push(wrapLine(i, '<span class="syn-codeblock">' + escHtml(line) + '</span>'));
           continue;
         }
-        out.push(highlightInlineMarkdown(line));
+        out.push(wrapLine(i, highlightInlineMarkdown(line)));
       }
       return out.join('\n');
     }

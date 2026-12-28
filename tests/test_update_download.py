@@ -88,7 +88,7 @@ class Fixture:
 
 class DownloadPipeline(unittest.TestCase):
     def setUp(self):
-        self.folder = Path(tempfile.mkdtemp(prefix='update-download-', dir=ROOT / 'WorkSpace'))
+        self.folder = Path(tempfile.mkdtemp(prefix='update-download-')).resolve()
         self.addCleanup(__import__('shutil').rmtree, self.folder, True)
         self.staging = self.folder / 'staging'
         self.fixture = Fixture(self.folder)

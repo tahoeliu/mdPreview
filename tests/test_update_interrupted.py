@@ -20,8 +20,6 @@ import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRATCH = ROOT / 'WorkSpace' / 'test-scratch'
-SCRATCH.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT))
 from mdpreview_core import release
 from mdpreview_core.update_state import UpdateState, RETRY_DELAYS
@@ -30,7 +28,8 @@ from scripts import install_update as helper
 
 SOURCE = (ROOT / 'mdPreview.py').read_text()
 NODES = {node.name: node for node in ast.parse(SOURCE).body if isinstance(node, ast.FunctionDef)}
-ARTIFACTS = Path(tempfile.mkdtemp(prefix='interrupted-run-', dir=SCRATCH)).resolve()
+_ARTIFACTS_TEMP = tempfile.TemporaryDirectory(prefix='interrupted-run-')
+ARTIFACTS = Path(_ARTIFACTS_TEMP.name).resolve()
 
 
 class InterruptedTests(unittest.TestCase):
@@ -471,5 +470,5 @@ if __name__ == '__main__':
     text = output.getvalue()
     (ARTIFACTS / 'test-results.txt').write_text(text)
     print(text, end='')
-    print('隔离测试产物保留于 ' + str(ARTIFACTS))
+    _ARTIFACTS_TEMP.cleanup()
     raise SystemExit(not result.wasSuccessful())

@@ -1,4 +1,4 @@
-"""真实状态/私有存储边界测试；每测 mkdtemp 保留现场，不注册文件清理。
+"""真实状态/私有存储边界测试；每测使用独立临时目录并清理。
 
 只在系统调用和时钟边界注入故障；真实模块负责序列化、落盘及失败清理。
 生产 private_write 自身会替换目标并 unlink 临时文件，不模拟或禁用该行为。
@@ -15,16 +15,15 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRATCH = ROOT / 'WorkSpace' / 'test-scratch'
-SCRATCH.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT))
 from mdpreview_core import update_state, update_storage
 
 
 class RetainedFiles(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp(
-            prefix=f'state-storage-{self._testMethodName}-', dir=SCRATCH)).resolve()
+        temporary = tempfile.TemporaryDirectory(prefix=f'state-storage-{self._testMethodName}-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
         self.path = self.root / 'state.json'
 
     def raw_file(self, path, raw):

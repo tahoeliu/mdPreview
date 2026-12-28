@@ -17,18 +17,18 @@
 .markdown h2 { font-size: calc(var(--content-font-size, 16px) * 1.4375); font-weight: 600; margin: 32px 0 14px; letter-spacing: normal; line-height: 1.3; }
 .markdown h3 { font-size: calc(var(--content-font-size, 16px) * 1.125); font-weight: 600; margin: 26px 0 10px; line-height: 1.4; }
 .markdown h4 { font-size: calc(var(--content-font-size, 16px) * 0.9375); font-weight: 600; margin: 22px 0 8px; }
-.markdown h5 { font-size: calc(var(--content-font-size, 16px) * 0.875); font-weight: 600; margin: 18px 0 8px; color: var(--color-2); }
-.markdown h6 { font-size: calc(var(--content-font-size, 16px) * 0.8125); font-weight: 600; margin: 18px 0 8px; color: var(--color-3); }
+.markdown h5 { font-size: calc(var(--content-font-size, 16px) * 0.875); font-weight: 600; margin: 18px 0 8px; color: var(--ink-heading-muted); }
+.markdown h6 { font-size: calc(var(--content-font-size, 16px) * 0.8125); font-weight: 600; margin: 18px 0 8px; color: var(--ink-placeholder); }
 .markdown p { margin: 0 0 16px; }
 .markdown a { color: var(--link); text-decoration: none; cursor: pointer !important; }
 .markdown a:hover { text-decoration: underline; }
 .markdown ul, .markdown ol { margin: 0 0 16px; padding-left: 26px; }
 .markdown li { margin-bottom: 4px; }
 .markdown blockquote { margin: 0 0 16px; padding: 4px 20px; border-left: 3px solid var(--border); color: var(--fg-muted); }
-.markdown code { font-family: var(--font-mono); font-size: calc(var(--content-font-size, 16px) * 0.875); background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: var(--color-8); }
+.markdown code { font-family: var(--font-mono); font-size: calc(var(--content-font-size, 16px) * 0.875); background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: var(--ink-inline-code); }
 .markdown pre { margin: 0 0 16px; padding: 14px 18px; background: var(--code-bg); border-radius: 8px; position: relative; overflow: visible; }
 .markdown pre code { display: block; overflow-x: auto; background: none; color: var(--fg-strong); padding: 0; font-size: calc(var(--content-font-size, 16px) * 0.8125); line-height: 1.6; }
-.markdown pre code.syntax-highlighted { color: var(--color-10); }
+.markdown pre code.syntax-highlighted { color: var(--syntax-base); }
 .markdown pre code .tok { font-weight: 400; }
 .markdown pre .code-lang-label { position: absolute;
     top: 9px;
@@ -37,83 +37,83 @@
     font-size: 11px;
     line-height: 1;
     letter-spacing: 0.02em;
-    color: var(--color-11);
+    color: var(--ink-code-label);
     background: transparent;
     user-select: none;
     -webkit-user-select: none;
     -moz-user-select: none;
     pointer-events: none;
     z-index: 2; }
-.tok-key { color: var(--color-12); }
-.tok-string { color: var(--color-13); }
-.tok-number { color: var(--color-14); }
-.tok-literal { color: var(--color-15); }
-.tok-null { color: var(--color-16); }
-.tok-keyword { color: var(--color-17); }
-.tok-comment { color: var(--color-16); font-style: italic; }
-.tok-punct { color: var(--color-18); }
-.tok-type { color: var(--color-19); }
-.tok-decorator { color: var(--color-15); }
-.tok-command { color: var(--color-12); }
-.tok-variable { color: var(--color-14); }
-.tok-flag { color: var(--color-15); }
-.tok-prompt { color: var(--color-18); }
-.tok-tag { color: var(--color-19); }
-.tok-attr { color: var(--color-14); }
-.tok-property { color: var(--color-12); }
-.tok-color { color: var(--color-20); }
+.tok-key { color: var(--syntax-key); }
+.tok-string { color: var(--syntax-string); }
+.tok-number { color: var(--syntax-number); }
+.tok-literal { color: var(--syntax-literal); }
+.tok-null { color: var(--syntax-comment); }
+.tok-keyword { color: var(--syntax-keyword); }
+.tok-comment { color: var(--syntax-comment); font-style: italic; }
+.tok-punct { color: var(--syntax-punctuation); }
+.tok-type { color: var(--syntax-type); }
+.tok-decorator { color: var(--syntax-literal); }
+.tok-command { color: var(--syntax-key); }
+.tok-variable { color: var(--syntax-number); }
+.tok-flag { color: var(--syntax-literal); }
+.tok-prompt { color: var(--syntax-punctuation); }
+.tok-tag { color: var(--syntax-type); }
+.tok-attr { color: var(--syntax-number); }
+.tok-property { color: var(--syntax-key); }
+.tok-color { color: var(--syntax-color); }
 .markdown .table-wrap { width: 100%; margin: 0 0 6px; }
 .markdown table { border-collapse: collapse; width: 100%; font-size: calc(var(--content-font-size, 16px) * 0.875); table-layout: fixed; }
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 8px 14px; text-align: left; overflow-wrap: break-word; word-wrap: break-word; position: relative; }
 .markdown th { background: var(--code-bg); font-weight: 600; }
-.markdown th.col-edge::after, .markdown td.col-edge::after { content: ''; position: absolute; top: 0; right: -1px; width: 2px; height: 100%; background: var(--color-21); pointer-events: none; }
+.markdown th.col-edge::after, .markdown td.col-edge::after { content: ''; position: absolute; top: 0; right: -1px; width: 2px; height: 100%; background: var(--selection-column); pointer-events: none; }
 .markdown .render-caret-spacer { min-height: 1.8em; margin: 0 0 10px; cursor: text; }
 .markdown img { max-width: 100%; border-radius: 10px; margin: 8px 0; cursor: zoom-in; }
-.markdown hr { border: none; border-top: 1px solid var(--color-22); margin: 28px 0; }
+.markdown hr { border: none; border-top: 1px solid var(--border-divider); margin: 28px 0; }
 .markdown strong { font-weight: 700; }
 .markdown em { font-style: italic; }
-.markdown del { color: var(--color-23); }
+.markdown del { color: var(--ink-deleted); }
 .markdown input[type="checkbox"] { margin-right: 8px; transform: translateY(1px); }
-.markdown .footnotes { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--color-22); font-size: calc(var(--content-font-size, 16px) * 0.8125); color: var(--color-2); }
+.markdown .footnotes { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--border-divider); font-size: calc(var(--content-font-size, 16px) * 0.8125); color: var(--ink-heading-muted); }
 .markdown .footnotes ol { padding-left: 22px; }
 .markdown .footnote-ref, .markdown .footnote-backref { font-size: calc(var(--content-font-size, 16px) * 0.75); }
-.markdown .math-inline, .markdown .math-block { font-family: var(--font-mono); background: var(--color-24); border: 1px solid var(--color-25); border-radius: 6px; color: var(--color-26); }
+.markdown .math-inline, .markdown .math-block { font-family: var(--font-mono); background: var(--surface-math); border: 1px solid var(--border-math); border-radius: 6px; color: var(--ink-math); }
 .markdown .math-inline { padding: 1px 5px; }
 .markdown .math-block { display: block; padding: 12px 14px; margin: 0 0 16px; overflow-x: auto; text-align: center; }
 .markdown .frontmatter { font-family: var(--font-mono); font-size: calc(var(--content-font-size, 16px) * 0.8125); line-height: 1.6; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 0 0 28px; white-space: pre-wrap; word-wrap: break-word; color: var(--fg); overflow-x: auto; }
-.mermaid-diagram { margin: 16px 0; padding: 20px; background: var(--color-27); border-radius: 10px; border: 1px solid var(--color-22); overflow-x: auto; text-align: center; }
+.mermaid-diagram { margin: 16px 0; padding: 20px; background: var(--surface-diagram); border-radius: 10px; border: 1px solid var(--border-divider); overflow-x: auto; text-align: center; }
 .mermaid-diagram svg { max-width: 100%; height: auto; }
-.frontmatter-toggle { float: right; border: none; background: transparent; color: var(--color-3); cursor: pointer; font-size: 12px; }
+.frontmatter-toggle { float: right; border: none; background: transparent; color: var(--ink-placeholder); cursor: pointer; font-size: 12px; }
 .frontmatter.collapsed { max-height: 42px; overflow: hidden; }
-.mermaid-error { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--color-28); background: var(--color-29); color: var(--color-30); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; white-space: pre-wrap; }
+.mermaid-error { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--border-error); background: var(--surface-error); color: var(--ink-error); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; white-space: pre-wrap; }
 .markdown img, .markdown .mermaid-diagram { cursor: zoom-in; }
 @media screen and (prefers-color-scheme: dark) {
-:where(:root:not([data-output])) .markdown { color: var(--dark-1); }
-:where(:root:not([data-output])) .markdown code, :where(:root:not([data-output])) .markdown pre, :where(:root:not([data-output])) .markdown th, :where(:root:not([data-output])) .markdown .frontmatter { background: var(--dark-2); color: var(--dark-3); border-color: var(--dark-4); }
-:where(:root:not([data-output])) .markdown pre code.syntax-highlighted { color: var(--dark-5); }
-:where(:root:not([data-output])) .tok-key { color: var(--dark-6); }
-:where(:root:not([data-output])) .tok-string { color: var(--dark-7); }
-:where(:root:not([data-output])) .tok-number { color: var(--dark-8); }
-:where(:root:not([data-output])) .tok-literal { color: var(--dark-9); }
-:where(:root:not([data-output])) .tok-null { color: var(--dark-10); }
-:where(:root:not([data-output])) .tok-keyword { color: var(--dark-11); }
-:where(:root:not([data-output])) .tok-comment { color: var(--dark-10); }
-:where(:root:not([data-output])) .tok-punct { color: var(--dark-12); }
-:where(:root:not([data-output])) .tok-type { color: var(--dark-13); }
-:where(:root:not([data-output])) .tok-decorator { color: var(--dark-9); }
-:where(:root:not([data-output])) .tok-command { color: var(--dark-6); }
-:where(:root:not([data-output])) .tok-variable { color: var(--dark-8); }
-:where(:root:not([data-output])) .tok-flag { color: var(--dark-9); }
-:where(:root:not([data-output])) .tok-prompt { color: var(--dark-10); }
-:where(:root:not([data-output])) .tok-tag { color: var(--dark-13); }
-:where(:root:not([data-output])) .tok-attr { color: var(--dark-8); }
-:where(:root:not([data-output])) .tok-property { color: var(--dark-6); }
-:where(:root:not([data-output])) .tok-color { color: var(--dark-14); }
-:where(:root:not([data-output])) .markdown pre .code-lang-label { color: var(--dark-15); }
-:where(:root:not([data-output])) .markdown blockquote { border-left-color: var(--dark-16); color: var(--dark-17); }
-:where(:root:not([data-output])) .markdown th, :where(:root:not([data-output])) .markdown td { border-color: var(--dark-4); }
-:where(:root:not([data-output])) .markdown hr { border-top-color: var(--dark-4); }
-:where(:root:not([data-output])) .mermaid-diagram, :where(:root:not([data-output])) .math-inline, :where(:root:not([data-output])) .math-block { background: var(--dark-18); border-color: var(--dark-4); }
+:where(:root:not([data-output])) .markdown { color: var(--ink-rendered-body); }
+:where(:root:not([data-output])) .markdown code, :where(:root:not([data-output])) .markdown pre, :where(:root:not([data-output])) .markdown th, :where(:root:not([data-output])) .markdown .frontmatter { background: var(--surface-code-dark); color: var(--ink-code-dark); border-color: var(--border-content-dark); }
+:where(:root:not([data-output])) .markdown pre code.syntax-highlighted { color: var(--syntax-base-dark); }
+:where(:root:not([data-output])) .tok-key { color: var(--syntax-key-dark); }
+:where(:root:not([data-output])) .tok-string { color: var(--syntax-string-dark); }
+:where(:root:not([data-output])) .tok-number { color: var(--syntax-number-dark); }
+:where(:root:not([data-output])) .tok-literal { color: var(--syntax-literal-dark); }
+:where(:root:not([data-output])) .tok-null { color: var(--syntax-comment-dark); }
+:where(:root:not([data-output])) .tok-keyword { color: var(--syntax-keyword-dark); }
+:where(:root:not([data-output])) .tok-comment { color: var(--syntax-comment-dark); }
+:where(:root:not([data-output])) .tok-punct { color: var(--syntax-punctuation-dark); }
+:where(:root:not([data-output])) .tok-type { color: var(--syntax-type-dark); }
+:where(:root:not([data-output])) .tok-decorator { color: var(--syntax-literal-dark); }
+:where(:root:not([data-output])) .tok-command { color: var(--syntax-key-dark); }
+:where(:root:not([data-output])) .tok-variable { color: var(--syntax-number-dark); }
+:where(:root:not([data-output])) .tok-flag { color: var(--syntax-literal-dark); }
+:where(:root:not([data-output])) .tok-prompt { color: var(--syntax-comment-dark); }
+:where(:root:not([data-output])) .tok-tag { color: var(--syntax-type-dark); }
+:where(:root:not([data-output])) .tok-attr { color: var(--syntax-number-dark); }
+:where(:root:not([data-output])) .tok-property { color: var(--syntax-key-dark); }
+:where(:root:not([data-output])) .tok-color { color: var(--syntax-color-dark); }
+:where(:root:not([data-output])) .markdown pre .code-lang-label { color: var(--ink-code-label-dark); }
+:where(:root:not([data-output])) .markdown blockquote { border-left-color: var(--border-quote-dark); color: var(--ink-quote-dark); }
+:where(:root:not([data-output])) .markdown th, :where(:root:not([data-output])) .markdown td { border-color: var(--border-content-dark); }
+:where(:root:not([data-output])) .markdown hr { border-top-color: var(--border-content-dark); }
+:where(:root:not([data-output])) .mermaid-diagram, :where(:root:not([data-output])) .math-inline, :where(:root:not([data-output])) .math-block { background: var(--surface-diagram-dark); border-color: var(--border-content-dark); }
 }
 .markdown:focus-visible { outline:none; }
 .markdown .math-inline.math-rendered, .markdown .math-block.math-rendered { background:none; border:0; font-family:inherit; color:inherit; padding:0; }
@@ -135,25 +135,7 @@
 @media print {.code-copy-btn,.remote-image-bar {display:none!important}}
 .markdown .math-block .katex-display { overflow-x:auto; overflow-y:hidden; }
 
-/* ── Reading rhythm (screen only; exports and print keep their own typography) ──
-   Goal: make the document's skeleton visible at a glance and keep the body quiet,
-   so a long AI answer is easier to scan and easier to keep reading. */
-html:not([data-output]) .markdown { --fg: #2b2b2f; }
-@media screen and (prefers-color-scheme: dark) { html:not([data-output]) .markdown { --fg: #dcdce0; } }
-html:not([data-output]) .markdown p { margin-bottom: 1.05em; }
-@media screen {
-html:not([data-output]) .markdown h2 { margin-top: 2.2em; margin-bottom: .6em; }
-html:not([data-output]) .markdown h1 + h2,
-html:not([data-output]) .markdown .frontmatter + h1 + h2,
-html:not([data-output]) .markdown h1 + .frontmatter + h2 { margin-top: 1.6em; }
-}
-html:not([data-output]) .markdown h3 { margin-top: 1.9em; margin-bottom: .45em; }
-html:not([data-output]) .markdown h4 { margin-top: 1.6em; }
-html:not([data-output]) .markdown strong { font-weight: 600; color: var(--fg-strong); }
-html:not([data-output]) .markdown h1 { font-weight: 600; }
-@media screen and (prefers-color-scheme: dark) { html:not([data-output]) .markdown strong { color: #f5f5f7; } }
-html:not([data-output]) .markdown li { margin-bottom: .4em; }
-html:not([data-output]) .markdown li > ul, html:not([data-output]) .markdown li > ol { margin-top: .4em; margin-bottom: .2em; }
+/* Screen presentation; export typography remains in the base rules above. */
 /* Notes / tips / warnings (screen only): quiet tinted card, thin accent bar, title in the type colour */
 @media screen {
 html:not([data-output]) .markdown .markdown-alert { --alert-c: var(--alert-note); border: 0; border-radius: 8px; padding: 12px 18px; margin: 0 0 16px;
@@ -170,19 +152,11 @@ html:not([data-output]) .markdown .markdown-alert-title > span[aria-hidden] { di
 @media screen and (prefers-color-scheme: dark) {
 html:not([data-output]) .markdown .markdown-alert-title { color: var(--alert-c); }
 }
-html:not([data-output]) .markdown blockquote { padding-top: 2px; padding-bottom: 2px; border-left-width: 3px; }
-html:not([data-output]) .markdown ul > li::marker, html:not([data-output]) .markdown ol > li::marker { color: var(--color-3); }
 
 /* Reading font choice (screen only) */
 html:not([data-output])[data-reading-font="serif"] .markdown { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif; }
 html:not([data-output])[data-reading-font="serif"] .markdown :is(pre, code, table, .frontmatter, .math-block, .mermaid-diagram) { font-family: var(--font-sans); }
 html:not([data-output])[data-reading-font="serif"] .markdown :is(pre, code) { font-family: var(--font-mono); }
-
-/* 屏幕阅读：标题、加粗、表头统一用同一级中等字重（不用 Bold），靠字号和颜色区分层次；导出文件不受影响 */
-html:not([data-output]) .markdown h1, html:not([data-output]) .markdown h2, html:not([data-output]) .markdown h3,
-html:not([data-output]) .markdown h4, html:not([data-output]) .markdown h5, html:not([data-output]) .markdown h6,
-html:not([data-output]) .markdown th, html:not([data-output]) .markdown strong, html:not([data-output]) .markdown b,
-html:not([data-output]) .markdown .markdown-alert-title { font-weight: 500; }
 
 /* Last/first block inside a quote, list item or callout must not add its own outer margin,
    otherwise the container shows a stray gap below its text. */
@@ -203,7 +177,7 @@ html:not([data-output]) .markdown .img-fallback {
 html:not([data-output]) .markdown li > p { margin-top: 0; margin-bottom: .4em; }
 html:not([data-output]) .markdown li > p:last-child { margin-bottom: 0; }
 
-/* ── Reading style (screen only): compact conversational rhythm, soft bold, quiet headings ── */
+/* Screen typography: one consolidated rule set. Base .markdown rules above also serve export. */
 html:not([data-output]) .markdown { --fg: #333336; --fg-strong: #1a1a1c; --content-line-height: 1.55; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 :lang(zh) html:not([data-output]) .markdown, html:not([data-output]) :lang(zh) .markdown { line-height: 1.55; }
 html:not([data-output]) .markdown p { margin-bottom: .6em; }

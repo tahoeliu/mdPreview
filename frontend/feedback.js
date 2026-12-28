@@ -84,6 +84,8 @@ window.EditorFeedback = {
     }
 
     function showEditHint(anchor) {
+      const content = document.getElementById('content');
+      if (!content || content.getAttribute('contenteditable') !== 'true') return;
       const bubble = document.getElementById('editHintBubble');
       if (!bubble) return;
       const sizeBubble = document.getElementById('sizeHintBubble');
@@ -98,6 +100,8 @@ window.EditorFeedback = {
     }
 
     function showTableEditHint() {
+      const content = document.getElementById('content');
+      if (!content || content.getAttribute('contenteditable') !== 'true') return;
       const bubble = document.getElementById('editHintBubble');
       if (!bubble) return;
       const sizeBubble = document.getElementById('sizeHintBubble');
@@ -138,6 +142,7 @@ window.EditorFeedback = {
       }
       // 翻译是当前状态的投影，不能把 failed/deferred/ready 改成可安装。
       if (deps.renderUpdateFeedback) deps.renderUpdateFeedback();
+      if (window.NativeChrome) NativeChrome.sync();
     }
 
 

@@ -140,6 +140,7 @@ app = BUNDLE(
         'CFBundleDisplayName': 'mdPreview',
         'CFBundleShortVersionString': SHORT_VERSION,
         'CFBundleVersion': SHORT_VERSION,
+        'CFBundleLocalizations': ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'de', 'fr', 'es'],
         'MDPreviewRuntimeLease': 1,
         'LSMinimumSystemVersion': '13.0',
         'NSHighResolutionCapable': True,

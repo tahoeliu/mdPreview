@@ -1,5 +1,9 @@
 /* 所有设置通过校验桥接保存；默认不启动任何网络请求。 */
 window.openSettings=async function(){
+  if(document.documentElement.dataset.nativeChrome==='true'&&window.pywebview&&pywebview.api&&typeof pywebview.api.open_native_settings==='function'){
+    await Bridge.call('open_native_settings');
+    return;
+  }
   try{
     const [values,output,shortcuts]=await Promise.all([
       Bridge.call('get_settings'),Bridge.call('get_output_settings'),Bridge.call('get_shortcuts'),
@@ -59,7 +63,7 @@ window.openSettings=async function(){
     group(t('General','通用'));shortcutRow(values.toggle_shortcut||'cmd+e');field('language',t('Interface language','界面语言'),values.language,[['system',t('System','跟随系统')],['en','English'],['zh-Hans',t('Simplified Chinese','简体中文')],['zh-Hant','繁體中文'],['ja','日本語'],['ko','한국어'],['de','Deutsch'],['fr','Français'],['es','Español']]);
     field('appearance',t('Appearance','外观'),values.appearance,[['system',t('System','跟随系统')],['light',t('Light','浅色')],['dark',t('Dark','深色')]]);
     field('restore_session',t('Restore documents at startup','启动时恢复文档'),values.restore_session);field('auto_update',t('Check for updates automatically (GitHub)','自动检查更新（访问 GitHub）'),values.auto_update);
-    group(t('Reading','阅读'));field('reading_font',t('Reading font','阅读字体'),values.reading_font,[['sans',t('Sans-serif','无衬线')],['serif',t('Serif','衬线')]]);field('font_size',t('Text size','文字大小'),values.font_size,[[14,t('Small','小')],[16,t('Standard','标准')],[18,t('Large','大')],[20,t('Extra large','特大')]]);field('page_width',t('Reading width','阅读宽度'),values.page_width,[[600,t('Narrow','窄')],[720,t('Standard','标准')],[860,t('Wide','宽')],[1000,t('Extra wide','特宽')]]);field('remote_images',t('Remote images','远程图片'),values.remote_images,[['ask',t('Ask','询问')],['always',t('Always','总是')],['never',t('Never','从不')]]);field('auto_reload',t('Reload external changes','外部修改自动刷新'),values.auto_reload);
+    group(t('Reading','阅读'));field('reading_font',t('Reading font','阅读字体'),values.reading_font,[['sans',t('Sans-serif','无衬线')],['serif',t('Serif','衬线')]]);field('font_size',t('Text size','文字大小'),values.font_size,[[14,t('Small','小')],[16,t('Standard','标准')],[18,t('Large','大')],[20,t('Extra large','特大')]]);field('page_width',t('Reading width','阅读宽度'),values.page_width,[[600,t('Narrow','窄')],[660,t('Standard','标准')],[860,t('Wide','宽')],[1000,t('Extra wide','特宽')]]);field('remote_images',t('Remote images','远程图片'),values.remote_images,[['ask',t('Ask','询问')],['always',t('Always','总是')],['never',t('Never','从不')]]);field('auto_reload',t('Reload external changes','外部修改自动刷新'),values.auto_reload);
     group(t('Export','导出'));
     const labels={margins:t('Margins','边距'),font:t('Font size','字号'),pdf_layout:t('PDF layout','PDF布局'),png_width:t('PNG width','PNG宽度'),show_urls:t('Show links','显示链接'),hide_frontmatter:t('Hide metadata','隐藏元数据'),h1_new_page:t('Start heading 1 on new page','一级标题另页')};
     const choices={margins:['narrow','normal','wide'],font:['small','normal','large'],pdf_layout:['paged','continuous'],png_width:['original','mobile']};

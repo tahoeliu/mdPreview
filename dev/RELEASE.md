@@ -22,7 +22,7 @@ Distribution is GitHub Releases with an **ad-hoc code signature** (no Apple Deve
    ```bash
    scripts/verify-all.sh
    ```
-   Quiet local checks cover static and supply-chain checks, JavaScript tests, headless browser regression, and browser performance/accessibility. Full Python tests, packaged native exports and the signed-update pipeline remain mandatory in GitHub Actions. A local quiet pass is not full native acceptance.
+   Quiet local checks cover static and supply-chain checks, JavaScript tests, headless browser regression, and browser performance/accessibility. The ordinary CI workflow verifies Python, browser tests, packaged exports and the update pipeline on both arm64 and Intel without publishing. The release workflow repeats its own checks. A local quiet pass is not full native acceptance.
 
    Visible-window acceptance and cold-start profiling remain separate checks. They must not run automatically on the maintainer's active desktop. When the user explicitly agrees to a dedicated desktop test session, build the candidate and opt in once:
    ```bash
@@ -34,7 +34,7 @@ Distribution is GitHub Releases with an **ad-hoc code signature** (no Apple Deve
    ```bash
    git tag "v$(cat VERSION)" && git push origin "v$(cat VERSION)"
    ```
-5. `release.yml` builds arm64 (`macos-14`) and x86_64 (`macos-15-intel`) natively, runs the native acceptance on each, packages `mdPreview-<version>-<arch>.zip` and `.dmg`, signs `SHA256SUMS` in a separate job that holds the only write permission, re-verifies the signature against the published key, creates the GitHub release and (if configured) updates the Homebrew tap.
+5. `release.yml` builds arm64 (`macos-15`) and x86_64 (`macos-15-intel`) natively, runs headless export and update checks on each, packages `mdPreview-<version>-<arch>.zip` and `.dmg`, signs `SHA256SUMS` in a separate job that holds the only write permission, re-verifies the signature against the published key, creates the GitHub release and (if configured) updates the Homebrew tap. Visible-window acceptance remains a separate local check.
 6. After it finishes, install the published release on a clean user account with the one-line installer and open a document. `mdPreview.dmg` (arm64) is also attached because releases up to 1.5.0 look for that asset name.
 
 ## What belongs in the repository
@@ -60,7 +60,7 @@ Removing a file from the repository does not remove it from earlier commits. If 
 | Install / update | Installer and updater against real archives with a real key: tamper, wrong key, wrong bundle, downgrade, size limits; byte-identical staged app | A fresh-account run of the published release; macOS 13/14/15 (development is on macOS 26); Intel hardware (CI builds and smoke-tests on an Intel runner) |
 | Performance | WebKit budgets on realistic documents (1 MB < 1.5 s), cold start (median of 5, budget 1.5 s) | Very low-end hardware |
 | Accessibility | axe (serious/critical) in light and dark for reading, settings, find, empty and source views | Manual VoiceOver passes |
-| Quick Look | The preview page in Chromium and WebKit | macOS launching the extension (see `quicklook/README.md`); not shipped |
+| Quick Look | The preview page in Chromium and WebKit; the extension is embedded in the build | Finder launching the extension on other macOS versions (see `quicklook/README.md`) |
 
 If you do verify cross-app compatibility by hand, record it in a JSON matrix (see `scripts/verify-matrix.mjs` for the schema: every target needs `status: "passed"`, an environment, a timestamp and an evidence screenshot hash) and pass it as `MDPREVIEW_COMPAT_MATRIX`; `verify-all.sh` then validates it. Without it the script says so explicitly.
 

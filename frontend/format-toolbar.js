@@ -197,7 +197,7 @@ window.FormatToolbar = (() => {
     function inList() { return !!inside('li'); }
     // ----- 图标（细线条）-----
     const ICONS = {
-      plus: '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" opacity=".38"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="1.6"/>',
+      plus: '<path d="M12 4v16M4 12h16"/>',
       undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3.5"/>',
       redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3.5"/>',
       eraser: '<path d="m7 21-4-4a1.6 1.6 0 0 1 0-2.2l9.8-9.8a1.6 1.6 0 0 1 2.2 0l5.6 5.6a1.6 1.6 0 0 1 0 2.2L13 21"/><path d="M21 21H7M5.5 11.5l9 9"/>',
@@ -211,7 +211,7 @@ window.FormatToolbar = (() => {
       outdent: '<path d="M20 5H9M20 12h-7M20 19H9M7 9.5 3.5 12 7 14.5"/>',
       indent: '<path d="M20 5H9M20 12h-7M20 19H9M3.5 9.5 7 12l-3.5 2.5"/>',
       link: '<path d="M10 13.5a4.2 4.2 0 0 0 6 .3l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2M14 10.5a4.2 4.2 0 0 0-6-.3l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"/>',
-      quote: '<path d="M4.5 11V8.4c0-1.4.9-2.5 2.3-2.9M4.5 11h3v3.5h-3zM10.5 11V8.4c0-1.4.9-2.5 2.3-2.9M10.5 11h3v3.5h-3zM17 8h3M16 11.5h4M4.5 19h15.5"/>',
+      quote: '<path d="M5 4v16M10 7h10M10 12h7M10 17h10"/>',
       table: '<rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M3 9.5h18M3 14.5h18M9 4v16"/>',
       rule: '<path d="M3 12h18M5 6.5h2.5M10.8 6.5h2.4M16.5 6.5H19M5 17.5h2.5M10.8 17.5h2.4M16.5 17.5H19"/>',
       rowAdd: '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M3 9h18M12 18v4M10 20h4"/>',

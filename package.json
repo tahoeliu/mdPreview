@@ -1,6 +1,6 @@
 {
   "name": "mdpreview",
-  "version": "2.0.19",
+  "version": "3.0.0",
   "private": true,
   "description": "Offline macOS Markdown viewer and editor",
   "engines": {

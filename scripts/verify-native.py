@@ -14,6 +14,33 @@ parser.add_argument('--allow-visible-windows', action='store_true', help='explic
 args=parser.parse_args()
 if not args.allow_visible_windows:
     parser.error('This check opens application windows. Run it in a dedicated desktop session with --allow-visible-windows.')
+
+
+def _screen_is_locked():
+    try:
+        from Quartz import CGSessionCopyCurrentDictionary
+        session = CGSessionCopyCurrentDictionary() or {}
+        return bool(session.get('CGSSessionScreenIsLocked'))
+    except Exception:
+        return False
+
+
+def _timeout_detail(directory):
+    report_path = directory / 'ui-timeout.json'
+    if not report_path.is_file():
+        return ''
+    try:
+        info = json.loads(report_path.read_text(encoding='utf-8'))
+        probe = json.loads(info['probe']) if isinstance(info.get('probe'), str) else {}
+        return (f" (screenLocked={info.get('screenLocked')}, frontmost={info.get('frontmostApp')}, "
+                f"visibilityState={probe.get('visibilityState')})")
+    except Exception:
+        return ''
+
+
+if _screen_is_locked():
+    raise SystemExit('BLOCKED: macOS screen is locked (CGSSessionScreenIsLocked=True); '
+                     'WebKit suspends rendering/rAF while locked—unlock the desktop session to run visible native verification.')
 app=Path(args.app)
 data=root/'WorkSpace/native-verification'/str(time.time_ns());data.mkdir(parents=True)
 source=data/'native.md';source.write_text('# Native verification\n\nInitial document',encoding='utf-8')
@@ -22,11 +49,11 @@ output=(data/'process.log').open('w')
 # WebKit stops drawing while the display is off, so the window check would wait forever: wake the
 # display and keep it awake for the run. (A locked screen still blocks it; the failure says so.)
 awake=subprocess.Popen(['/usr/bin/caffeinate','-d','-u','-t','240'])
-process=subprocess.Popen([str(app/'Contents/MacOS/mdPreview'),str(source),'--selftest-integrity'],env=environment,stdout=output,stderr=output)
+process=subprocess.Popen([str(app/'Contents/MacOS/mdPreview'),str(source),'--selftest-integrity','--selftest-window-report'],env=environment,stdout=output,stderr=output)
 try:
     process.wait(timeout=180)
 except subprocess.TimeoutExpired:
-    process.kill();process.wait();raise SystemExit('FAIL: native application did not exit (it needs a visible window: is the display asleep or the screen locked?); '+str(data))
+    process.kill();process.wait();raise SystemExit('FAIL: native application did not exit (it needs a visible window: is the display asleep or the screen locked?)'+_timeout_detail(data)+'; '+str(data))
 finally:
     awake.terminate()
 result_path=data/'native-result.json'

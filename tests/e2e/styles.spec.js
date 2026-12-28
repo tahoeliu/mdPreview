@@ -160,6 +160,7 @@ test('弹窗与全屏浮层避让原生标题栏高度', async ({ page }) => {
     closeModal();
     document.getElementById('imageLightbox').classList.add('visible');
   });
+  await page.waitForTimeout(260);
   const toolbarTop = await page.locator('.image-viewer-toolbar').evaluate(el => el.getBoundingClientRect().top);
   expect(toolbarTop).toBeGreaterThanOrEqual(38 - 0.5);
 
@@ -168,6 +169,7 @@ test('弹窗与全屏浮层避让原生标题栏高度', async ({ page }) => {
     document.getElementById('imageLightbox').classList.remove('visible');
     GoToHeading.open();
   });
+  await page.waitForTimeout(260);
   const gotoTop = await page.locator('.goto-box').evaluate(el => el.getBoundingClientRect().top);
   expect(gotoTop).toBeGreaterThanOrEqual(38 + 16 - 0.5);
 });

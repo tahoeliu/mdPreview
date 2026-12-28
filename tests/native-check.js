@@ -6,7 +6,7 @@
     const paths = await pywebview.api.selftest_paths();
     if (!isSource) await toggleView();
     const textarea = document.getElementById('textarea');
-    const value = '# Native test\n\n中文 日本語 العربية café 🧪\n\n```bash\necho $HOME $USER\n```';
+    const value = '# Native test\n\n## Content\n\n中文 日本語 العربية café 🧪\n\n```bash\necho $HOME $USER\n```\n\n## Follow-up\n\nParagraph.';
     textarea.value = value; textarea.dispatchEvent(new Event('input'));
     check((await saveFile()).saved, 'Native bridge saves current revision');
     check(getCurrentMarkdown() === value, 'Unicode source remains intact');

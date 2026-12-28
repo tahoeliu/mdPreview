@@ -42,6 +42,19 @@ window.SourceToolbar = (() => {
     mapLines(line => on ? line.replace(/^(\s*)>\s?/, '$1') : '> ' + line);
   }
   const indent = more => mapLines(line => more ? '  ' + line : line.replace(/^( {1,2}|\t)/, ''));
+  function clearFormatting() {
+    const el = ta(), s = el.selectionStart, e = el.selectionEnd;
+    if (s === e) {
+      mapLines(strip);
+      return;
+    }
+    let text = el.value.slice(s, e);
+    text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
+      .replace(/(\*|_)(.+?)\1/g, '$2');
+    edit(s, e, text, [s, s + text.length]);
+  }
   function link() {
     const el = ta(), s = el.selectionStart, e = el.selectionEnd, picked = el.value.slice(s, e) || t('link text', '链接文字');
     const url = 'https://';
@@ -69,7 +82,8 @@ window.SourceToolbar = (() => {
   const specs = () => [
     { type: 'menu', icon: 'plus', label: () => t('Insert', '插入'), title: t('Insert', '插入'), items: insertItems, kind: 'insert' }, '|',
     { icon: 'undo', title: t('Undo (⌘Z)', '撤销 (⌘Z)'), action: () => { ta().focus(); document.execCommand('undo'); }, kind: 'undo' },
-    { icon: 'redo', title: t('Redo (⇧⌘Z)', '重做 (⇧⌘Z)'), action: () => { ta().focus(); document.execCommand('redo'); }, kind: 'redo' }, '|',
+    { icon: 'redo', title: t('Redo (⇧⌘Z)', '重做 (⇧⌘Z)'), action: () => { ta().focus(); document.execCommand('redo'); }, kind: 'redo' },
+    { icon: 'clear', title: t('Clear formatting', '清除格式'), action: clearFormatting, kind: 'clear' }, '|',
     { type: 'menu', label: () => t('Text style', '文字样式'), title: t('Text style', '文字样式'), items: styleItems, kind: 'style' }, '|',
     { icon: 'bold', title: t('Bold (⌘B)', '加粗 (⌘B)'), action: () => wrap('**'), kind: 'bold' },
     { icon: 'italic', title: t('Italic (⌘I)', '斜体 (⌘I)'), action: () => wrap('*'), kind: 'italic' },

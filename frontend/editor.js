@@ -34,16 +34,114 @@ window.EditorFeatures=(()=>{
     },true);
     const bar=document.getElementById('findBar'),input=document.createElement('input');input.hidden=!isSource;input.id='replaceInput';input.placeholder=t('Replace with','替换为');input.setAttribute('aria-label',input.placeholder);bar.append(input);
     for(const all of [false,true]){const button=document.createElement('button');button.textContent=all?t('Replace all','全部替换'):t('Replace','替换');button.dataset.replaceAll=String(all);button.className='replace-action';button.hidden=!isSource;button.addEventListener('click',()=>{
-      if(!isSource)return;const ta=document.getElementById('textarea'),needle=document.getElementById('findInput').value;if(!needle)return;
-      const pattern = DocumentFind.literalPattern(needle);
-      if (all) {
-        const updated = ta.value.replace(pattern, () => input.value);
-        if (updated !== ta.value) replace(ta, 0, ta.value.length, updated);
-      } else {
-        pattern.lastIndex = ta.selectionStart;
-        const match = pattern.exec(ta.value);
-        if (match) replace(ta, match.index, match.index + match[0].length, input.value);
+      const needle=document.getElementById('findInput').value;if(!needle)return;
+      if(isSource){
+        const ta=document.getElementById('textarea');
+        const pattern = DocumentFind.literalPattern(needle);
+        if (all) {
+          const updated = ta.value.replace(pattern, () => input.value);
+          if (updated !== ta.value) replace(ta, 0, ta.value.length, updated);
+        } else {
+          pattern.lastIndex = ta.selectionStart;
+          const match = pattern.exec(ta.value);
+          if (match) replace(ta, match.index, match.index + match[0].length, input.value);
+        }
+        doFind();
+        return;
       }
+      const content=document.getElementById('content');if(!content)return;
+      if(all){
+        const existingMarks=Array.from(content.querySelectorAll('mark.find-highlight'));
+        for(const m of existingMarks){
+          const parent=m.parentNode;
+          if(!parent)continue;
+          while(m.firstChild)parent.insertBefore(m.firstChild,m);
+          parent.removeChild(m);
+        }
+        content.normalize();
+        const SKIP_SELECTOR='[data-render-only],.katex,.mermaid-diagram,.code-block-header,.code-copy-btn,.fold-toggle,.remote-image-bar,svg,button,script,style';
+        const BLOCK_SELECTOR='p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,pre,dt,dd,figcaption';
+        const isSkippedNode=(node)=>{
+          const el=node&&node.nodeType===1?node:node&&node.parentElement;
+          return !!(el&&el.closest&&el.closest(SKIP_SELECTOR));
+        };
+        const replaceInScope=(scope)=>{
+          const nodes=[];
+          const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+          let node;
+          while((node=walker.nextNode())){
+            if(isSkippedNode(node))continue;
+            const hostBlock=node.parentElement&&node.parentElement.closest&&node.parentElement.closest(BLOCK_SELECTOR);
+            if(scope!==content&&hostBlock&&hostBlock!==scope)continue;
+            nodes.push(node);
+          }
+          if(!nodes.length)return false;
+          const ranges=[];
+          let text='';
+          for(const n of nodes){
+            const start=text.length;
+            text+=n.nodeValue;
+            ranges.push({node:n,start,end:text.length});
+          }
+          const pattern=DocumentFind.literalPattern(needle);
+          const hits=[];
+          let match;
+          while((match=pattern.exec(text))!==null){
+            if(!match[0].length){pattern.lastIndex++;continue;}
+            hits.push({start:match.index,end:match.index+match[0].length});
+          }
+          if(!hits.length)return false;
+          const locate=(off,isEnd)=>{
+            for(const seg of ranges){
+              if(isEnd?off>=seg.start&&off<=seg.end:off>=seg.start&&off<seg.end){
+                return {node:seg.node,offset:off-seg.start};
+              }
+            }
+            return null;
+          };
+          for(let i=hits.length-1;i>=0;i--){
+            const s=locate(hits[i].start,false),e=locate(hits[i].end,true);
+            if(!s||!e)continue;
+            const r=document.createRange();
+            r.setStart(s.node,s.offset);
+            r.setEnd(e.node,e.offset);
+            r.deleteContents();
+            r.insertNode(document.createTextNode(input.value));
+          }
+          return true;
+        };
+        let changed=false;
+        const blocks=Array.from(content.querySelectorAll(BLOCK_SELECTOR)).filter(el=>!isSkippedNode(el));
+        if(blocks.length){
+          for(const block of blocks)changed=replaceInScope(block)||changed;
+        }
+        // Also handle any direct bare text nodes under #content outside block elements.
+        const bareNodes=Array.from(content.childNodes).filter(n=>n.nodeType===3);
+        for(const n of bareNodes){
+          const pat=DocumentFind.literalPattern(needle);
+          const next=n.nodeValue.replace(pat,()=>input.value);
+          if(next!==n.nodeValue){n.nodeValue=next;changed=true;}
+        }
+        if(!changed)return;
+        content.normalize();
+        content.dispatchEvent(new Event('input',{bubbles:true}));
+        doFind();
+        return;
+      }
+      const marks=Array.from(content.querySelectorAll('mark.find-highlight'));
+      if(!marks.length)return;
+      const currentMarks=Array.from(content.querySelectorAll('mark.find-highlight.current'));
+      const targets=currentMarks.length?currentMarks:[marks[0]];
+      const first=targets[0];
+      if(first&&first.parentNode){
+        first.parentNode.replaceChild(document.createTextNode(input.value),first);
+      }
+      for(let i=1;i<targets.length;i++){
+        const m=targets[i];
+        if(m&&m.parentNode)m.parentNode.removeChild(m);
+      }
+      content.normalize();
+      content.dispatchEvent(new Event('input',{bubbles:true}));
       doFind();
     });bar.append(button);}
   }
