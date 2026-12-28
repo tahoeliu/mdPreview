@@ -7,7 +7,7 @@ import mdPreview as mv
 
 class SettingsTests(unittest.TestCase):
     def test_persist_and_validate(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             with patch.object(mv,'CONFIG_FILE',str(Path(directory)/'config.json')), patch.object(mv,'LEGACY_CONFIG_FILE',str(Path(directory)/'old.json')), patch.object(mv,'APP_SUPPORT_DIR',directory):
                 api=mv.MarkdownAPI()
                 self.assertEqual(api.get_output_settings()['font'],'normal')

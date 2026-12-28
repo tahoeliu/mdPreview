@@ -20,7 +20,7 @@ class ProbeMeasurementTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('output_probe', ROOT / 'scripts/output_probe.py')
         probe = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(probe)
-        with tempfile.TemporaryDirectory(dir=ROOT / 'WorkSpace/cache', prefix='probe-unit-') as directory:
+        with tempfile.TemporaryDirectory(prefix='probe-unit-') as directory:
             path = Path(directory) / 'known.pdf'
             context = Quartz.CGPDFContextCreateWithURL(
                 Foundation.NSURL.fileURLWithPath_(str(path)), ((0, 0), (595, 842)), None)

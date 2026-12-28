@@ -11,7 +11,7 @@ class PDFTests(unittest.TestCase):
     def test_continuous_limit(self):
         import Foundation, Quartz, mdPreview
         import struct
-        with tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             source=Path(directory)/'tall.pdf'; target=Path(directory)/'split.pdf'
             context=Quartz.CGPDFContextCreateWithURL(Foundation.NSURL.fileURLWithPath_(str(source)), Quartz.CGRectMake(0,0,500,29000),None)
             Quartz.CGPDFContextBeginPage(context,None)
@@ -24,7 +24,7 @@ class PDFTests(unittest.TestCase):
     def test_link_fallback_and_invalid_input(self):
         import Foundation, Quartz
         from mdpreview_core.export import pdf_post
-        with tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             target=Path(directory)/'out.pdf'
             pdf_post.finalize(ROOT/'tests/fixtures/native-long.pdf', target,
                               {'pageNumbers':False, 'links':[{'text':'HHeading One','url':'https://example.com'}]})
@@ -36,7 +36,7 @@ class PDFTests(unittest.TestCase):
         import Foundation, Quartz
         from mdpreview_core.export import pdf_post
         source=ROOT/'tests/fixtures/native-long.pdf'
-        with tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             target=Path(directory)/'out.pdf'
             meta={'title':'输出测试','author':'测试','headings':[{'level':1,'text':'HHeading One'}], 'pageNumbers':True}
             pdf_post.finalize(source,target,meta)

@@ -7,7 +7,7 @@ class SnapshotTests(unittest.TestCase):
   import Foundation, Quartz
   from mdpreview_core.export import snapshot
   source=ROOT/'tests/fixtures/native-long.pdf'
-  with tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+  with tempfile.TemporaryDirectory() as directory:
    target=Path(directory)/'image.png'
    paths=snapshot.render(source.read_bytes(),target,max_pixels=1000000)
    self.assertGreater(len(paths),1)
@@ -42,7 +42,7 @@ class SnapshotTests(unittest.TestCase):
   from mdpreview_core.export import snapshot
   source=ROOT/'tests/fixtures/native-long.pdf'
   for fault in ('fsync','unlink'):
-   with self.subTest(fault=fault),tempfile.TemporaryDirectory(dir=ROOT/'WorkSpace/cache') as directory:
+   with self.subTest(fault=fault),tempfile.TemporaryDirectory() as directory:
     target=Path(directory).resolve()/'postlink.png'
     real_fsync,real_unlink,real_create=os.fsync,os.unlink,snapshot.atomic_create
     active={'index':0}
