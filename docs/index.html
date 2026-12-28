@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="mdPreview，一个轻巧的 Mac 小 app。双击 Markdown 文件，安静阅读，需要时像 Word 一样编辑，再导出 PDF、Word 或网页。不用账号，文档留在本地。">
+<meta name="description" content="A minimal, local Markdown viewer and editor for Mac. Double-click a Markdown file, settle into reading, edit like Word when needed, and export to PDF, Word or HTML. Offline, no account.">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://tahoeliu.github.io/mdPreview/">
 <link rel="alternate" hreflang="en" href="https://tahoeliu.github.io/mdPreview/?lang=en">
@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="1260">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mdPreview","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 13 or later","url":"https://tahoeliu.github.io/mdPreview/","downloadUrl":"https://github.com/tahoeliu/mdPreview/releases/latest","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<title>mdPreview — 打开，就能好好读。</title>
+<title>mdPreview — Open it. Settle into reading.</title>
 <link rel="icon" type="image/png" href="images/icon-64.png">
 <link rel="apple-touch-icon" href="images/icon-180.png">
 <style>
@@ -1139,7 +1139,7 @@ footer a { color: var(--muted); }
   const ease = p => p * p * (3 - 2 * p);
 
   const param = new URLSearchParams(location.search).get('lang');
-  let lang = param === 'en' ? 'en' : param === 'zh' ? 'zh' : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  let lang = param === 'zh' ? 'zh' : 'en';
   const tr = (zh, en) => lang === 'zh' ? zh : en;
 
   // Exact two-state icons from native_chrome.py
