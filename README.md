@@ -30,10 +30,7 @@ A development workspace on the left; a focused reading window on the right.
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-comparison-dark.webp">
   <img src="docs/images/readme-comparison.webp" alt="The same Markdown report in two layouts: a generic editor with tabs, source code, an AI chat and a terminal on the left; mdPreview with a document outline and formatted text on the right" width="1096">
-</picture>
 </a>
 </p>
 
@@ -66,53 +63,30 @@ Long answers get a clickable outline, section folding, your choice of reading fo
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-reading-dark.webp">
-  <img src="docs/images/hero-reading.webp" alt="The mdPreview window on a Mac: an AI-style guide shown as a clean page, with an eleven-section outline on the left, a tip, a table and the top of a flowchart" width="860">
-</picture>
+  <img src="docs/images/hero-reading.webp" alt="The mdPreview window on a Mac: a unified title bar, a clean side outline and formatted reading view" width="860">
 </a>
 </p>
 
-### Jump: `⌘J` finds any heading in seconds
+### Edit: click Edit for a floating toolbar
 
-Type a few letters, press Return, and you are there. No scrolling through a 5,000-word answer.
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-goto-dark.webp">
-  <img src="docs/images/hero-goto.webp" alt="mdPreview's Go to Heading box: typing 'reg' jumps straight to the section 'Watch for regressions'" width="860">
-</picture>
-</div>
-
-### Edit: click Edit and type, like a word processor
-
-Existing documents open for reading. Click Edit in the title bar and a formatting bar slides in; blank new documents are ready to type. Press `Esc` when you are done. Only things Markdown can express are offered, so the file never fills with surprises.
+Existing documents open for reading. Click Edit in the title bar and a floating glass formatting bar appears; blank new documents are ready to type. Press `Esc` when you are done. Only things Markdown can express are offered, so the file never fills with surprises.
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-bar-dark.webp">
-  <img src="docs/images/edit-bar.webp" alt="mdPreview's editing toolbar above a document: insert, undo, text style, bold, italic, lists, link and quote buttons" width="860">
-</picture>
+  <img src="docs/images/edit-bar.webp" alt="mdPreview's floating formatting toolbar above a document: undo, redo, text style, bold, italic, strikethrough, code, lists, quote and edit/source toggle" width="860">
 </div>
 
-### Switch: `⌘E` shows the Markdown behind the page
+### Switch: `Aa` / `</>` or `⌘E` shows the Markdown behind the page
 
-Press `⌘E` to flip between the formatted page and its plain-text Markdown, and back again. Each line of source lines up with what it becomes on the page: `##` is a heading, `**` is bold, `|` rows are a table, and a `mermaid` block is a diagram. Handy for copying exact text, or for learning what the symbols mean.
+Click `</>` in the floating bar or press `⌘E` to flip between the formatted page and its plain-text Markdown, and back again. Each line of source lines up with what it becomes on the page: `#` is a heading, `-` is a list item, `**` is bold, and `|` rows are a table. Handy for copying exact text, or for learning what the symbols mean.
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cmde-source-dark.webp">
-  <img src="docs/images/cmde-source.webp" alt="mdPreview in source mode: the Markdown text of a heading, a tip, a table and a Mermaid block, with colour-coded symbols" width="100%">
-</picture>
+  <img src="docs/images/cmde-source.webp" alt="mdPreview in source mode: the Markdown text of headings, paragraphs and a list with colour-coded symbols" width="100%">
 <sub><b>Source</b>: the Markdown text</sub>
 </td>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cmde-preview-dark.webp">
-  <img src="docs/images/cmde-preview.webp" alt="The same section in reading mode: a heading, a tip, a table and a flowchart" width="100%">
-</picture>
+  <img src="docs/images/cmde-preview.webp" alt="The same document in reading mode: formatted headings, paragraphs and bullets" width="100%">
 <sub><b>Preview</b>: the same lines, rendered</sub>
 </td>
 </tr>

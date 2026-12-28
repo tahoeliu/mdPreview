@@ -32,10 +32,7 @@
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-comparison-zh-dark.webp">
   <img src="docs/images/readme-comparison-zh.webp" alt="同一份 Markdown 报告的对比：左侧通用编辑器包含标签、源码、AI 对话和终端，右侧 mdPreview 显示文档大纲和排版好的正文" width="1096">
-</picture>
 </a>
 </p>
 
@@ -68,53 +65,30 @@
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/zh.html">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-reading-zh-dark.webp">
-  <img src="docs/images/hero-reading-zh.webp" alt="Mac 上的 mdPreview 窗口：左侧是十一个章节的大纲，右侧是 AI 风格的排版文档，含提示、表格和流程图的开头" width="860">
-</picture>
+  <img src="docs/images/hero-reading-zh.webp" alt="Mac 上的 mdPreview 窗口：一体式标题栏、简洁侧边大纲和排好版的阅读视图" width="860">
 </a>
 </p>
 
-### 跳转：`⌘J` 秒到任意标题
+### 编辑：点一下编辑，悬浮工具条随手改
 
-输入几个字，按回车，直接到达。再长的回答也不用来回滚动。
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-goto-zh-dark.webp">
-  <img src="docs/images/hero-goto-zh.webp" alt="mdPreview 的“跳转到标题”框：输入几个字就直达对应章节" width="860">
-</picture>
-</div>
-
-### 编辑：点一下就能改，像文字处理软件
-
-已有文档默认用于阅读。点击标题栏的编辑按钮，顶部滑出格式工具条；新建空白文档可直接输入。改完按 `Esc` 回到阅读。只提供 Markdown 能表达的格式，文件不会多出意外内容。
+已有文档默认用于阅读。点击标题栏的编辑按钮，顶部浮出玻璃质感的格式工具条；新建空白文档可直接输入。改完按 `Esc` 回到阅读。只提供 Markdown 能表达的格式，文件不会多出意外内容。
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-bar-zh-dark.webp">
-  <img src="docs/images/edit-bar-zh.webp" alt="mdPreview 文档上方的编辑工具条：插入、撤销、文本样式、加粗、斜体、列表、链接和引用" width="860">
-</picture>
+  <img src="docs/images/edit-bar-zh.webp" alt="mdPreview 文档上方的悬浮格式工具条：撤销、重做、文本样式、加粗、斜体、删除线、代码、列表、引用以及编辑/源码切换" width="860">
 </div>
 
-### 切换：`⌘E` 看见页面背后的 Markdown
+### 切换：`Aa` / `</>` 或 `⌘E` 看见页面背后的 Markdown
 
-按 `⌘E`，在排版好的页面和纯文本 Markdown 之间来回切换。源码的每一行都对应页面上的一处：`##` 是标题，`**` 是加粗，`|` 竖线是表格，`mermaid` 代码块就是流程图。想复制原文，或想弄懂那些符号的含义，都很方便。
+点工具条右侧的 `</>` 或按 `⌘E`，在排版好的页面和纯文本 Markdown 之间来回切换。源码的每一行都对应页面上的一处：`#` 是标题，`-` 是列表，`**` 是加粗，`|` 竖线是表格。想复制原文，或想弄懂那些符号的含义，都很方便。
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cmde-source-zh-dark.webp">
-  <img src="docs/images/cmde-source-zh.webp" alt="mdPreview 的源码模式：标题、提示、表格和 Mermaid 代码块的 Markdown 文本，符号带有颜色" width="100%">
-</picture>
+  <img src="docs/images/cmde-source-zh.webp" alt="mdPreview 的源码模式：标题、段落和列表的 Markdown 文本，符号带有颜色" width="100%">
 <sub><b>源码</b>：Markdown 文本</sub>
 </td>
 <td width="50%" valign="top">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cmde-preview-zh-dark.webp">
-  <img src="docs/images/cmde-preview-zh.webp" alt="同一段内容的阅读模式：标题、提示、表格和流程图" width="100%">
-</picture>
+  <img src="docs/images/cmde-preview-zh.webp" alt="同一份内容的阅读模式：排好版的标题、段落和列表" width="100%">
 <sub><b>预览</b>：同样的内容，排好版</sub>
 </td>
 </tr>
