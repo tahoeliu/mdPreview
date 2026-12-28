@@ -65,7 +65,7 @@
 
 <p align="center">
 <a href="https://tahoeliu.github.io/mdPreview/zh.html">
-  <img src="docs/images/hero-reading-zh.webp" alt="Mac 上的 mdPreview 窗口：一体式标题栏、简洁侧边大纲和排好版的阅读视图" width="860">
+  <img src="docs/images/hero-reading-zh.webp" alt="真实的 Mac mdPreview 窗口：一体式标题栏、侧边大纲、排好版的 RAG 评估指南（含提示框和表格）" width="860">
 </a>
 </p>
 
@@ -74,7 +74,7 @@
 已有文档默认用于阅读。点击标题栏的编辑按钮，顶部浮出玻璃质感的格式工具条；新建空白文档可直接输入。改完按 `Esc` 回到阅读。只提供 Markdown 能表达的格式，文件不会多出意外内容。
 
 <div align="center">
-  <img src="docs/images/edit-bar-zh.webp" alt="mdPreview 文档上方的悬浮格式工具条：撤销、重做、文本样式、加粗、斜体、删除线、代码、列表、引用以及编辑/源码切换" width="860">
+  <img src="docs/images/edit-bar-zh.webp" alt="真实的 mdPreview 编辑模式窗口，顶部悬浮玻璃格式工具条：插入、撤销、重做、清除格式、文本样式、加粗、斜体、删除线、代码、列表、缩进、链接、引用以及编辑/源码切换" width="860">
 </div>
 
 ### 切换：`Aa` / `</>` 或 `⌘E` 看见页面背后的 Markdown
@@ -84,11 +84,11 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-  <img src="docs/images/cmde-source-zh.webp" alt="mdPreview 的源码模式：标题、段落和列表的 Markdown 文本，符号带有颜色" width="100%">
+  <img src="docs/images/cmde-source-zh.webp" alt="真实的 mdPreview 源码模式窗口：带行号与语法着色的 Markdown 原文" width="100%">
 <sub><b>源码</b>：Markdown 文本</sub>
 </td>
 <td width="50%" valign="top">
-  <img src="docs/images/cmde-preview-zh.webp" alt="同一份内容的阅读模式：排好版的标题、段落和列表" width="100%">
+  <img src="docs/images/cmde-preview-zh.webp" alt="同一份文档的阅读模式：排好版的标题、提示框与表格" width="100%">
 <sub><b>预览</b>：同样的内容，排好版</sub>
 </td>
 </tr>
