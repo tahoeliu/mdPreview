@@ -2,6 +2,13 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.2] - 2026-12-29
+
+### Fixed
+- Keep update self-checks in the background without a separate Dock icon or stealing focus.
+- Keep hidden WebKit export tasks active where the system supports the scheduling policy, reducing update self-check stalls.
+- Record safe, fixed diagnostic codes for supported installer failures.
+
 ## [3.0.1] - 2026-12-29
 
 ### Fixed

@@ -58,7 +58,7 @@ with run_context as run_name, tempfile.TemporaryDirectory(prefix='output-tests-'
         ['combine', *(['--keep'] if options.retain_artifacts else []), str(parallel_coverage)],
         ['json', '-o', str(coverage_report)],
         ['report', '-m', '--include=scripts/install_update.py'],
-        ['report', '-m', '--include=mdpreview_core/*', '--omit=mdpreview_core/native_*.py', '--fail-under=90'],
+        ['report', '-m', '--include=mdpreview_core/*', '--omit=mdpreview_core/native_*.py,mdpreview_core/headless_cocoa.py', '--fail-under=90'],
         ['report', '-m', '--include=mdpreview_core/native_*.py', '--fail-under=70'],
     ):
         subprocess.run([sys.executable, '-B', '-m', 'coverage', *args],

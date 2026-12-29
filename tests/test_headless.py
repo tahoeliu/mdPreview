@@ -81,8 +81,45 @@ class Harness:
         self.patch.stop()
 
 
+class BackendPinTests(unittest.TestCase):
+    def test_headless_backend_matches_pinned_upstream(self):
+        from importlib import metadata
+        distribution = metadata.distribution('pywebview')
+        self.assertEqual(distribution.version, '6.2.1')
+        upstream = Path(distribution.locate_file('webview/platforms/cocoa.py')).read_text()
+        vendored = (ROOT / 'mdpreview_core/headless_cocoa.py').read_text()
+        vendored = vendored[vendored.index('from __future__ import annotations'):]
+        expected = upstream.replace('app.setActivationPolicy_(0)',
+                                    'app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)', 1)
+        expected = expected.replace('            BrowserView.app.activateIgnoringOtherApps_(Foundation.YES)\n            AppHelper.installMachInterrupt()',
+                                    '            AppHelper.installMachInterrupt()', 1)
+        expected = expected.replace(
+            '        config = WebKit.WKWebViewConfiguration.alloc().init()\n',
+            '        config = WebKit.WKWebViewConfiguration.alloc().init()\n'
+            '        # Hidden self-check pages must continue bridge and export tasks in the background.\n'
+            '        # This public API is available on macOS 14+; older systems retain their default.\n'
+            '        from .headless import _configure_inactive_scheduling\n'
+            '        _configure_inactive_scheduling(config.preferences(), WebKit)\n', 1)
+        self.assertEqual(vendored, expected)
+
+
+class InactiveSchedulingTests(unittest.TestCase):
+    def test_supported_and_unavailable_policies(self):
+        preference = mock.Mock()
+        webkit = types.SimpleNamespace(WKInactiveSchedulingPolicyNone=2)
+        self.assertTrue(headless._configure_inactive_scheduling(preference, webkit))
+        preference.setInactiveSchedulingPolicy_.assert_called_once_with(2)
+        self.assertFalse(headless._configure_inactive_scheduling(preference, types.SimpleNamespace()))
+        self.assertFalse(headless._configure_inactive_scheduling(object(), webkit))
+        preference.setInactiveSchedulingPolicy_.side_effect = RuntimeError('unavailable')
+        self.assertFalse(headless._configure_inactive_scheduling(preference, webkit))
+
+
 class HeadlessTests(unittest.TestCase):
     def setUp(self):
+        cocoa = mock.patch.object(headless, '_setup_headless_cocoa')
+        cocoa.start()
+        self.addCleanup(cocoa.stop)
         probe = mock.patch.object(headless, '_has_online_display', return_value=True)
         self.display_probe = probe.start()
         self.addCleanup(probe.stop)
