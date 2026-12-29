@@ -386,5 +386,8 @@
   "Version ": "バージョン ",
   "~{n} tokens": "約 {n} トークン",
   "Est. tokens": "推定トークン",
-  "Hide word count": "文字数を非表示"
+  "Hide word count": "文字数を非表示",
+  "Insert link": "リンクを挿入",
+  "Paste or enter a link": "リンクを貼り付けまたは入力",
+  "Remove": "削除"
 }

@@ -350,9 +350,10 @@ test('allows original find surface and preserves format popover/link toolbar int
     s.addRange(r);
     window.__nativeFormatAction('link', 240);
   });
-  await expect(page.locator('.edit-bar:not(.source-bar) input')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(true);
   const linkSnap = await page.evaluate(() => NativeFormat.snapshot());
   expect(linkSnap.frozen).toBe(false);
   expect(linkSnap.readOnly).toBe(false);
   expect(linkSnap.active).toContain('link');
+  expect(await page.evaluate(() => NativeChrome.snapshot().modalOpen)).toBe(false);
 });

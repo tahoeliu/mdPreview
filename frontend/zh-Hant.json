@@ -386,5 +386,8 @@
   "export.failed": "匯出失敗：",
   "settings.title": "設定",
   "help.title": "幫助",
-  "onboarding.example": "開啟範例文件"
+  "onboarding.example": "開啟範例文件",
+  "Insert link": "插入連結",
+  "Paste or enter a link": "貼上或輸入連結",
+  "Remove": "移除"
 }

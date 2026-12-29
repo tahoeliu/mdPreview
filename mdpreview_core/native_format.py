@@ -133,6 +133,19 @@ def _make_palette():
         'mode_track': dyn(0x000000, 0xFFFFFF, 0.05, 0.09),
         'mode_thumb': dyn(0xFFFFFF, 0x44444A, 0.96, 1.0),
         'mode_thumb_border': dyn(0x000000, 0xFFFFFF, 0.08, 0.12),
+        'input_bg': dyn(0x000000, 0xFFFFFF, 0.045, 0.08),
+        'input_focus_bg': dyn(0xFFFFFF, 0x252528, 0.92, 0.92),
+        'input_border': dyn(0x000000, 0xFFFFFF, 0.08, 0.12),
+        'focus_border': dyn(0x0066D6, 0x4DA2FF, 0.55, 0.65),
+        'focus_ring': dyn(0x0066D6, 0x4DA2FF, 0.16, 0.22),
+        'apply_bg': dyn(0x0066D6, 0x4DA2FF, 0.12, 0.18),
+        'apply_bg_disabled': dyn(0x0066D6, 0x4DA2FF, 0.058, 0.086),
+        'apply_hover': dyn(0x0066D6, 0x4DA2FF, 0.18, 0.26),
+        'apply_ink': dyn(0x0066D6, 0x4DA2FF),
+        'apply_ink_disabled': dyn(0x0066D6, 0x4DA2FF, 0.42, 0.42),
+        'danger_ink': dyn(0xC43E3E, 0xFF8A80),
+        'danger_ink_disabled': dyn(0xC43E3E, 0xFF8A80, 0.42, 0.42),
+        'danger_hover': dyn(0xC43E3E, 0xFF8A80, 0.10, 0.16),
     }
 
 
@@ -165,6 +178,16 @@ def _sanitize_state(state):
             if kind in VALID_KINDS and (cleaned := _clean_text(raw)):
                 titles[kind] = cleaned
         safe['titles'] = titles
+    lp = state.get('linkPopover')
+    if isinstance(lp, dict) and type(lp.get('open')) is bool:
+        clean_lp = {'open': lp['open']}
+        if lp['open']:
+            raw_href = lp.get('href')
+            clean_lp['href'] = raw_href[:2048] if isinstance(raw_href, str) else ''
+            clean_lp['existing'] = bool(lp.get('existing'))
+            tok = lp.get('token')
+            clean_lp['token'] = int(tok) if isinstance(tok, (int, float)) and not isinstance(tok, bool) else 0
+        safe['linkPopover'] = clean_lp
     return safe
 
 
@@ -230,6 +253,21 @@ def _build_done_js():
 def _build_menu_pick_js(menu_kind, item_key):
     return (f"(()=>{{if(typeof window.__nativeFormatMenuPick==='function')"
             f"window.__nativeFormatMenuPick({json.dumps(menu_kind)},{json.dumps(item_key)});}})()")
+
+
+def _build_link_apply_js(href):
+    return (f"(()=>{{if(typeof window.__nativeFormatLinkApply==='function')"
+            f"window.__nativeFormatLinkApply({json.dumps(href)});}})()")
+
+
+def _build_link_remove_js():
+    return "(()=>{if(typeof window.__nativeFormatLinkRemove==='function')window.__nativeFormatLinkRemove();})()"
+
+
+def _build_link_cancel_js(restore_focus=True):
+    flag = 'true' if restore_focus else 'false'
+    return (f"(()=>{{if(typeof window.__nativeFormatLinkCancel==='function')"
+            f"window.__nativeFormatLinkCancel({flag});}})()")
 
 
 class _ModeThumbView(AK.NSView):
@@ -1083,6 +1121,182 @@ class _TitlebarDragView(AK.NSView):
             win.performWindowDragWithEvent_(event)
 
 
+class _LinkPopoverContainerView(AK.NSView):
+    def isOpaque(self):
+        return False
+
+    def viewDidChangeEffectiveAppearance(self):
+        if hasattr(self, 'setNeedsDisplay_'):
+            self.setNeedsDisplay_(True)
+        for sub in list(self.subviews() or ()):
+            if hasattr(sub, 'setNeedsDisplay_'):
+                sub.setNeedsDisplay_(True)
+
+
+class _LinkInputWellView(AK.NSView):
+    def isOpaque(self):
+        return False
+
+    def drawRect_(self, dirty_rect):
+        p = getattr(self, '_palette', None)
+        if p is None:
+            return
+        b = self.bounds()
+        w, h = float(b.size.width), float(b.size.height)
+        focused = bool(getattr(self, '_focused', False))
+        rect = NSMakeRect(0.5, 0.5, max(0.0, w - 1.0), max(0.0, h - 1.0))
+        path = AK.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(rect, 9.0, 9.0)
+        (p['input_focus_bg'] if focused else p['input_bg']).setFill()
+        path.fill()
+        if focused:
+            ring_rect = NSMakeRect(0.0, 0.0, max(0.0, w), max(0.0, h))
+            ring_path = AK.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(ring_rect, 9.5, 9.5)
+            p['focus_ring'].setStroke()
+            ring_path.setLineWidth_(2.5)
+            ring_path.stroke()
+        (p['focus_border'] if focused else p['input_border']).setStroke()
+        path.setLineWidth_(1.0)
+        path.stroke()
+        img = getattr(self, '_symbol', None)
+        if img is not None:
+            try:
+                sz = img.size()
+                iw, ih = float(sz.width), float(sz.height)
+                if iw > 0.0 and ih > 0.0:
+                    tinted = AK.NSImage.alloc().initWithSize_(sz)
+                    tinted.lockFocus()
+                    img.drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
+                        NSMakeRect(0.0, 0.0, iw, ih),
+                        NSMakeRect(0.0, 0.0, iw, ih),
+                        getattr(AK, 'NSCompositingOperationSourceOver', 2),
+                        1.0, True, None,
+                    )
+                    p['muted'].setFill()
+                    AK.NSRectFillUsingOperation(
+                        NSMakeRect(0.0, 0.0, iw, ih),
+                        getattr(AK, 'NSCompositingOperationSourceAtop', 5),
+                    )
+                    tinted.unlockFocus()
+                    dst = NSMakeRect(9.0, (h - ih) / 2.0, iw, ih)
+                    tinted.drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
+                        dst, NSMakeRect(0.0, 0.0, iw, ih),
+                        getattr(AK, 'NSCompositingOperationSourceOver', 2),
+                        1.0, True, None,
+                    )
+            except Exception:
+                pass
+
+    def viewDidChangeEffectiveAppearance(self):
+        self.setNeedsDisplay_(True)
+
+
+class _LinkPillButton(AK.NSButton):
+    def acceptsFirstMouse_(self, event):
+        return True
+
+    def isOpaque(self):
+        return False
+
+    def updateTrackingAreas(self):
+        objc.super(_LinkPillButton, self).updateTrackingAreas()
+        if not hasattr(AK, 'NSTrackingArea'):
+            return
+        for area in list(self.trackingAreas() or ()):
+            self.removeTrackingArea_(area)
+        opts = (getattr(AK, 'NSTrackingMouseEnteredAndExited', 0x01)
+                | getattr(AK, 'NSTrackingActiveAlways', 0x80)
+                | getattr(AK, 'NSTrackingInVisibleRect', 0x200))
+        self.addTrackingArea_(AK.NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(
+            self.bounds(), opts, self, None))
+
+    def mouseEntered_(self, event):
+        self._hovered = True
+        self.setNeedsDisplay_(True)
+
+    def mouseExited_(self, event):
+        self._hovered = False
+        self.setNeedsDisplay_(True)
+
+    def drawRect_(self, dirty_rect):
+        p = getattr(self, '_palette', None)
+        if p is None:
+            objc.super(_LinkPillButton, self).drawRect_(dirty_rect)
+            return
+        b = self.bounds()
+        w, h = float(b.size.width), float(b.size.height)
+        role = getattr(self, '_role', 'apply')
+        enabled = bool(self.isEnabled()) if hasattr(self, 'isEnabled') else True
+        hovered = bool(getattr(self, '_hovered', False)) and enabled
+        radius = h / 2.0
+        path = AK.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+            NSMakeRect(0.0, 0.0, w, h), radius, radius)
+        if role == 'apply':
+            if not enabled:
+                bg = p['apply_bg_disabled']
+                ink = p['apply_ink_disabled']
+            else:
+                bg = p['apply_hover'] if hovered else p['apply_bg']
+                ink = p['apply_ink']
+            bg.setFill()
+            path.fill()
+        else:
+            if hovered:
+                p['danger_hover'].setFill()
+                path.fill()
+            ink = p['danger_ink'] if enabled else p['danger_ink_disabled']
+        title = self.title() if hasattr(self, 'title') else ''
+        if title and hasattr(AK, 'NSAttributedString'):
+            font = AK.NSFont.systemFontOfSize_weight_(12.0, getattr(AK, 'NSFontWeightMedium', 0.23))
+            attrs = {AK.NSFontAttributeName: font, AK.NSForegroundColorAttributeName: ink}
+            astr = AK.NSAttributedString.alloc().initWithString_attributes_(str(title), attrs)
+            sz = astr.size()
+            tx = max(0.0, (w - float(sz.width)) / 2.0)
+            ty = max(0.0, (h - float(sz.height)) / 2.0)
+            astr.drawAtPoint_(NSMakePoint(tx, ty))
+
+    def viewDidChangeEffectiveAppearance(self):
+        self.setNeedsDisplay_(True)
+
+
+class _LinkFieldDelegate(NSObject):
+    @objc.python_method
+    def configure(self, controller):
+        self._controller = controller
+        return self
+
+    def controlTextDidBeginEditing_(self, notification):
+        ctrl = getattr(self, '_controller', None)
+        well = getattr(ctrl, '_link_popover_well', None) if ctrl is not None else None
+        if well is not None:
+            well._focused = True
+            well.setNeedsDisplay_(True)
+
+    def controlTextDidEndEditing_(self, notification):
+        ctrl = getattr(self, '_controller', None)
+        well = getattr(ctrl, '_link_popover_well', None) if ctrl is not None else None
+        if well is not None:
+            well._focused = False
+            well.setNeedsDisplay_(True)
+
+    def controlTextDidChange_(self, notification):
+        ctrl = getattr(self, '_controller', None)
+        if ctrl is not None:
+            ctrl._sync_link_apply_enabled()
+
+    def control_textView_doCommandBySelector_(self, control, text_view, selector):
+        ctrl = getattr(self, '_controller', None)
+        if ctrl is None:
+            return False
+        sel = str(selector or '')
+        if sel == 'insertNewline:':
+            ctrl.performLinkApply_(None)
+            return True
+        if sel == 'cancelOperation:':
+            ctrl._close_link_popover(animate=True, notify_web=True, restore_focus=True)
+            return True
+        return False
+
+
 class MDPreviewFormatController(NSObject):
     @objc.python_method
     def configure(self, browser, window=None, translate=lambda en, zh: en,
@@ -1126,6 +1340,16 @@ class MDPreviewFormatController(NSObject):
         self._glass_menu_monitor = None
         self._glass_menu_from_hover = False
         self._glass_menu_token = 0
+        self._link_popover_panel = None
+        self._link_popover_field = None
+        self._link_popover_well = None
+        self._link_popover_apply = None
+        self._link_popover_remove = None
+        self._link_popover_delegate = None
+        self._link_popover_monitor = None
+        self._link_popover_token = 0
+        self._link_popover_existing = False
+        self._link_popover_open_token = None
         self.installed = False
         self._used_outline = None
         self.content_child = None
@@ -1546,6 +1770,8 @@ class MDPreviewFormatController(NSObject):
                 self._cancel_hover_menu()
                 if self._glass_menu_panel is not None:
                     self._close_glass_menu(animate=False)
+                if self._link_popover_panel is not None:
+                    self._close_link_popover(animate=False, notify_web=False)
                 _set_web_arrow_cursor(self, False)
                 self.bar_view.setHidden_(True)
                 if hasattr(self.bar_view, 'setAlphaValue_'):
@@ -1562,6 +1788,9 @@ class MDPreviewFormatController(NSObject):
                 if cv is not None:
                     cv.setFrame_(gf)
             self._layout_bar()
+            if self._link_popover_panel is not None:
+                pb = self._link_popover_panel.bounds()
+                self._link_popover_panel.setFrame_(self._link_popover_frame(float(pb.size.width), float(pb.size.height)))
             return
 
         self._bar_animating = True
@@ -1613,6 +1842,8 @@ class MDPreviewFormatController(NSObject):
         else:
             if self._glass_menu_panel is not None:
                 self._close_glass_menu(animate=False)
+            if self._link_popover_panel is not None:
+                self._close_link_popover(animate=False, notify_web=False)
             def _done_hide():
                 if self._anim_token != token or not self.installed:
                     return
@@ -1814,6 +2045,21 @@ class MDPreviewFormatController(NSObject):
         self._apply_visual_state()
         if self._visible != prev_visible or self._visible:
             self._layout_host(animate_visibility=(self._visible != prev_visible), prev_visible=prev_visible)
+        if not self._visible or self._mode != 'edit' or self._frozen or self._read_only:
+            if self._link_popover_panel is not None:
+                self._close_link_popover(animate=False, notify_web=False)
+        elif 'linkPopover' in safe:
+            lp = safe['linkPopover']
+            if lp.get('open'):
+                tok = lp.get('token', 0)
+                if self._link_popover_panel is None or tok != self._link_popover_open_token:
+                    self._show_link_popover(
+                        href=lp.get('href', ''),
+                        existing=lp.get('existing', False),
+                        open_token=tok,
+                    )
+            elif self._link_popover_panel is not None:
+                self._close_link_popover(animate=True, notify_web=False)
         return True
 
     @objc.python_method
@@ -2298,6 +2544,276 @@ class MDPreviewFormatController(NSObject):
                 if hasattr(anchor, 'setNeedsDisplay_'):
                     anchor.setNeedsDisplay_(True)
 
+    @objc.python_method
+    def _sync_link_apply_enabled(self):
+        btn = self._link_popover_apply
+        field = self._link_popover_field
+        if btn is None:
+            return
+        text = str(field.stringValue() or '') if (field is not None and hasattr(field, 'stringValue')) else ''
+        enabled = bool(text.strip()) or bool(self._link_popover_existing)
+        if hasattr(btn, 'setEnabled_'):
+            btn.setEnabled_(enabled)
+        if hasattr(btn, 'setNeedsDisplay_'):
+            btn.setNeedsDisplay_(True)
+
+    @objc.python_method
+    def _link_popover_frame(self, panel_w, panel_h):
+        host = self.host_view
+        bar_ref = self.bar_view
+        host_b = host.bounds() if host is not None else NSMakeRect(0.0, 0.0, 800.0, 600.0)
+        host_w = max(0.0, float(host_b.size.width))
+        if bar_ref is not None and host is not None and hasattr(bar_ref, 'convertRect_toView_'):
+            bar_in_host = bar_ref.convertRect_toView_(bar_ref.bounds(), host)
+        else:
+            bar_in_host = NSMakeRect(0.0, 500.0, host_w, BAR_HEIGHT)
+        center_x = float(bar_in_host.origin.x) + float(bar_in_host.size.width) / 2.0
+        link_btn = self.buttons.get('link')
+        if (link_btn is not None and host is not None
+                and not (hasattr(link_btn, 'isHidden') and link_btn.isHidden())
+                and 'link' not in self._overflow_kinds
+                and hasattr(link_btn, 'convertRect_toView_')):
+            btn_in_host = link_btn.convertRect_toView_(link_btn.bounds(), host)
+            center_x = float(btn_in_host.origin.x) + float(btn_in_host.size.width) / 2.0
+        px = round(max(8.0, min(center_x - panel_w / 2.0, host_w - panel_w - 8.0)), 1)
+        py = round(max(8.0, float(bar_in_host.origin.y) - 8.0 - panel_h), 1)
+        return NSMakeRect(px, py, panel_w, panel_h)
+
+    @objc.python_method
+    def _close_link_popover(self, animate=True, notify_web=False, restore_focus=True):
+        self._link_popover_token += 1
+        if self._link_popover_monitor is not None:
+            try:
+                AK.NSEvent.removeMonitor_(self._link_popover_monitor)
+            except Exception:
+                pass
+            self._link_popover_monitor = None
+        panel = self._link_popover_panel
+        field = self._link_popover_field
+        delegate = self._link_popover_delegate
+        apply_btn = self._link_popover_apply
+        remove_btn = self._link_popover_remove
+        self._link_popover_panel = None
+        self._link_popover_field = None
+        self._link_popover_well = None
+        self._link_popover_apply = None
+        self._link_popover_remove = None
+        self._link_popover_delegate = None
+        self._link_popover_existing = False
+        self._link_popover_open_token = None
+        if field is not None and hasattr(field, 'setDelegate_'):
+            field.setDelegate_(None)
+        if delegate is not None:
+            delegate._controller = None
+        if apply_btn is not None and hasattr(apply_btn, 'setTarget_'):
+            apply_btn.setTarget_(None)
+        if remove_btn is not None and hasattr(remove_btn, 'setTarget_'):
+            remove_btn.setTarget_(None)
+        if notify_web and getattr(self.browser, 'webview', None) is not None:
+            self.browser.webview.evaluateJavaScript_completionHandler_(
+                _build_link_cancel_js(restore_focus=restore_focus), None)
+        if panel is None:
+            return
+        if not animate or not hasattr(panel, 'setAlphaValue_'):
+            if hasattr(panel, 'removeFromSuperview'):
+                panel.removeFromSuperview()
+            return
+        def _run(use_anim):
+            native_motion.anim(panel, use_anim).setAlphaValue_(0.0)
+        def _done():
+            if hasattr(panel, 'removeFromSuperview'):
+                panel.removeFromSuperview()
+        native_motion.animate(0.12, _run, _done, allow_animate=True)
+
+    @objc.python_method
+    def _show_link_popover(self, href='', existing=False, open_token=None):
+        host = self.host_view
+        if host is None or not hasattr(host, 'addSubview_'):
+            return False
+        if self._glass_menu_panel is not None:
+            self._close_glass_menu(animate=False)
+        if self._link_popover_panel is not None:
+            self._close_link_popover(animate=False, notify_web=False)
+        palette = self._palette or _make_palette()
+        host_b = host.bounds()
+        host_w = max(0.0, float(host_b.size.width))
+        panel_h = 40.0
+        base_w = 396.0 if existing else 340.0
+        panel_w = min(base_w, max(220.0, host_w - 16.0))
+        end_frame = self._link_popover_frame(panel_w, panel_h)
+        start_frame = NSMakeRect(end_frame.origin.x, end_frame.origin.y + 4.0, panel_w, panel_h)
+
+        panel = _LinkPopoverContainerView.alloc().initWithFrame_(start_frame)
+        if hasattr(panel, 'setWantsLayer_'):
+            panel.setWantsLayer_(True)
+        if hasattr(panel, 'layer'):
+            layer = panel.layer()
+            if layer is not None:
+                if hasattr(layer, 'setShadowOpacity_'):
+                    layer.setShadowOpacity_(0.10)
+                if hasattr(layer, 'setShadowRadius_'):
+                    layer.setShadowRadius_(16.0)
+                make_size = getattr(Foundation, 'NSMakeSize', None)
+                if callable(make_size) and hasattr(layer, 'setShadowOffset_'):
+                    layer.setShadowOffset_(make_size(0.0, -4.0))
+        if hasattr(panel, 'setAlphaValue_'):
+            panel.setAlphaValue_(0.0)
+
+        glass, g_content, is_nat = native_glass.make_liquid_glass_view(
+            NSMakeRect(0.0, 0.0, panel_w, panel_h),
+            corner_radius=14.0,
+            light_tint_alpha=0.72,
+            dark_tint_alpha=0.64,
+        )
+        holder = AK.NSView.alloc().initWithFrame_(NSMakeRect(0.0, 0.0, panel_w, panel_h))
+
+        pad_x, btn_y, btn_h, gap = 6.0, 6.0, 28.0, 6.0
+        apply_title = self.translate('Apply', '应用')
+        apply_w = max(58.0, round(_estimate_text_width(apply_title, 12.0) + 24.0, 1))
+        right_edge = panel_w - pad_x
+        remove_btn = None
+        if existing:
+            remove_title = self.translate('Remove', '移除')
+            remove_w = max(64.0, round(_estimate_text_width(remove_title, 12.0) + 20.0, 1))
+            rx = right_edge - remove_w
+            remove_btn = _LinkPillButton.alloc().initWithFrame_(NSMakeRect(rx, btn_y, remove_w, btn_h))
+            _set(remove_btn, setBordered_=False, setTitle_=remove_title,
+                 setTarget_=self, setAction_='performLinkRemove_',
+                 setAccessibilityLabel_=remove_title)
+            remove_btn._role = 'remove'
+            remove_btn._palette = palette
+            remove_btn._hovered = False
+            holder.addSubview_(remove_btn)
+            right_edge = rx - gap
+
+        ax = right_edge - apply_w
+        apply_btn = _LinkPillButton.alloc().initWithFrame_(NSMakeRect(ax, btn_y, apply_w, btn_h))
+        _set(apply_btn, setBordered_=False, setTitle_=apply_title,
+             setTarget_=self, setAction_='performLinkApply_',
+             setAccessibilityLabel_=apply_title)
+        apply_btn._role = 'apply'
+        apply_btn._palette = palette
+        apply_btn._hovered = False
+        holder.addSubview_(apply_btn)
+
+        well_w = max(80.0, ax - gap - pad_x)
+        well = _LinkInputWellView.alloc().initWithFrame_(NSMakeRect(pad_x, btn_y, well_w, btn_h))
+        well._palette = palette
+        well._focused = True
+        well._symbol = _make_symbol_image(('link',), '', point_size=12.0)
+
+        field = None
+        delegate = None
+        if hasattr(AK, 'NSTextField'):
+            placeholder = self.translate('Paste or enter a link', '粘贴或输入链接')
+            field = AK.NSTextField.alloc().initWithFrame_(NSMakeRect(26.0, 5.0, max(20.0, well_w - 34.0), 18.0))
+            _set(
+                field,
+                setBordered_=False,
+                setBezeled_=False,
+                setDrawsBackground_=False,
+                setPlaceholderString_=placeholder,
+                setStringValue_=str(href or ''),
+                setFont_=AK.NSFont.systemFontOfSize_weight_(12.5, getattr(AK, 'NSFontWeightRegular', 0.0)),
+                setTextColor_=palette['ink'],
+                setUsesSingleLineMode_=True,
+                setFocusRingType_=getattr(AK, 'NSFocusRingTypeNone', 1),
+                setAccessibilityLabel_=placeholder,
+            )
+            delegate = _LinkFieldDelegate.alloc().init().configure(self)
+            if hasattr(field, 'setDelegate_'):
+                field.setDelegate_(delegate)
+            well.addSubview_(field)
+        holder.addSubview_(well)
+
+        if glass is not None and g_content is not None:
+            if not is_nat:
+                full = AK.NSViewWidthSizable | AK.NSViewHeightSizable
+                pill_border = _set(_PillBorderView.alloc().initWithFrame_(glass.bounds()),
+                                   setAutoresizingMask_=full)
+                pill_border._palette = palette
+                g_content.addSubview_(pill_border)
+            g_content.addSubview_(holder)
+            panel.addSubview_(glass)
+        else:
+            panel.addSubview_(holder)
+
+        host.addSubview_(panel)
+        self._link_popover_panel = panel
+        self._link_popover_field = field
+        self._link_popover_well = well
+        self._link_popover_apply = apply_btn
+        self._link_popover_remove = remove_btn
+        self._link_popover_delegate = delegate
+        self._link_popover_existing = bool(existing)
+        self._link_popover_open_token = open_token
+        self._link_popover_token += 1
+        token = self._link_popover_token
+        self._sync_link_apply_enabled()
+
+        def _run_in(use_anim):
+            if hasattr(panel, 'setAlphaValue_'):
+                native_motion.anim(panel, use_anim).setAlphaValue_(1.0)
+            native_motion.anim(panel, use_anim).setFrame_(end_frame)
+        def _done_in():
+            if hasattr(panel, 'setAlphaValue_'):
+                panel.setAlphaValue_(1.0)
+            panel.setFrame_(end_frame)
+        native_motion.animate(0.16, _run_in, _done_in, allow_animate=True)
+
+        parent_win = host.window() if hasattr(host, 'window') else None
+        if field is not None and parent_win is not None and hasattr(parent_win, 'makeFirstResponder_'):
+            parent_win.makeFirstResponder_(field)
+            if href and hasattr(field, 'selectText_'):
+                field.selectText_(None)
+
+        if hasattr(AK, 'NSEvent') and hasattr(AK.NSEvent, 'addLocalMonitorForEventsMatchingMask_handler_'):
+            mask = (getattr(AK, 'NSEventMaskLeftMouseDown', 1 << 1)
+                    | getattr(AK, 'NSEventMaskRightMouseDown', 1 << 3)
+                    | getattr(AK, 'NSEventMaskKeyDown', 1 << 10))
+            def _on_ev(ev):
+                if self._link_popover_token != token or self._link_popover_panel is None:
+                    return ev
+                try:
+                    etype = int(ev.type())
+                    if etype == getattr(AK, 'NSEventTypeKeyDown', 10):
+                        if int(ev.keyCode()) == 53:
+                            self._close_link_popover(animate=True, notify_web=True, restore_focus=True)
+                            return None
+                        return ev
+                    if ev.window() is parent_win and hasattr(panel, 'convertPoint_fromView_'):
+                        pt = panel.convertPoint_fromView_(ev.locationInWindow(), None)
+                        if 0.0 <= float(pt.x) <= panel_w and 0.0 <= float(pt.y) <= panel_h:
+                            return ev
+                        link_btn = self.buttons.get('link')
+                        if link_btn is not None and hasattr(link_btn, 'convertPoint_fromView_'):
+                            lb = link_btn.bounds()
+                            lpt = link_btn.convertPoint_fromView_(ev.locationInWindow(), None)
+                            if 0.0 <= float(lpt.x) <= float(lb.size.width) and 0.0 <= float(lpt.y) <= float(lb.size.height):
+                                return ev
+                    self._close_link_popover(animate=True, notify_web=True, restore_focus=False)
+                except Exception:
+                    pass
+                return ev
+            self._link_popover_monitor = AK.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(mask, _on_ev)
+        return True
+
+    def performLinkApply_(self, sender):
+        if not self._can_dispatch():
+            return
+        field = self._link_popover_field
+        href = str(field.stringValue() or '') if (field is not None and hasattr(field, 'stringValue')) else ''
+        if not href.strip() and not self._link_popover_existing:
+            return
+        self._close_link_popover(animate=True, notify_web=False)
+        self.browser.webview.evaluateJavaScript_completionHandler_(_build_link_apply_js(href), None)
+
+    def performLinkRemove_(self, sender):
+        if not self._can_dispatch():
+            return
+        self._close_link_popover(animate=True, notify_web=False)
+        self.browser.webview.evaluateJavaScript_completionHandler_(_build_link_remove_js(), None)
+
     def performFormatAction_(self, sender):
         self._cancel_hover_menu()
         if self._syncing or not self._can_dispatch():
@@ -2308,6 +2824,11 @@ class MDPreviewFormatController(NSObject):
         kind = KIND_LIST[tag]
         if not self._visible_in_current_mode(kind) or kind in self._disabled:
             return
+        if kind == 'link' and self._link_popover_panel is not None:
+            self._close_link_popover(animate=True, notify_web=True, restore_focus=True)
+            return
+        if self._link_popover_panel is not None:
+            self._close_link_popover(animate=False, notify_web=True, restore_focus=False)
         anchor_x = self._anchor_x_for_button(sender)
         if callable(self._on_action):
             self._on_action(kind, anchor_x)
@@ -2410,6 +2931,7 @@ class MDPreviewFormatController(NSObject):
                   old_superview=None, old_frame=None, old_mask=None):
         self._cancel_hover_menu()
         self._close_glass_menu(animate=False)
+        self._close_link_popover(animate=False, notify_web=False)
         self.installed = False
         self._visible = False
         for btn in (buttons or {}).values():

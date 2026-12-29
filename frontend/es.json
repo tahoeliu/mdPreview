@@ -386,5 +386,8 @@
   "Version ": "Versión ",
   "~{n} tokens": "~{n} tokens",
   "Est. tokens": "Tokens est.",
-  "Hide word count": "Ocultar conteo de palabras"
+  "Hide word count": "Ocultar conteo de palabras",
+  "Insert link": "Insertar enlace",
+  "Paste or enter a link": "Pega o escribe un enlace",
+  "Remove": "Quitar"
 }

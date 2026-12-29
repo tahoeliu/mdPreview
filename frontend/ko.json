@@ -386,5 +386,8 @@
   "Version ": "버전 ",
   "~{n} tokens": "약 {n} 토큰",
   "Est. tokens": "예상 토큰",
-  "Hide word count": "글자 수 숨기기"
+  "Hide word count": "글자 수 숨기기",
+  "Insert link": "링크 삽입",
+  "Paste or enter a link": "링크를 붙여넣거나 입력",
+  "Remove": "제거"
 }

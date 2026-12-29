@@ -198,3 +198,46 @@ test('editing controls follow document and preference language changes',async({p
  await expect(page.locator('.native-edit-tab[data-mode="edit"]')).toHaveText('Edit');
  await expect(page.locator('.native-edit-done')).toHaveCount(0);
 });
+
+test('insert link popover stays detached from edit bar and supports apply, remove, and escape',async({page})=>{
+ await page.evaluate(()=>loadContent('/tmp/link-popover.md','Hello world paragraph.',660,false,false));
+ await page.evaluate(()=>NativeChrome.toggleEditing());
+ await page.evaluate(()=>{
+  const p=document.querySelector('#content p');
+  const range=document.createRange();
+  range.selectNodeContents(p);
+  const sel=getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+ });
+ await page.locator('.edit-bar:not(.source-bar) button[data-kind="link"]').click();
+ const popover=page.locator('.edit-link-popover');
+ await expect(popover).toBeVisible();
+ // Toolbar buttons must stay intact while the detached popover is open
+ await expect(page.locator('.edit-bar:not(.source-bar) button[data-kind="bold"]')).toBeVisible();
+ const input=popover.locator('input');
+ await input.fill('https://example.com');
+ await popover.locator('.edit-link-apply').click();
+ await expect(popover).toHaveCount(0);
+ await expect(page.locator('#content a')).toHaveAttribute('href','https://example.com');
+ // Re-open on existing link and dismiss with Escape without unlinking
+ await page.evaluate(()=>{
+  const a=document.querySelector('#content a');
+  const range=document.createRange();
+  range.selectNodeContents(a);
+  const sel=getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+ });
+ await page.locator('.edit-bar:not(.source-bar) button[data-kind="link"]').click();
+ await expect(popover).toBeVisible();
+ await expect(popover.locator('.edit-link-remove')).toBeVisible();
+ await popover.locator('input').press('Escape');
+ await expect(popover).toHaveCount(0);
+ await expect(page.locator('#content a')).toHaveAttribute('href','https://example.com');
+ // Re-open and remove link
+ await page.locator('.edit-bar:not(.source-bar) button[data-kind="link"]').click();
+ await popover.locator('.edit-link-remove').click();
+ await expect(popover).toHaveCount(0);
+ await expect(page.locator('#content a')).toHaveCount(0);
+});

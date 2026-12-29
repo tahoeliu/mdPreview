@@ -186,40 +186,43 @@ test('bridges rendered edit formatting, style/insert menus, table picker, contex
     s.addRange(r);
     window.__nativeFormatAction('link', 420);
   });
-  const linkInput = page.locator('.edit-bar:not(.source-bar) input');
-  await expect(linkInput).toBeVisible();
-  await expect(linkInput).toBeFocused();
-  await page.waitForTimeout(240);
-  const popoverRect = await page.locator('.edit-bar:not(.source-bar)').evaluate(el => el.getBoundingClientRect().toJSON());
-  const expectedPopoverTop = await page.evaluate(() => {
-    const tb = parseFloat(getComputedStyle(document.body).getPropertyValue('--titlebar-h'));
-    return Math.round((Number.isFinite(tb) ? tb : 40) + 52);
-  });
-  expect(Math.round(popoverRect.top)).toBe(expectedPopoverTop);
-  expect(popoverRect.right).toBeLessThanOrEqual(920);
-  await linkInput.fill('https://example.com');
-  await linkInput.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(true);
+  const openLp = await page.evaluate(() => window.__formatPayloads.at(-1));
+  expect(openLp.linkPopover.href).toBe('');
+  expect(openLp.linkPopover.existing).toBe(false);
+  expect(openLp.active).toContain('link');
   await expect(page.locator('.edit-bar:not(.source-bar)')).toBeHidden();
+  await expect(page.locator('.edit-link-popover')).toBeHidden();
+  await page.evaluate(() => window.__nativeFormatLinkApply('https://example.com'));
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(false);
   await expect.poll(() => page.evaluate(() => getCurrentMarkdown())).toContain('https://example.com');
 
-  // Cmd+K shortcut also opens the inline link popover cleanly below native row without duplicate toolbar
+  // Cmd+K shortcut also opens the native link popover state cleanly without duplicate DOM UI
   await page.evaluate(() => {
-    const p = document.querySelector('#content p');
+    const a = document.querySelector('#content a');
     const r = document.createRange();
-    r.selectNodeContents(p);
+    r.selectNodeContents(a);
     const s = getSelection();
     s.removeAllRanges();
     s.addRange(r);
     document.getElementById('content').focus();
   });
   await page.keyboard.press('Meta+k');
-  await expect(linkInput).toBeVisible();
-  await expect(linkInput).toBeFocused();
-  await page.waitForTimeout(240);
-  const cmdKRect = await page.locator('.edit-bar:not(.source-bar)').evaluate(el => el.getBoundingClientRect().toJSON());
-  expect(Math.round(cmdKRect.top)).toBe(expectedPopoverTop);
-  await linkInput.press('Escape');
-  await expect(page.locator('.edit-bar:not(.source-bar)')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(true);
+  const existingLp = await page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover);
+  expect(existingLp.href).toBe('https://example.com');
+  expect(existingLp.existing).toBe(true);
+  await expect(page.locator('.edit-link-popover')).toBeHidden();
+  // Cancel preserves existing link
+  await page.evaluate(() => window.__nativeFormatLinkCancel(true));
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(false);
+  expect(await page.evaluate(() => getCurrentMarkdown())).toContain('https://example.com');
+  // Re-open and remove link
+  await page.keyboard.press('Meta+k');
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(true);
+  await page.evaluate(() => window.__nativeFormatLinkRemove());
+  await expect.poll(() => page.evaluate(() => window.__formatPayloads.at(-1)?.linkPopover?.open)).toBe(false);
+  await expect.poll(() => page.evaluate(() => getCurrentMarkdown())).not.toContain('https://example.com');
 });
 
 test('bridges source mode tools, mode segmented switch, Done, locale sync, guards, and no double top offsets', async ({ page }) => {

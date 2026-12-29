@@ -9,6 +9,9 @@ All notable changes to mdPreview. Format based on [Keep a Changelog](https://kee
 - Keep hidden WebKit export tasks active where the system supports the scheduling policy, reducing update self-check stalls.
 - Record safe, fixed diagnostic codes for supported installer failures.
 
+### Improved
+- Show the inline link editor as a detached Liquid Glass popover below the floating formatting bar instead of replacing the toolbar buttons.
+
 ## [3.0.1] - 2026-12-29
 
 ### Fixed

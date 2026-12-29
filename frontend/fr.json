@@ -386,5 +386,8 @@
   "Version ": "Version ",
   "~{n} tokens": "~{n} jetons",
   "Est. tokens": "Jetons est.",
-  "Hide word count": "Masquer le compteur de mots"
+  "Hide word count": "Masquer le compteur de mots",
+  "Insert link": "Insérer un lien",
+  "Paste or enter a link": "Collez ou saisissez un lien",
+  "Remove": "Supprimer"
 }

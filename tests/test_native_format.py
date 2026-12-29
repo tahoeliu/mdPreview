@@ -484,6 +484,8 @@ def _load_mocked_module(*, dynamic_colors=True, missing_symbols=(), cfg_error=Fa
     pkg = sys.modules.get('mdpreview_core')
     saved_attr = getattr(pkg, 'native_format', None) if pkg is not None else None
     saved = sys.modules.pop('mdpreview_core.native_format', None)
+    saved_glass_attr = getattr(pkg, 'native_glass', None) if pkg is not None else None
+    saved_glass = sys.modules.pop('mdpreview_core.native_glass', None)
     try:
         with mock.patch.dict(sys.modules, modules):
             mod = importlib.import_module('mdpreview_core.native_format')
@@ -491,12 +493,19 @@ def _load_mocked_module(*, dynamic_colors=True, missing_symbols=(), cfg_error=Fa
         sys.modules.pop('mdpreview_core.native_format', None)
         if saved is not None:
             sys.modules['mdpreview_core.native_format'] = saved
+        sys.modules.pop('mdpreview_core.native_glass', None)
+        if saved_glass is not None:
+            sys.modules['mdpreview_core.native_glass'] = saved_glass
         pkg_after = sys.modules.get('mdpreview_core')
         if pkg_after is not None:
             if saved_attr is not None:
                 pkg_after.native_format = saved_attr
             elif hasattr(pkg_after, 'native_format'):
                 delattr(pkg_after, 'native_format')
+            if saved_glass_attr is not None:
+                pkg_after.native_glass = saved_glass_attr
+            elif hasattr(pkg_after, 'native_glass'):
+                delattr(pkg_after, 'native_glass')
     return mod, SimpleNamespace(
         thread_state=thread_state, queued=queued, rect_fills=rect_fills, bezier_fills=bezier_fills
     )
@@ -1022,6 +1031,53 @@ class NativeFormatMockTests(unittest.TestCase):
         self.assertIs(outline2.content_host, wv2)
         self.assertFalse(hasattr(pywin2, '_native_format'))
         self.assertFalse(hasattr(browser2, '_native_format'))
+
+    def test_link_popover_sanitize_placement_toggle_and_callbacks(self):
+        nf, _env = _load_mocked_module()
+        safe = nf._sanitize_state({
+            'visible': True,
+            'mode': 'edit',
+            'linkPopover': {'open': True, 'href': 'https://example.com', 'existing': True, 'token': 7},
+        })
+        self.assertEqual(safe['linkPopover'], {
+            'open': True, 'href': 'https://example.com', 'existing': True, 'token': 7,
+        })
+        wv = _FakeWebView(_Rect(0, 0, 960, 640))
+        win = _FakeWindow(content_view=wv, layout_rect=_Rect(0, 0, 960, 640))
+        wv._window = win
+        browser = SimpleNamespace(window=win, webview=wv)
+        ctrl = nf.install(browser, translate=lambda en, zh: en)
+        self.assertIsNotNone(ctrl)
+        try:
+            ctrl.sync({
+                'visible': True,
+                'mode': 'edit',
+                'linkPopover': {'open': True, 'href': 'https://example.com', 'existing': True, 'token': 1},
+            })
+            panel = ctrl._link_popover_panel
+            self.assertIsNotNone(panel)
+            self.assertIs(panel.superview(), ctrl.host_view)
+            # Popover must sit strictly below the floating toolbar pill (8pt gap)
+            bar_y = ctrl.bar_view.frame().origin.y
+            pop_top = panel.frame().origin.y + panel.frame().size.height
+            self.assertLessEqual(pop_top, bar_y - 7.5)
+            # Clicking Link button while popover is open toggles it closed and notifies web
+            wv.evals.clear()
+            ctrl.performFormatAction_(ctrl.buttons['link'])
+            self.assertIsNone(ctrl._link_popover_panel)
+            self.assertTrue(any('__nativeFormatLinkCancel' in js for js, _ in wv.evals))
+            # Re-open and remove
+            ctrl.sync({
+                'visible': True,
+                'mode': 'edit',
+                'linkPopover': {'open': True, 'href': 'https://example.com', 'existing': True, 'token': 2},
+            })
+            wv.evals.clear()
+            ctrl.performLinkRemove_(None)
+            self.assertIsNone(ctrl._link_popover_panel)
+            self.assertTrue(any('__nativeFormatLinkRemove' in js for js, _ in wv.evals))
+        finally:
+            ctrl.uninstall()
 
 
 @unittest.skipUnless(sys.platform == 'darwin', 'macOS AppKit required')

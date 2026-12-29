@@ -6,7 +6,8 @@ window.NativeFormat = (() => {
   let pending = false;
   let lastSignature = null;
   let lastStyleLabel = '';
-  let lastLinkAnchorX = null;
+  let linkPopoverState = null;
+  let linkPopoverToken = 0;
   let bodyObserver = null;
   const barObservers = new WeakSet();
 
@@ -73,7 +74,8 @@ window.NativeFormat = (() => {
     const frozen = editing && (!writable || blocked);
     const readOnly = !editing || !writable || blocked;
     const bar = getActiveBar(mode);
-    const hasLinkInput = !!(bar && bar.querySelector('input'));
+    const linkOpen = !!(linkPopoverState && linkPopoverState.open && mode === 'edit' && editing && !blocked && writable);
+    if (!editing || mode !== 'edit' || blocked || !writable) linkPopoverState = null;
 
     const activeKinds = [];
     const disabledKinds = [];
@@ -82,24 +84,21 @@ window.NativeFormat = (() => {
 
     if (!editing) lastStyleLabel = '';
     if (editing && bar) {
-      if (hasLinkInput) {
-        activeKinds.push('link');
-      } else {
-        for (const btn of bar.querySelectorAll('button[data-kind]')) {
-          const kind = btn.dataset.kind;
-          if (!kind || kind === 'done') continue;
-          if (btn.classList.contains('on')) activeKinds.push(kind);
-          if (btn.disabled) disabledKinds.push(kind);
+      for (const btn of bar.querySelectorAll('button[data-kind]')) {
+        const kind = btn.dataset.kind;
+        if (!kind || kind === 'done') continue;
+        if (btn.classList.contains('on')) activeKinds.push(kind);
+        if (btn.disabled) disabledKinds.push(kind);
+      }
+      if (linkOpen && !activeKinds.includes('link')) activeKinds.push('link');
+      if (mode === 'edit') {
+        const styleEl = bar.querySelector('button[data-kind="style"] .edit-label');
+        if (styleEl && styleEl.textContent.trim()) {
+          styleLabel = styleEl.textContent.trim();
+          lastStyleLabel = styleLabel;
         }
-        if (mode === 'edit') {
-          const styleEl = bar.querySelector('button[data-kind="style"] .edit-label');
-          if (styleEl && styleEl.textContent.trim()) {
-            styleLabel = styleEl.textContent.trim();
-            lastStyleLabel = styleLabel;
-          }
-          const tableGroup = bar.querySelector('.edit-table-group');
-          inTable = !!(tableGroup && !tableGroup.hidden);
-        }
+        const tableGroup = bar.querySelector('.edit-table-group');
+        inTable = !!(tableGroup && !tableGroup.hidden);
       }
     }
 
@@ -117,6 +116,9 @@ window.NativeFormat = (() => {
       active: activeKinds,
       disabled: disabledKinds,
       titles: localizedTitles(mode),
+      linkPopover: linkOpen
+        ? { open: true, href: linkPopoverState.href, existing: !!linkPopoverState.existing, token: linkPopoverState.token }
+        : { open: false },
     };
   }
 
@@ -159,25 +161,10 @@ window.NativeFormat = (() => {
     menu.style.top = Math.round(tb + 52) + 'px';
   }
 
-  function positionLinkPopover(preferredX) {
-    const bar = document.querySelector('.edit-bar:not(.source-bar)');
-    if (!bar || !bar.querySelector('input')) return;
-    const width = bar.offsetWidth || 360;
-    let x = preferredX;
-    if (!Number.isFinite(x)) {
-      const sel = window.getSelection && window.getSelection();
-      if (sel && sel.rangeCount) {
-        const rect = sel.getRangeAt(0).getBoundingClientRect();
-        if (rect && (rect.width || rect.height)) x = rect.left;
-      }
-    }
-    if (!Number.isFinite(x)) x = Math.max(8, (window.innerWidth - width) / 2);
-    let minLeft = 8;
-    if (document.body.classList.contains('has-toc') && Number(window.__nativeOutlineWidth) > 0) {
-      minLeft = Math.round(Number(window.__nativeOutlineWidth)) + 12;
-    }
-    const clamped = Math.max(minLeft, Math.min(x, window.innerWidth - width - 8));
-    document.documentElement.style.setProperty('--native-link-x', Math.round(clamped) + 'px');
+  function openLinkPopover({ href = '', existing = false } = {}) {
+    if (!isActive()) return false;
+    linkPopoverState = { open: true, href: String(href || ''), existing: !!existing, token: ++linkPopoverToken };
+    return pushState(true);
   }
 
   function observeBar(bar) {
@@ -185,10 +172,6 @@ window.NativeFormat = (() => {
     barObservers.add(bar);
     const observer = new MutationObserver(() => {
       if (!isActive()) return;
-      if (!bar.classList.contains('source-bar') && bar.querySelector('input')) {
-        positionLinkPopover(lastLinkAnchorX);
-        lastLinkAnchorX = null;
-      }
       scheduleSync();
     });
     observer.observe(bar, {
@@ -265,7 +248,10 @@ window.NativeFormat = (() => {
   function deactivate() {
     active = false;
     lastSignature = null;
-    lastLinkAnchorX = null;
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.cancelPendingLink === 'function') {
+      formatToolbar.cancelPendingLink(false);
+    }
     delete document.documentElement.dataset.nativeFormat;
     document.documentElement.style.removeProperty('--native-link-x');
   }
@@ -285,18 +271,10 @@ window.NativeFormat = (() => {
     const btn = bar.querySelector('button[data-kind="' + kind + '"]');
     if (!btn || btn.disabled) return false;
 
-    if (kind === 'link' && state.mode === 'edit') {
-      const x = Number.isFinite(Number(anchorX)) ? Number(anchorX) : 12;
-      lastLinkAnchorX = x;
-      document.documentElement.style.setProperty('--native-link-x', Math.max(8, Math.round(x)) + 'px');
-    }
-
     btn.click();
 
     if (kind === 'insert' || kind === 'style') {
       positionMenu(anchorX);
-    } else if (kind === 'link' && state.mode === 'edit') {
-      positionLinkPopover(Number.isFinite(Number(anchorX)) ? Number(anchorX) : null);
     }
 
     scheduleSync();
@@ -310,6 +288,10 @@ window.NativeFormat = (() => {
     if (!isActive() || (mode !== 'edit' && mode !== 'source') || hasBlockingModal()) return false;
     const state = snapshot();
     if (!state.visible || state.frozen || state.readOnly) return false;
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.cancelPendingLink === 'function') {
+      formatToolbar.cancelPendingLink(false);
+    }
     if (window.FormatToolbarKit && typeof FormatToolbarKit.closeMenu === 'function') {
       FormatToolbarKit.closeMenu();
     }
@@ -327,6 +309,10 @@ window.NativeFormat = (() => {
     if (!isActive() || hasBlockingModal()) return false;
     const state = snapshot();
     if (!state.visible || state.frozen) return false;
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.cancelPendingLink === 'function') {
+      formatToolbar.cancelPendingLink(false);
+    }
     if (window.FormatToolbarKit && typeof FormatToolbarKit.closeMenu === 'function') {
       FormatToolbarKit.closeMenu();
     }
@@ -376,6 +362,21 @@ window.NativeFormat = (() => {
   window.__nativeFormatMenuPick = (menuKind, itemKey) => pickMenuItem(menuKind, itemKey);
   window.__nativeFormatSetMode = (mode) => setMode(mode);
   window.__nativeFormatDone = () => done();
+  window.__nativeFormatLinkApply = (href) => {
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.applyPendingLink === 'function') formatToolbar.applyPendingLink(href);
+    scheduleSync(true);
+  };
+  window.__nativeFormatLinkRemove = () => {
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.removePendingLink === 'function') formatToolbar.removePendingLink();
+    scheduleSync(true);
+  };
+  window.__nativeFormatLinkCancel = (restoreFocus) => {
+    linkPopoverState = null;
+    if (window.formatToolbar && typeof formatToolbar.cancelPendingLink === 'function') formatToolbar.cancelPendingLink(restoreFocus !== false);
+    scheduleSync(true);
+  };
 
   window.addEventListener('native-format-ready', () => { tryActivate(); });
   window.addEventListener('native-chrome-ready', () => { if (window.__nativeFormatAvailable) tryActivate(); });
@@ -385,5 +386,5 @@ window.NativeFormat = (() => {
     if (window.__nativeFormatAvailable) tryActivate();
   });
 
-  return { isActive, snapshot, sync: () => pushState(true), activate: tryActivate, deactivate };
+  return { isActive, snapshot, sync: () => pushState(true), activate: tryActivate, deactivate, openLinkPopover };
 })();

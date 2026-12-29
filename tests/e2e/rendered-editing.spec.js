@@ -195,22 +195,26 @@ test('new table: typing lands in the first body cell; Enter and Tab move between
   await page.keyboard.press('Enter');                       // last row: a new row is added
   expect(await page.evaluate(()=>document.querySelector('#content table').rows.length)).toBe(4);
 });
-test('link editor has a back button, apply and remove',async({page})=>{
+test('link popover stays detached from edit bar and supports escape, apply and remove',async({page})=>{
   await load(page,'Visit site today');
   await page.click('#content p');
   await selectText(page,'#content p',6,10);
   await bar(page,'link').click();
-  await expect(page.locator('.edit-link-back')).toBeVisible();
-  await page.locator('.edit-link-back').click();
+  const popover=page.locator('.edit-link-popover');
+  await expect(popover).toBeVisible();
   await expect(bar(page,'bold')).toBeVisible();
+  await popover.locator('input').press('Escape');
+  await expect(popover).toHaveCount(0);
+  await expect(page.locator('#content')).toHaveAttribute('contenteditable','true');
   await selectText(page,'#content p',6,10);
   await bar(page,'link').click();
-  await page.keyboard.type('example.com');
-  await page.locator('.edit-bar .edit-done').click();
+  await expect(popover).toBeVisible();
+  await popover.locator('input').fill('example.com');
+  await popover.locator('.edit-link-apply').click();
   expect(await page.evaluate(md)).toContain('[site](https://example.com');
   await page.evaluate(()=>{const a=document.querySelector('#content a');const r=document.createRange();r.selectNodeContents(a);const g=getSelection();g.removeAllRanges();g.addRange(r);});
   await bar(page,'link').click();
-  await page.locator('.edit-link-remove').click();
+  await popover.locator('.edit-link-remove').click();
   expect(await page.evaluate(md)).not.toContain('](');
 });
 test('indent works on paragraphs and list items; outdent only where it means something',async({page})=>{

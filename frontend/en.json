@@ -386,5 +386,8 @@
   "export.failed": "Export failed: ",
   "settings.title": "Settings",
   "help.title": "Help",
-  "onboarding.example": "Open Example"
+  "onboarding.example": "Open Example",
+  "Insert link": "Insert link",
+  "Paste or enter a link": "Paste or enter a link",
+  "Remove": "Remove"
 }

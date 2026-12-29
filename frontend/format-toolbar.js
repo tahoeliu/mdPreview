@@ -19,6 +19,7 @@ window.FormatToolbar = (() => {
     bar.className = 'edit-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', t('Format', '格式')); bar.hidden = true;
     document.body.append(bar);
     let pinned = false, editing = false, lastRange = null;
+    let pendingLink = null, linkPopover = null, linkOutsideHandler = null, linkOutsideTimer = 0;
 
     function currentElement() {
       const node = getSelection().anchorNode;
@@ -37,30 +38,126 @@ window.FormatToolbar = (() => {
       const text = getSelection().toString();
       if (text) run('insertHTML', '<code>' + text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</code>');
     }
+    function closeDomLinkPopover() {
+      clearTimeout(linkOutsideTimer); linkOutsideTimer = 0;
+      if (linkOutsideHandler) { document.removeEventListener('mousedown', linkOutsideHandler, true); linkOutsideHandler = null; }
+      if (linkPopover) { linkPopover.remove(); linkPopover = null; }
+    }
+    function restorePendingLink(focus = true) {
+      if (!pendingLink || !pendingLink.range) return;
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(pendingLink.range);
+      if (focus) content.focus();
+    }
+    function applyPendingLink(rawHref) {
+      if (!pendingLink) return false;
+      const { existing } = pendingLink;
+      restorePendingLink(true);
+      pendingLink = null;
+      closeDomLinkPopover();
+      const href = safeHref(rawHref);
+      if (href) run('createLink', href);
+      else if (existing || !String(rawHref || '').trim()) run('unlink');
+      refresh();
+      return true;
+    }
+    function removePendingLink() {
+      if (!pendingLink) return false;
+      restorePendingLink(true);
+      pendingLink = null;
+      closeDomLinkPopover();
+      run('unlink');
+      refresh();
+      return true;
+    }
+    function cancelPendingLink(restoreFocus = true) {
+      if (!pendingLink) { closeDomLinkPopover(); return false; }
+      if (restoreFocus) restorePendingLink(true);
+      pendingLink = null;
+      closeDomLinkPopover();
+      refresh();
+      return true;
+    }
+    function positionDomLinkPopover() {
+      if (!linkPopover) return;
+      const width = linkPopover.offsetWidth || 340;
+      const anchor = bar.querySelector('button[data-kind="link"]');
+      const barRect = bar.getBoundingClientRect();
+      let centerX = window.innerWidth / 2;
+      if (anchor) {
+        const anchorRect = anchor.getBoundingClientRect();
+        if (anchorRect.width > 0) centerX = anchorRect.left + anchorRect.width / 2;
+      }
+      const left = Math.max(8, Math.min(centerX - width / 2, window.innerWidth - width - 8));
+      const top = Math.max(8, barRect.bottom + 8);
+      linkPopover.style.left = Math.round(left) + 'px';
+      linkPopover.style.top = Math.round(top) + 'px';
+    }
     function linkEditor() {
+      if (linkPopover) { cancelPendingLink(true); return; }
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
       if (!range || blocked()) return;
       const existing = inside('a');
+      const href = existing ? existing.getAttribute('href') || '' : '';
       closeMenu();
-      bar.textContent = '';
-      const back = document.createElement('button'); back.type = 'button'; back.className = 'edit-link-back'; back.dataset.tip = t('Back', '返回'); back.setAttribute('aria-label', back.dataset.tip); back.innerHTML = icon('back');
-      const input = document.createElement('input'); input.type = 'text'; input.placeholder = t('Paste a link and press Enter', '粘贴链接后按回车');
-      input.value = existing ? existing.getAttribute('href') || '' : ''; input.setAttribute('aria-label', input.placeholder);
-      const apply = document.createElement('button'); apply.type = 'button'; apply.className = 'edit-done'; apply.textContent = t('Apply', '应用');
-      bar.append(back, input, apply);
-      if (existing) { const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'edit-link-remove'; remove.textContent = t('Remove link', '移除链接'); bar.append(remove); remove.addEventListener('mousedown', e => e.preventDefault()); remove.addEventListener('click', () => { restore(); run('unlink'); build(); refresh(); }); }
-      input.focus(); input.select();
-      const restore = () => { selection.removeAllRanges(); selection.addRange(range); content.focus(); };
-      const finish = () => { const href = safeHref(input.value); restore(); if (href) run('createLink', href); else if (existing || !input.value.trim()) run('unlink'); build(); refresh(); };
-      back.addEventListener('mousedown', e => e.preventDefault());
-      back.addEventListener('click', () => { restore(); build(); refresh(); });
+      pendingLink = { range, existing };
+      if (document.documentElement.dataset.nativeFormat === 'true' && window.NativeFormat && typeof NativeFormat.openLinkPopover === 'function') {
+        NativeFormat.openLinkPopover({ href, existing: !!existing });
+        return;
+      }
+      const popover = document.createElement('div');
+      popover.className = 'edit-link-popover';
+      popover.setAttribute('role', 'dialog');
+      popover.setAttribute('aria-label', t('Insert link', '插入链接'));
+      const leading = document.createElement('span');
+      leading.className = 'edit-link-icon';
+      leading.setAttribute('aria-hidden', 'true');
+      leading.innerHTML = icon('link');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = t('Paste or enter a link', '粘贴或输入链接');
+      input.value = href;
+      input.setAttribute('aria-label', input.placeholder);
+      const apply = document.createElement('button');
+      apply.type = 'button';
+      apply.className = 'edit-link-apply';
+      apply.textContent = t('Apply', '应用');
+      const syncApplyDisabled = () => { apply.disabled = !existing && !input.value.trim(); };
+      syncApplyDisabled();
+      popover.append(leading, input, apply);
+      if (existing) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'edit-link-remove';
+        remove.textContent = t('Remove', '移除');
+        remove.addEventListener('mousedown', e => e.preventDefault());
+        remove.addEventListener('click', () => { removePendingLink(); });
+        popover.append(remove);
+      }
+      document.body.append(popover);
+      linkPopover = popover;
+      positionDomLinkPopover();
+      input.focus();
+      input.select();
+      input.addEventListener('input', syncApplyDisabled);
       apply.addEventListener('mousedown', e => e.preventDefault());
-      apply.addEventListener('click', finish);
+      apply.addEventListener('click', () => { if (!apply.disabled) applyPendingLink(input.value); });
       input.addEventListener('keydown', e => {
         e.stopPropagation();
-        if (e.key === 'Escape') { e.preventDefault(); restore(); build(); refresh(); }
-        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(); }
+        if (e.key === 'Escape') { e.preventDefault(); cancelPendingLink(true); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!apply.disabled) applyPendingLink(input.value); }
       });
+      linkOutsideTimer = setTimeout(() => {
+        if (!linkPopover) return;
+        linkOutsideHandler = e => {
+          if (!linkPopover || linkPopover.contains(e.target)) return;
+          const linkBtn = bar.querySelector('button[data-kind="link"]');
+          if (linkBtn && linkBtn.contains(e.target)) return;
+          cancelPendingLink(false);
+        };
+        document.addEventListener('mousedown', linkOutsideHandler, true);
+      }, 0);
     }
     // ----- 表格 -----（一律经 insertHTML 写入，这样 ⌘Z / ⇧⌘Z 能撤销和重做）
     function topBlock() { let el = currentElement(); while (el && el.parentElement !== content) el = el.parentElement; return el; }
@@ -349,9 +446,10 @@ window.FormatToolbar = (() => {
     // Measure the full toolbar each time, so table tools and translated labels
     // also count. Restore the text as soon as the full layout fits again.
     function layoutBar(target) {
-      if (target.hidden || target.querySelector('input')) return;
+      if (target.hidden) return;
       target.classList.remove('edit-compact-insert');
       target.classList.toggle('edit-compact-insert', target.scrollWidth > target.clientWidth + 1);
+      if (target === bar && linkPopover) positionDomLinkPopover();
     }
     const resizeObserver = window.ResizeObserver ? new ResizeObserver(entries => {
       for (const entry of entries) layoutBar(entry.target);
@@ -377,12 +475,12 @@ window.FormatToolbar = (() => {
       bar.append(done); fitIcons(bar);
     }
     function refresh() {
-      if (bar.querySelector('input') || bar.hidden) return;
+      if (bar.hidden) return;
       if (!bar.firstChild) build();
       fitIcons(bar);
       const enabled = name => { try { return document.queryCommandEnabled(name); } catch (e) { return true; } };
       const active = { bold: !!inside('strong, b'), italic: !!inside('em, i'), strike: !!inside('s, del, strike'),
-        code: !!inside('code'), link: !!inside('a'), ul: !!inside('ul'), ol: !!inside('ol'), quote: !!inside('blockquote'), task: !!inside('li[data-task]') };
+        code: !!inside('code'), link: !!pendingLink || !!inside('a'), ul: !!inside('ul'), ol: !!inside('ol'), quote: !!inside('blockquote'), task: !!inside('li[data-task]') };
       const off = blocked();
       for (const button of bar.querySelectorAll('button')) {
         const kind = button.dataset.kind;
@@ -403,7 +501,7 @@ window.FormatToolbar = (() => {
     }
     let leaveTimer = 0;
     function hide() {
-      closeMenu(); hideTip(); editing = false; document.body.classList.remove('is-editing');
+      closeMenu(); hideTip(); cancelPendingLink(false); editing = false; document.body.classList.remove('is-editing');
       if (bar.hidden) return;
       const calm = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       if (!calm) { bar.hidden = true; bar.textContent = ''; return; }
@@ -437,18 +535,18 @@ window.FormatToolbar = (() => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.key.length > 1 && !['Enter', 'Backspace', 'Delete'].includes(e.key)) return;
       if (!editing) show();
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && (editing || !bar.hidden) && !document.querySelector('.modal-overlay.visible, .find-bar.visible, .goto-overlay:not([hidden])')) leave(true); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && (editing || !bar.hidden) && !document.querySelector('.modal-overlay.visible, .find-bar.visible, .goto-overlay:not([hidden]), .edit-link-popover')) leave(true); });
     const findBar = document.getElementById('findBar');
     content.addEventListener('focusout', () => setTimeout(() => {
       const a = document.activeElement;
       // Find is part of the current editing context: moving focus there must
       // not dismiss a toolbar which was already open.
-      if (a && (content.contains(a) || bar.contains(a) || findBar.contains(a))) return;
+      if (a && (content.contains(a) || bar.contains(a) || (linkPopover && linkPopover.contains(a)) || findBar.contains(a))) return;
       if (!pinned) hide(); else editing = false;
     }, 0));
     findBar.addEventListener('focusout', () => setTimeout(() => {
       const a = document.activeElement;
-      if (a && (content.contains(a) || bar.contains(a) || findBar.contains(a))) return;
+      if (a && (content.contains(a) || bar.contains(a) || (linkPopover && linkPopover.contains(a)) || findBar.contains(a))) return;
       if (!pinned) hide(); else editing = false;
     }, 0));
     document.addEventListener('selectionchange', () => { if (!bar.hidden) setTimeout(refresh, 40); });
@@ -670,7 +768,7 @@ window.FormatToolbar = (() => {
     }
     setupTableControls();
     window.FormatToolbarKit = { icon, fitIcons, CARET, openMenu, closeMenu, addButton, layoutBar, observeBar };
-    return { refresh, bar, safeHref, setPinned, togglePinned, isEditing: () => editing, isPinned: () => pinned, leave };
+    return { refresh, bar, safeHref, setPinned, togglePinned, isEditing: () => editing, isPinned: () => pinned, leave, applyPendingLink, removePendingLink, cancelPendingLink, isLinkEditorOpen: () => !!pendingLink };
   }
   return { create, safeHref };
 })();

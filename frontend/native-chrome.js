@@ -187,7 +187,7 @@ window.NativeChrome = (() => {
   }
   document.addEventListener('keydown', event => {
     if (!active() || event.defaultPrevented || event.isComposing || event.key !== 'Escape' || !editing) return;
-    if (document.querySelector('.modal-overlay.visible, .image-lightbox.visible, .find-bar.visible, .goto-overlay:not([hidden]), .edit-menu')) return;
+    if (document.querySelector('.modal-overlay.visible, .image-lightbox.visible, .find-bar.visible, .goto-overlay:not([hidden]), .edit-menu, .edit-link-popover')) return;
     event.preventDefault(); event.stopImmediatePropagation(); void leave();
   }, true);
   document.addEventListener('click', event => {
