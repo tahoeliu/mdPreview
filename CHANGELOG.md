@@ -2,6 +2,25 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.2] - 2026-12-29
+
+### Fixed
+- Keep update self-checks in the background without a separate Dock icon or stealing focus.
+- Keep hidden WebKit export tasks active where the system supports the scheduling policy, reducing update self-check stalls.
+- Record safe, fixed diagnostic codes for supported installer failures.
+
+## [3.0.1] - 2026-12-29
+
+### Fixed
+- Remove the unintended macOS 26 Liquid Glass capsule around the titlebar document filename by marking the custom document `NSToolbarItem` borderless (`setBordered_(False)`).
+- Eliminate main-body flicker and post-animation horizontal jumps when toggling the native outline sidebar by syncing the expanded sidebar width on startup, replacing temporary GPU layer FLIP (`transform`/`will-change`) with a direct `margin-left` transition, unifying native and web easing (`cubic-bezier(.32,.72,0,1)`, `0.28s`), hiding the sidebar before resetting its layer on close, and removing redundant `WKWebView` repaints.
+- Prevent `applyChromeColor()` from overwriting `--titlebar-h` to `0px` under native chrome, and harden all popups, banners, modals, jump overlays, and the image lightbox against occlusion by the transparent titlebar, floating format bar, and overlay sidebar.
+- Render local images referenced by absolute POSIX paths (e.g., `/path/to/image.png`) by rewriting single-leading-slash paths to `file://` URLs while preserving `data-original-src`.
+
+### Improved
+- Move all update notifications (`.update-bubble` and `.release-notes-notice`) to the bottom-left and unify all floating bubbles, toasts, banners, and menus onto a single macOS 26 Liquid Glass design language in both light and dark modes.
+- Show an immediate "Checking…" state and live update results directly on the Software Update card in native Settings.
+
 ## [3.0.0] - 2026-12-28
 
 ### Added

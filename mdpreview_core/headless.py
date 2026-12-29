@@ -14,6 +14,27 @@ def _has_online_display():
     return status != kCGErrorSuccess or count > 0
 
 
+def _configure_inactive_scheduling(preferences, webkit):
+    """Keep hidden export tasks running when the public API is available."""
+    policy = getattr(webkit, 'WKInactiveSchedulingPolicyNone', None)
+    setter = getattr(preferences, 'setInactiveSchedulingPolicy_', None)
+    if policy is None or not callable(setter):
+        return False
+    try:
+        setter(policy)
+        return True
+    except Exception:
+        return False
+
+
+def _setup_headless_cocoa():
+    # This backend selects Accessory at initialization, before a Dock icon can appear.
+    import webview.platforms
+    from . import headless_cocoa as cocoa
+    sys.modules['webview.platforms.cocoa'] = cocoa
+    webview.platforms.cocoa = cocoa
+
+
 def run(arguments, api_type, resource_path, *, prepare_webview=None):
     if len(arguments) != 3:
         print('headless: expected INPUT OUTPUT FORMAT', file=sys.stderr)
@@ -36,6 +57,8 @@ def run(arguments, api_type, resource_path, *, prepare_webview=None):
     if not _has_online_display():
         print('headless: no macOS display is available to this process. Run mdpreview export from Terminal in a logged-in desktop session.', file=sys.stderr)
         return 2
+    if sys.platform == 'darwin':
+        _setup_headless_cocoa()
     if prepare_webview is not None:
         prepare_webview()
     import webview

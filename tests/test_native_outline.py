@@ -1009,6 +1009,41 @@ class NativeOutlineMockTests(unittest.TestCase):
         self.assertTrue(self.mod.sync(self.window, {'footerText': ''}))
         self.assertTrue(ctrl.footer_button.isHidden())
 
+    def test_ready_js_emits_expanded_width_and_close_hides_before_reset(self):
+        ctrl = self.mod.install(self.browser, self.window, initially_visible=False, notify_web=True)
+        self.assertTrue(ctrl.installed)
+        ready_js = self.webview.evals[0][0]
+        self.assertIn('__nativeOutlineWidth=0.0', ready_js)
+        self.assertIn('__nativeOutlineExpandedWidth=204.0', ready_js)
+
+        ctrl._set_sidebar_visible(True, animate=False)
+        ctrl.sidebar.animator = lambda: ctrl.sidebar
+        events = []
+        orig_set_hidden = ctrl.sidebar.setHidden_
+
+        def track_hidden(flag):
+            events.append(('hidden', bool(flag)))
+            orig_set_hidden(flag)
+
+        ctrl.sidebar.setHidden_ = track_hidden
+        fake_ctx = SimpleNamespace(runAnimationGroup_completionHandler_=lambda run, done: (run(None), done() if done else None))
+
+        def fake_slide(*args, **kwargs):
+            self.assertEqual(kwargs.get('duration'), 0.28)
+            self.assertEqual(kwargs.get('curve'), self.mod.native_motion.EASE_OUT)
+            kwargs['completion']()
+            return True
+
+        def fake_reset(_view):
+            events.append(('reset', None))
+
+        with mock.patch.object(self.mod.AK, 'NSAnimationContext', fake_ctx, create=True), \
+             mock.patch.object(self.mod.native_motion, 'animate_layer_slide', side_effect=fake_slide), \
+             mock.patch.object(self.mod.native_motion, 'reset_layer_slide', side_effect=fake_reset):
+            ctrl._set_sidebar_visible(False, animate=True)
+
+        self.assertEqual(events[:2], [('hidden', True), ('reset', None)])
+
     def test_chrome_install_hook_ordering_and_mdpreview_bridge(self):
         import mdPreview as app
 

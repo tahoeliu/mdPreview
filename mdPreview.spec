@@ -31,6 +31,7 @@ a = Analysis(
         ('VERSION', '.'),
         ('CHANGELOG.md', '.'),
         ('THIRD_PARTY_NOTICES.md', '.'),
+        ('mdpreview_core/PYWEBVIEW_LICENSE.txt', '.'),
         ('packaging/release-policy.json', '.'),
         ('vendor', 'vendor'),
         ('packaging/icons/app_icon.icns', '.'),
@@ -136,6 +137,9 @@ app = BUNDLE(
     codesign_identity=CODESIGN_IDENTITY,
     entitlements_file=ENTITLEMENTS_FILE,
     info_plist={
+        # Start as an accessory so headless self-checks never briefly register a Dock icon.
+        # The normal Cocoa UI explicitly switches to Regular on initialization.
+        'LSUIElement': True,
         'CFBundleName': 'mdPreview',
         'CFBundleDisplayName': 'mdPreview',
         'CFBundleShortVersionString': SHORT_VERSION,

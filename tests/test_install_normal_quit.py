@@ -661,5 +661,18 @@ class NormalQuitInstallerTests(unittest.TestCase):
             helper._Parent(self.plan)
 
 
+
+class FailureDiagnosticTests(unittest.TestCase):
+    def test_only_fixed_codes_are_recorded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder).resolve() / 'install.log'
+            plan = {'nonce': 'test', 'transactionNonce': 'test', 'log': str(path)}
+            helper._note(plan, 'failed-old-preserved', RuntimeError('prepared-application-selfcheck-timeout'))
+            self.assertEqual(private_read(path)['errorCode'], 'prepared-application-selfcheck-timeout')
+            helper._note(plan, 'failed-old-preserved', RuntimeError('/private/document'))
+            data = private_read(path)
+            self.assertIsNone(data['errorCode'])
+            self.assertNotIn('/private/document', json.dumps(data))
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -2548,8 +2548,17 @@ class MarkdownAPI:
     def get_chrome_color(self):
         """Tells the page how tall the (transparent) title bar is, so its top bar and outline start below the traffic lights.
         AppKit work happens on the main thread; this call only schedules it and returns the last known height."""
-        if not HAS_COCOA or getattr(self.window, '_native_chrome_delegate', None):
+        if not HAS_COCOA:
             return {'overlay': False, 'height': 0}
+        delegate = getattr(self.window, '_native_chrome_delegate', None)
+        if delegate is not None:
+            try:
+                from mdpreview_core import native_chrome
+                ns_win = getattr(getattr(delegate, 'browser', None), 'window', None)
+                h = int(round(native_chrome._titlebar_height(ns_win))) if ns_win is not None else 40
+            except Exception:
+                h = 40
+            return {'overlay': True, 'height': h}
         try:
             from PyObjCTools import AppHelper
             ref = _get_target_window()
@@ -5048,6 +5057,12 @@ def _broadcast_update(state=None):
             run_body(window, code)
         except Exception:
             logging.warning('[update] stage=feedback code=bridge-failed')
+    if HAS_COCOA:
+        try:
+            from mdpreview_core import native_settings
+            native_settings.notify_update_state(state)
+        except Exception:
+            pass
 
 
 def _update_change(**patch):

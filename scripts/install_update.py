@@ -687,9 +687,14 @@ def _stop(process):
 def _note(plan, state, error=None):
     # 日志失败不阻止回退；不记录文档或未筛选的异常消息。
     try:
+        # Only fixed local codes are persisted; exception text can contain paths or data.
+        allowed = {'prepared-application-selfcheck-failed', 'prepared-application-selfcheck-timeout',
+                   'parent-exited-before-armed', 'parent-exited-without-commit',
+                   'parent-commit-exit-timeout', 'installation-aborted'}
+        code = str(error) if error is not None and str(error) in allowed else None
         private_write(plan['log'], {'nonce': plan['transactionNonce'], 'state': state,
                                     'errorType': type(error).__name__ if error else None,
-                                    'pendingPreserved': True})
+                                    'errorCode': code, 'pendingPreserved': True})
     except Exception:
         pass
 

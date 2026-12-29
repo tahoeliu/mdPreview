@@ -26,6 +26,7 @@ window.renderFragment = async function (markdown) {
 // The top bar takes the system's title-bar colour so the two read as one piece (also when the window is not focused).
 window.applyChromeColor = function () {
   try {
+    if (document.documentElement.dataset.nativeChrome === 'true') return;
     if (!(window.Bridge && Bridge.ready())) return;
     Bridge.call('get_chrome_color').then(r => {
       const h = r && r.overlay ? r.height : 0;

@@ -17,7 +17,10 @@ window.DocumentOutline = {
 
     let nativeOutlineActive = false;
     let nativeSidebarWidth = Number.isFinite(window.__nativeOutlineWidth) ? window.__nativeOutlineWidth : 0;
-    let lastExpandedNativeWidth = nativeSidebarWidth > 0 ? nativeSidebarWidth : 221;
+    const initialExpanded = Number(window.__nativeOutlineExpandedWidth);
+    let lastExpandedNativeWidth = (Number.isFinite(initialExpanded) && initialExpanded > 0)
+      ? initialExpanded
+      : (nativeSidebarWidth > 0 ? nativeSidebarWidth : 204);
     let cachedNativeHeadings = [];
     let lastNativeHeadingsKey = null;
     let lastNativeActiveId = undefined;
@@ -91,9 +94,14 @@ window.DocumentOutline = {
     function setNativeSidebarWidth(width) {
       const w = Number(width);
       if (!Number.isFinite(w) || w < 0) return;
+      const hasToc = document.body.classList.contains('has-toc');
+      const prevEffective = hasToc ? (nativeSidebarWidth > 0 ? nativeSidebarWidth : lastExpandedNativeWidth) : 0;
       nativeSidebarWidth = w;
       if (w > 0) lastExpandedNativeWidth = w;
-      if (isNativeOutlineActive()) updateTocAwarePageLayout();
+      const ew = Number(window.__nativeOutlineExpandedWidth);
+      if (Number.isFinite(ew) && ew > 0) lastExpandedNativeWidth = ew;
+      const nextEffective = hasToc ? (nativeSidebarWidth > 0 ? nativeSidebarWidth : lastExpandedNativeWidth) : 0;
+      if (isNativeOutlineActive() && Math.abs(nextEffective - prevEffective) > 0.5) updateTocAwarePageLayout();
     }
 
     function currentFooterText() {
@@ -139,6 +147,8 @@ window.DocumentOutline = {
     }
 
     function tryActivateNativeOutline(width) {
+      const ew = Number(window.__nativeOutlineExpandedWidth);
+      if (Number.isFinite(ew) && ew > 0) lastExpandedNativeWidth = ew;
       if (width !== undefined) setNativeSidebarWidth(width);
       if (!window.__nativeOutlineAvailable || !getNativeOutlineApi()) return false;
       const wasActive = nativeOutlineActive && document.documentElement.dataset.nativeOutline === 'true';
@@ -311,9 +321,14 @@ window.DocumentOutline = {
       const toc = document.getElementById('tocSidebar');
       const page = document.getElementById('page');
       const show = !!visible;
-      const shouldGlide = !!(document.body.classList.contains('has-toc') !== show && setTocVisible.animate && page);
+      const animate = !!setTocVisible.animate;
+      setTocVisible.animate = false;
+      const shouldGlide = !!(document.body.classList.contains('has-toc') !== show && animate && page);
       const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      const prevLeft = (shouldGlide && !reduceMotion) ? page.getBoundingClientRect().left : 0;
+      const prevRect = (shouldGlide && !reduceMotion) ? page.getBoundingClientRect() : null;
+      if (setTocVisible.timer) { clearTimeout(setTocVisible.timer); setTocVisible.timer = 0; }
+      if (typeof setTocVisible.cleanup === 'function') { setTocVisible.cleanup(); setTocVisible.cleanup = null; }
+      if (shouldGlide && !reduceMotion) document.body.classList.add('toc-animating');
       toc.classList.toggle('hidden', !show);
       const changed = document.body.classList.contains('has-toc') !== show;
       const wrap = (changed && !state.isSource && !setTocVisible.suppressAnchor) ? document.querySelector('.scroll-wrap') : null;
@@ -334,22 +349,33 @@ window.DocumentOutline = {
           if (Math.abs(delta) > 0.5) wrap.scrollTop += delta;
         }
       }
-      if (shouldGlide && !reduceMotion) {
-        const dx = Math.round(prevLeft - page.getBoundingClientRect().left);
-        if (Math.abs(dx) > 1) {
+      if (shouldGlide && !reduceMotion && prevRect) {
+        const nextRect = page.getBoundingClientRect();
+        const dx = Math.abs(nextRect.left - prevRect.left);
+        const dw = Math.abs(nextRect.width - prevRect.width);
+        if (dx <= 1) {
           document.body.classList.remove('toc-animating');
-          page.style.transform = 'translate3d(' + dx + 'px,0,0)';
-          void page.offsetWidth;
-          document.body.classList.add('toc-animating');
-          page.style.transform = '';
-          clearTimeout(setTocVisible.timer);
-          setTocVisible.timer = setTimeout(() => {
+          if (dw > 1 && window.Folding) Folding.place();
+        } else {
+          let finished = false;
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            if (setTocVisible.timer) { clearTimeout(setTocVisible.timer); setTocVisible.timer = 0; }
+            page.removeEventListener('transitionend', onEnd);
+            if (setTocVisible.cleanup === finish) setTocVisible.cleanup = null;
             document.body.classList.remove('toc-animating');
-            if (window.Folding) Folding.place();
-          }, 340);
+            if (dw > 1 && window.Folding) Folding.place();
+          };
+          const onEnd = (e) => {
+            if (e.target === page && e.propertyName === 'margin-left') finish();
+          };
+          setTocVisible.cleanup = finish;
+          page.addEventListener('transitionend', onEnd);
+          setTocVisible.timer = setTimeout(finish, 320);
         }
       }
-      pushNativeOutlineState({ sidebar: show }, !!setTocVisible.animate);
+      pushNativeOutlineState({ sidebar: show }, animate);
     }
 
     function cancelViewportAnchor() {
