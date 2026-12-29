@@ -226,6 +226,23 @@ class NativeSettingsRealAppKitTests(unittest.TestCase):
             opened_urls = []
             ctrl._open_url = lambda url: opened_urls.append(url)
             ctrl.performCheckUpdates_(None)
+            ctrl.select_tab('about')
+            self.assertIsNotNone(ctrl._update_btn)
+            self.assertIsNotNone(ctrl._update_sub_label)
+            ctrl.performCheckUpdates_(None)
+            self.assertFalse(bool(ctrl._update_btn.isEnabled()))
+            self.assertEqual(str(ctrl._update_btn.title()), 'Checking…')
+            self.assertEqual(str(ctrl._update_sub_label.stringValue()), 'Checking for updates…')
+            native_settings._controller = ctrl
+            try:
+                from unittest import mock
+                with mock.patch.object(native_settings.AppHelper, 'callAfter', side_effect=lambda fn: fn()):
+                    native_settings.notify_update_state({'phase': 'idle', 'detail': "You're up to date!"})
+            finally:
+                native_settings._controller = None
+            self.assertTrue(bool(ctrl._update_btn.isEnabled()))
+            self.assertEqual(str(ctrl._update_btn.title()), 'Check for Updates…')
+            self.assertEqual(str(ctrl._update_sub_label.stringValue()), "You're up to date!")
             ctrl.performOpenGitHub_(None)
             ctrl.performOpenWebsite_(None)
             self.assertEqual(len(opened_urls), 2)

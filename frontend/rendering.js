@@ -279,11 +279,21 @@ window.MarkdownRendering = {
     }
 
     function rewriteRelativeImages(container) {
-      if (!state.filePath || state.filePath === 'Untitled.md') return;
-      const base = state.filePath.split('/').slice(0, -1).map(encodeURIComponent).join('/');
+      const hasDocBase = state.filePath && state.filePath !== 'Untitled.md';
+      const base = hasDocBase ? state.filePath.split('/').slice(0, -1).map(encodeURIComponent).join('/') : '';
       container.querySelectorAll('img[src]').forEach((img) => {
         const src = img.getAttribute('src') || '';
-        if (!src || /^(https?:|file:|data:|\/)/i.test(src)) return;
+        if (!src || /^(https?:|file:|data:|\/\/)/i.test(src)) return;
+        if (src.startsWith('/')) {
+          const encoded = src.split('/').map((seg) => {
+            try { return encodeURIComponent(decodeURIComponent(seg)); }
+            catch (e) { return encodeURIComponent(seg); }
+          }).join('/');
+          img.src = 'file://' + encoded;
+          img.setAttribute('data-original-src', src);
+          return;
+        }
+        if (!hasDocBase) return;
         img.src = 'file://' + base + '/' + src.replace(/^\.\//, '');
         img.setAttribute('data-original-src', src);
       });

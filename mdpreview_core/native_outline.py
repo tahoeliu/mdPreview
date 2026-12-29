@@ -110,16 +110,22 @@ def _build_sidebar_sync_js(visible):
             f"if(!!(t&&!t.classList.contains('hidden'))!=={'true' if visible else 'false'})toggleToc();}})()")
 
 
-def _build_ready_js(width):
+def _build_ready_js(width, expanded_width=None):
     w = round(float(width), 2)
+    ew = round(float(expanded_width if expanded_width is not None else width), 2)
     return (f"(()=>{{window.__nativeOutlineAvailable=true;window.__nativeOutlineWidth={w};"
+            f"window.__nativeOutlineExpandedWidth={ew};"
             f"if(typeof window.__nativeOutlineActivate==='function')window.__nativeOutlineActivate({w});"
             f"else window.dispatchEvent(new CustomEvent('native-outline-ready',{{detail:{{width:{w}}}}}));}})()")
 
 
-def _build_width_js(width):
+def _build_width_js(width, expanded_width=None):
     w = round(float(width), 2)
-    return (f"(()=>{{window.__nativeOutlineWidth={w};"
+    ew_js = ''
+    if expanded_width is not None and float(expanded_width) > 0:
+        ew = round(float(expanded_width), 2)
+        ew_js = f'window.__nativeOutlineExpandedWidth={ew};'
+    return (f"(()=>{{window.__nativeOutlineWidth={w};{ew_js}"
             f"if(typeof window.__nativeOutlineSetWidth==='function')window.__nativeOutlineSetWidth({w});}})()")
 
 
@@ -509,7 +515,7 @@ class MDPreviewOutlineController(NSObject):
             return False
         w = round(self.sidebar_width(), 2)
         self._last_reported_width = w
-        self.browser.webview.evaluateJavaScript_completionHandler_(_build_ready_js(w), None)
+        self.browser.webview.evaluateJavaScript_completionHandler_(_build_ready_js(w, self._clamped_width()), None)
         return True
     @objc.python_method
     def _set_web_animating(self, flag):
@@ -528,7 +534,7 @@ class MDPreviewOutlineController(NSObject):
         w = round(self.sidebar_width(), 2)
         if w != self._last_reported_width:
             self._last_reported_width = w
-            self.browser.webview.evaluateJavaScript_completionHandler_(_build_width_js(w), None)
+            self.browser.webview.evaluateJavaScript_completionHandler_(_build_width_js(w, self._clamped_width()), None)
     @objc.python_method
     def _clear_refs(self):
         for owner in (self.pywebview_window, self.browser):
@@ -753,11 +759,11 @@ class MDPreviewOutlineController(NSObject):
         if visible:
             self._layout_container()
             self.sidebar.setHidden_(False)
-            duration = 0.32
+            duration = 0.28
             from_dx, to_dx = -28.0, 0.0
             from_alpha, to_alpha = 0.0, rest_alpha
         else:
-            duration = 0.26
+            duration = 0.28
             from_dx, to_dx = 0.0, -24.0
             from_alpha, to_alpha = rest_alpha, 0.0
 
@@ -765,8 +771,8 @@ class MDPreviewOutlineController(NSObject):
             if self._anim_token != token or not self.installed:
                 return
             self._animating = False
-            native_motion.reset_layer_slide(self.sidebar)
             self.sidebar.setHidden_(not visible)
+            native_motion.reset_layer_slide(self.sidebar)
             self.sidebar.setFrame_(shown_frame)
             if hasattr(self.sidebar, 'setAlphaValue_'):
                 self.sidebar.setAlphaValue_(rest_alpha)
@@ -784,7 +790,7 @@ class MDPreviewOutlineController(NSObject):
             from_alpha=from_alpha,
             to_alpha=to_alpha,
             duration=duration,
-            curve=(0.22, 1.0, 0.36, 1.0),
+            curve=native_motion.EASE_OUT,
             completion=finish,
         )
         if used_layer:
@@ -805,7 +811,7 @@ class MDPreviewOutlineController(NSObject):
             if hasattr(self.sidebar, 'setAlphaValue_'):
                 native_motion.anim(self.sidebar, use_anim).setAlphaValue_(end_alpha)
 
-        native_motion.animate(duration, run, finish, allow_animate=True, curve=(0.22, 1.0, 0.36, 1.0))
+        native_motion.animate(duration, run, finish, allow_animate=True, curve=native_motion.EASE_OUT)
 
     @objc.python_method
     def _apply_sanitized(self, safe, animate=True):
@@ -868,15 +874,12 @@ class MDPreviewOutlineController(NSObject):
         return True
     @objc.python_method
     def _invalidate_sidebar_transition(self):
-        # A WKWebView can keep the old split divider in its backing contents after
-        # collapsing the sidebar. Repaint split view, right pane, and webview.
+        # Repaint the container and right-pane host after collapsing the sidebar,
+        # without forcing a redundant WKWebView backing-store redraw.
         self.split_view.setNeedsDisplay_(True)
         pane = self.right_pane_view()
         if pane is not None:
             pane.setNeedsDisplay_(True)
-        wv = getattr(self.browser, 'webview', None)
-        if wv is not None and wv is not pane:
-            wv.setNeedsDisplay_(True)
     @objc.python_method
     def sync(self, state):
         if (safe := _sanitize_state(state)) is None:

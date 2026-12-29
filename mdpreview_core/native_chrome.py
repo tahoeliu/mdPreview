@@ -606,6 +606,8 @@ class MDPreviewChromeDelegate(NSObject):
             self.title_field = label
             self.document_item = item
             item.setView_(container)
+            if hasattr(item, 'setBordered_'):
+                item.setBordered_(False)
             self._update_document_control()
         else:
             symbol, en, zh, _ = _ACTIONS[identifier]

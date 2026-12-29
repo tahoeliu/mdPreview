@@ -809,8 +809,9 @@ class _SettingsActionButton(AK.NSButton):
         b = self.bounds()
         w, h = float(b.size.width), float(b.size.height)
         variant = getattr(self, '_variant', 'accent')
-        hovered = bool(getattr(self, '_hovered', False))
-        pressed = bool(getattr(self, '_pressed', False))
+        enabled = bool(self.isEnabled())
+        hovered = enabled and bool(getattr(self, '_hovered', False))
+        pressed = enabled and bool(getattr(self, '_pressed', False))
         path = AK.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(b, 7.5, 7.5)
         op = getattr(AK, 'NSCompositingOperationSourceOver', 2)
         ctx = AK.NSGraphicsContext.currentContext() if hasattr(AK, 'NSGraphicsContext') else None
@@ -819,15 +820,17 @@ class _SettingsActionButton(AK.NSButton):
             ctx.setCompositingOperation_(op)
         if variant == 'accent':
             alpha = 0.22 if pressed else (0.16 if hovered else 0.11)
+            if not enabled:
+                alpha *= 0.5
             p['switch_on'].colorWithAlphaComponent_(alpha).setFill()
             path.fill()
-            ink = p['switch_on']
+            ink = p['switch_on'].colorWithAlphaComponent_(0.5) if not enabled else p['switch_on']
         else:
             alpha = 0.10 if pressed else (0.06 if hovered else 0.0)
             if alpha > 0.0:
                 p['ink_primary'].colorWithAlphaComponent_(alpha).setFill()
                 path.fill()
-            ink = p['ink_secondary']
+            ink = p['ink_secondary'].colorWithAlphaComponent_(0.5) if not enabled else p['ink_secondary']
         if ctx is not None:
             AK.NSGraphicsContext.restoreGraphicsState()
         title = str(self.title() or '')
@@ -891,6 +894,9 @@ class MDPreviewSettingsController(NSObject):
         self._palette = _make_palette()
         self._win_anim_token = 0
         self._tab_anim_token = 0
+        self._update_btn = None
+        self._update_sub_label = None
+        self._update_state = getattr(self, '_update_state', None)
         self.window = None
         self.root_view = None
         self.sidebar = None
@@ -1115,13 +1121,17 @@ class MDPreviewSettingsController(NSObject):
     def _add_row_text(self, card, title, subtitle, row_y, row_h, right_reserve=160.0):
         tw = CARD_WIDTH - 2.0 * CARD_PAD - right_reserve
         if subtitle:
-            card.addSubview_(_label(title, NSMakeRect(CARD_PAD, row_y + 11.0, tw, 18.0),
-                                    size=13.5, weight=0.0, color=self._palette['ink_primary']))
-            card.addSubview_(_label(subtitle, NSMakeRect(CARD_PAD, row_y + 32.0, tw, 16.0),
-                                    size=12.0, weight=0.0, color=self._palette['ink_muted']))
-        else:
-            card.addSubview_(_label(title, NSMakeRect(CARD_PAD, row_y + (row_h - 18.0) / 2.0, tw, 18.0),
-                                    size=13.5, weight=0.0, color=self._palette['ink_primary']))
+            t_lbl = _label(title, NSMakeRect(CARD_PAD, row_y + 11.0, tw, 18.0),
+                           size=13.5, weight=0.0, color=self._palette['ink_primary'])
+            s_lbl = _label(subtitle, NSMakeRect(CARD_PAD, row_y + 32.0, tw, 16.0),
+                           size=12.0, weight=0.0, color=self._palette['ink_muted'])
+            card.addSubview_(t_lbl)
+            card.addSubview_(s_lbl)
+            return t_lbl, s_lbl
+        t_lbl = _label(title, NSMakeRect(CARD_PAD, row_y + (row_h - 18.0) / 2.0, tw, 18.0),
+                       size=13.5, weight=0.0, color=self._palette['ink_primary'])
+        card.addSubview_(t_lbl)
+        return t_lbl, None
 
     @objc.python_method
     def _add_segmented(self, card, section, key, title, subtitle, choices, current, row_y, row_h):
@@ -1359,10 +1369,14 @@ class MDPreviewSettingsController(NSObject):
             up_btn._hovered = False
             up_btn._pressed = False
             c_up.addSubview_(up_btn)
-            self._add_row_text(
+            _, sub_lbl = self._add_row_text(
                 c_up, t('Software Update', '软件更新'),
                 t('Check whether a newer version is available.', '检查是否有可用新版本。'),
                 0.0, 64.0, right_reserve=up_w + 18.0)
+            self._update_btn = up_btn
+            self._update_sub_label = sub_lbl
+            if isinstance(self._update_state, dict):
+                self._apply_update_ui(self._update_state)
             y += 64.0 + 24.0
 
             y = self._add_section(self.detail_container, t('Resources', '相关链接'), y)
@@ -1407,7 +1421,76 @@ class MDPreviewSettingsController(NSObject):
         if self.window is not None and controls and hasattr(self.window, 'setInitialFirstResponder_'):
             self.window.setInitialFirstResponder_(controls[0])
 
+    @objc.python_method
+    def _apply_update_ui(self, state):
+        if not isinstance(state, dict):
+            return
+        t = self._translate
+        phase = str(state.get('phase') or 'idle')
+        version = str(state.get('version') or '')
+        progress = state.get('progress')
+        detail = str(state.get('detail') or '').strip()
+        error = str(state.get('error') or '').strip()
+        if phase == 'checking':
+            btn_title = t('Checking…', '检查中…')
+            enabled = False
+            sub_text = t('Checking for updates…', '正在检查更新…')
+            sub_color = self._palette['ink_muted']
+        elif phase == 'downloading':
+            btn_title = t('Downloading…', '下载中…')
+            enabled = False
+            if isinstance(progress, (int, float)) and version:
+                sub_text = t(f'Downloading {version} ({int(progress)}%)…', f'正在下载 {version}（{int(progress)}%）…')
+            elif version:
+                sub_text = t(f'Downloading {version}…', f'正在下载 {version}…')
+            else:
+                sub_text = t('Downloading update…', '正在下载更新…')
+            sub_color = self._palette['ink_muted']
+        elif phase in ('preparing', 'installing'):
+            btn_title = t('Preparing…', '准备中…')
+            enabled = False
+            sub_text = t('Preparing update…', '正在准备更新…')
+            sub_color = self._palette['ink_muted']
+        elif phase == 'ready':
+            btn_title = t('Check Again', '重新检查')
+            enabled = True
+            sub_text = (t(f'Version {version} is ready to install.', f'版本 {version} 已就绪，可安装。')
+                        if version else t('Update is ready to install.', '更新已就绪，可安装。'))
+            sub_color = self._palette['switch_on']
+        elif phase == 'failed':
+            btn_title = t('Retry', '重试')
+            enabled = True
+            sub_text = error or t('Update check failed.', '检查更新失败。')
+            sub_color = self._palette['ink_primary']
+        else:
+            btn_title = t('Check for Updates…', '检查更新…')
+            enabled = True
+            sub_text = detail or t('Check whether a newer version is available.', '检查是否有可用新版本。')
+            sub_color = self._palette['ink_primary'] if detail else self._palette['ink_muted']
+
+        btn = getattr(self, '_update_btn', None)
+        btn_w = max(96.0, _measure_text(btn_title, 12.5, 0.23) + 28.0)
+        if btn is not None:
+            btn.setTitle_(btn_title)
+            btn.setEnabled_(enabled)
+            btn.setFrame_(NSMakeRect(CARD_WIDTH - CARD_PAD - btn_w, 17.0, btn_w, 30.0))
+            btn.setNeedsDisplay_(True)
+        sub_lbl = getattr(self, '_update_sub_label', None)
+        if sub_lbl is not None:
+            tw = max(40.0, CARD_WIDTH - 2.0 * CARD_PAD - (btn_w + 18.0))
+            sub_lbl.setFrame_(NSMakeRect(CARD_PAD, 32.0, tw, 16.0))
+            sub_lbl.setStringValue_(sub_text)
+            sub_lbl.setTextColor_(sub_color)
+
+    @objc.python_method
+    def sync_update_state(self, state):
+        if not isinstance(state, dict):
+            return
+        self._update_state = dict(state)
+        self._apply_update_ui(self._update_state)
+
     def performCheckUpdates_(self, sender):
+        self.sync_update_state({'phase': 'checking'})
         if callable(self._on_check_updates):
             self._on_check_updates()
 
@@ -1470,3 +1553,11 @@ def show(get_settings, set_settings, get_output, set_output, on_applied=None,
         )
         _controller.show_window()
     AppHelper.callAfter(open_now)
+
+
+def notify_update_state(state):
+    """Push live update-check status into the open Settings window, if any."""
+    if not isinstance(state, dict) or _controller is None:
+        return
+    snapshot = dict(state)
+    AppHelper.callAfter(lambda: _controller.sync_update_state(snapshot) if _controller is not None else None)

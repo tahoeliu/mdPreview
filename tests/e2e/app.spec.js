@@ -133,10 +133,13 @@ test('frontmatter closes on a whole delimiter line and preserves the closing mar
 });
 test('relative image URLs escape special characters in the document directory', async ({page}) => {
   await page.evaluate(() => loadContent('/tmp/Design #2? 100%/doc.md',
-    '![Local](assets/a%20b.png)\n\n![Missing]()', 720, false, false));
+    '![Local](assets/a%20b.png)\n\n![Abs](</tmp/Design #2/a b.png>)\n\n![Missing]()', 720, false, false));
   const image = page.locator('#content img[alt="Local"]');
   await expect(image).toHaveAttribute('src', 'file:///tmp/Design%20%232%3F%20100%25/assets/a%20b.png');
   await expect(image).toHaveAttribute('data-original-src', 'assets/a%20b.png');
+  const absImage = page.locator('#content img[alt="Abs"]');
+  await expect(absImage).toHaveAttribute('src', 'file:///tmp/Design%20%232/a%20b.png');
+  await expect(absImage).toHaveAttribute('data-original-src', '/tmp/Design #2/a b.png');
   await expect(page.locator('#content img[alt="Missing"]')).toHaveAttribute('src', '');
 });
 test('preview toolbar inserts a local image into a saved document', async ({page}) => {

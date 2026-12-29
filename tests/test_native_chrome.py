@@ -117,6 +117,7 @@ class NativeChromeTests(unittest.TestCase):
             label.setHidden_.assert_called_with(False)
             container.addSubview_.assert_called_once_with(label)
             item.setView_.assert_called_once_with(container)
+            item.setBordered_.assert_called_once_with(False)
 
             # Verify vertical centering inside the 28pt toolbar container.
             label.fittingSize.return_value = SimpleNamespace(width=120.0, height=17.0)
