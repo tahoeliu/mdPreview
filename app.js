@@ -142,11 +142,13 @@ var {
   function sanitizeMermaidSvg(svg) { return MarkdownPipeline.cleanSVG(svg); }
 
   function assertMermaidSafe(source) {
-    // 保守限定旧式无资源语法；拒绝所有扩展属性、HTML、实体/转义及配置指令。
-    // 不尝试用URL正则理解Mermaid/YAML：未知语法安全失败，避免render内部先请求。
+    // Keep resource-bearing syntax out before Mermaid can render it. Ordinary
+    // arrowheads, label punctuation and literal line breaks are not resources.
     const text = String(source).normalize('NFKC');
+    const syntax = text.replace(/<+(?=[-=.]{2,})/g, '').replace(/\\n/g, '');
     if (text.trimStart().startsWith('---') || text.includes('%%{') || text.replace(/\s/g,'').toLowerCase().includes('url(') ||
-        [...text].some(char => ['@','<','&','\\','!'].includes(char)))
+        /&(?:#|[a-z][a-z0-9]*;)|#(?:x[0-9a-f]+|[0-9]+);|!\s*\[/i.test(text) ||
+        [...syntax].some(char => ['@','<','\\'].includes(char)))
       throw new Error('Mermaid 外部资源或扩展语法已禁用 (blocked)');
   }
 
@@ -237,7 +239,7 @@ var {
 var {
   appendParsedMarkdown, finalizeRenderedMarkdown, ensureBlockCaretLandingZones, createRenderCaretSpacer, 
   placeCaretInRenderSpacer, placeCaretAtSafeRenderedLanding, documentLanguage, renderMarkdown, 
-  toggleFrontmatter, rewriteRelativeImages, protectComplexBlocks,
+  toggleFrontmatter, rewriteRelativeImages, protectComplexBlocks, postProcessPastedContent,
 } = MarkdownRendering.create({
   document,
   window,
@@ -487,7 +489,7 @@ var {
   unwrapElement, normalizePastedHtml, checkPasteQuality, showPasteQualityWarning, blockifyForInsert, 
   insertMdAtSourceCaret, mapRenderedCaretToSourceOffset, estimateSourceOffsetByBlockOrder, 
   findNthOccurrenceSourceOffset, firstMeaningfulLine, placeCaretNearRenderedText, pasteMdIntoRendered, 
-  compactRenderedHtml, restoreRenderedSelection, pasteAsMarkdown,
+  compactRenderedHtml, captureRenderedSelection, restoreRenderedSelection, pasteAsMarkdown,
 } = MarkdownPaste.create({
   document,
   window,
@@ -505,6 +507,7 @@ var {
   balanceTableColumns: (...args) => balanceTableColumns(...args),
   rewriteRelativeImages: (...args) => rewriteRelativeImages(...args),
   markRenderedContentEdited: (...args) => markRenderedContentEdited(...args),
+  postProcessPastedContent: (...args) => postProcessPastedContent(...args),
   documentSession,
   state: {
     get isSource() { return isSource; },
@@ -541,6 +544,7 @@ var {
   buildRichText: (...args) => buildRichText(...args),
   copyTextToClipboard: (...args) => copyTextToClipboard(...args),
   state: {
+    get remoteImages() { return appSettings.remote_images; },
     get filePath() { return filePath; },
     set filePath(value) { filePath = value; },
     get outputBusy() { return outputBusy; },
@@ -558,6 +562,8 @@ var {
   get turndownService() { return typeof turndownService === 'undefined' ? undefined : turndownService; }
 });
   OutputPrep.configure({
+    captureSession: () => documentSession.snapshot(),
+    isCurrentSession: snapshot => documentSession.isCurrent(snapshot),
     isSource: () => isSource,
     showPreview: showPreviewForCapture,
     restoreSource: restoreSourceMode,
@@ -692,8 +698,8 @@ var {
   document.getElementById('content').addEventListener('click', (e) => {
     // Non-editable rendered content (frontmatter, math, Mermaid, protected
     // blocks, ...): show a transient hint pointing the user to the Source view
-    // instead of silently doing nothing. Editable complex content such as
-    // tables and fenced code blocks reuse the same formatting-safety hint.
+    // instead of silently doing nothing. Editable tables and code blocks do
+    // not need a Source-mode warning on every click or keystroke.
     // NOTE: do NOT exclude [contenteditable="true"] here — closest() walks up
     // to #content (which IS contenteditable="true") and would always match,
     // silently disabling the hint. Editable-vs-not is decided by
@@ -703,17 +709,12 @@ var {
       return;
     }
     if (!isSource && !e.target.closest('button, a, input, select, label, [role="button"]')) {
-      if (getEditableComplexInteractionTarget(e)) {
-        showTableEditHint();
-        return;
-      }
       const ne = findNonEditableAncestor(e.target);
       if (ne) showEditHint(ne);
     }
   });
   document.getElementById('content').addEventListener('beforeinput', (e) => {
     if (isSource) return;
-    if (getEditableComplexInteractionTarget(e)) showTableEditHint();
     // Intercept pastes that arrive through the native Edit-menu path (which
     // does not always fire a DOM paste event) so raw markdown never lands in
     // the rendered view. The in-flight flag collapses this with the paste
@@ -722,9 +723,6 @@ var {
       e.preventDefault();
       pasteAsMarkdown();
     }
-  });
-  document.getElementById('content').addEventListener('input', (e) => {
-    if (!isSource && getEditableComplexInteractionTarget(e)) showTableEditHint();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModal();

@@ -48,7 +48,7 @@ module.exports = async function verifyModules(w) {
   let requested = null;
   const output = w.DocumentOutput.create({ document: w.document, window: w, state: outputState,
     ensureTurndown: async () => {}, ensureLib: async (...args) => { requested = args; },
-    getCurrentMarkdown: () => '# t32', documentSession: { id: 't32' }, buildDocxFromMarkdown: async () => { throw new Error('测试加载失败'); },
+    getCurrentMarkdown: () => '# t32', documentSession: new w.DocumentSession(), buildDocxFromMarkdown: async () => { throw new Error('测试加载失败'); },
     Bridge: { call: async () => ({}) }, OutputPrep: { prepare: async () => () => {} } });
   await assert.rejects(output.exportAsWrite('/tmp/t32.docx', 'docx'), /测试加载失败/);
   assert.equal(outputState.outputBusy, false);

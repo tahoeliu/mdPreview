@@ -389,5 +389,7 @@
   "onboarding.example": "Open Example",
   "Insert link": "Insert link",
   "Paste or enter a link": "Paste or enter a link",
-  "Remove": "Remove"
+  "Remove": "Remove",
+  "Exported with placeholders: ": "Exported with placeholders: ",
+  "A different recovery draft already exists for the destination.": "A different recovery draft already exists for the destination."
 }

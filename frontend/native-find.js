@@ -42,6 +42,10 @@ window.NativeFind = (() => {
     return typeof window.isSource === 'boolean' ? window.isSource : false;
   }
 
+  function canReplace() {
+    return isSourceMode() ? !!document.getElementById('textarea') && !document.getElementById('textarea').readOnly : document.getElementById('content')?.getAttribute('contenteditable') === 'true' && !window.__mdPartialRender;
+  }
+
   function computeTopOffset() {
     if (document.documentElement.dataset.nativeChrome === 'true') {
       const tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--titlebar-h')) || 40;
@@ -93,6 +97,7 @@ window.NativeFind = (() => {
       replace: replaceInput ? replaceInput.value : '',
       countText: countEl ? (countEl.textContent || '') : '',
       hasMatches: !!(nextBtn && !nextBtn.disabled),
+      canReplace: canReplace(),
       disabled: hasBlockingModal(),
       topOffset: computeTopOffset(),
       labels: collectLabels(),
@@ -116,6 +121,7 @@ window.NativeFind = (() => {
       replace: payload.replace,
       countText: payload.countText,
       hasMatches: payload.hasMatches,
+      canReplace: payload.canReplace,
       disabled: payload.disabled,
       topOffset: payload.topOffset,
       labels: payload.labels,
@@ -219,6 +225,10 @@ window.NativeFind = (() => {
       if (next) observer.observe(next, { attributes: true, attributeFilter: ['disabled'] });
       if (prev) observer.observe(prev, { attributes: true, attributeFilter: ['disabled'] });
       if (source) observer.observe(source, { attributes: true, attributeFilter: ['class'] });
+      const content = document.getElementById('content');
+      const textarea = document.getElementById('textarea');
+      if (content) observer.observe(content, { attributes: true, attributeFilter: ['contenteditable'] });
+      if (textarea) observer.observe(textarea, { attributes: true, attributeFilter: ['readonly'] });
       observeOverlay(document.getElementById('modalOverlay'));
       observeOverlay(document.getElementById('imageLightbox'));
       observeOverlay(document.getElementById('gotoOverlay'));
@@ -316,6 +326,7 @@ window.NativeFind = (() => {
 
   function runReplace(all, text) {
     if (hasBlockingModal()) return false;
+    if (!canReplace()) return false;
     const replaceInput = document.getElementById('replaceInput');
     const btn = document.querySelector(`.replace-action[data-replace-all="${all ? 'true' : 'false'}"]`);
     if (!btn) return false;

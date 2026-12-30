@@ -389,5 +389,7 @@
   "Hide word count": "Masquer le compteur de mots",
   "Insert link": "Insérer un lien",
   "Paste or enter a link": "Collez ou saisissez un lien",
-  "Remove": "Supprimer"
+  "Remove": "Supprimer",
+  "Exported with placeholders: ": "Exporté avec des éléments de remplacement : ",
+  "A different recovery draft already exists for the destination.": "Un autre brouillon de récupération existe déjà à cet emplacement."
 }

@@ -1,7 +1,9 @@
 /* 直接构建 OOXML，不使用 HTML altChunk。 */
 window.buildDocxFromMarkdown = async function(markdown, ctx) {
   await ensureLib('vendor/docx.umd.js','docx');
-  const D=window.docx, tokens=MarkdownPipeline.lex(markdown.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,''));
+  const frontmatter=MarkdownPipeline.frontmatter(markdown);
+  const source=frontmatter && ctx.options.hide_frontmatter !== false ? markdown.slice(frontmatter[0].length) : markdown;
+  const D=window.docx, tokens=MarkdownPipeline.lex(source, {renderAlerts:true});
   const font={ascii:'Calibri',hAnsi:'Calibri',eastAsia:'PingFang SC'};
   const size={small:21,normal:22,large:24}[ctx.options.font] || 22;
   // Word 的脚注与引用一一对应：同一定义被多次引用时，每次引用生成独立脚注（内容相同），
@@ -12,12 +14,18 @@ window.buildDocxFromMarkdown = async function(markdown, ctx) {
   const run=(text,style={})=>new D.TextRun({text,font,size,...style});
   const paragraph=(children,opts={})=>new D.Paragraph({children,spacing:{after:120,line:312},...opts});
   const rendered=[...ctx.root.querySelectorAll('.math-inline,.math-block,.mermaid-diagram')];
+  function fallback(token, label) {
+    (ctx.warnings ||= []).push(label);
+    return run(token.raw || token.text || label, {font:'Menlo'});
+  }
   async function graphic(token,math=false) {
+    try {
     const el=rendered.find(e=>math ? (e.dataset.tex===token.text || e.dataset.raw===token.raw.trimEnd()) : e.dataset.source?.trim()===token.text.trim());
     if(!el)throw new Error('rendered-diagram-missing');
     const value=await OutputRaster.node(el,605);
     const scale=token.type==='inlineMath'?Math.min(1,(size/2*96/72*1.3)/value.height):1;
     return new D.ImageRun({type:'png',data:value.data,transformation:{width:Math.max(1,Math.round(value.width*scale)),height:Math.max(1,Math.round(value.height*scale))}});
+    } catch (error) { return fallback(token, math ? 'formula' : 'mermaid'); }
   }
   async function inline(items,style={}) {
     const result=[];
@@ -25,6 +33,7 @@ window.buildDocxFromMarkdown = async function(markdown, ctx) {
       if(['strong','em','del'].includes(t.type)){result.push(...await inline(t.tokens,{...style,...{strong:{bold:true},em:{italics:true},del:{strike:true}}[t.type]}));continue;}
       if(t.type==='link') {if(MarkdownPipeline.safeURL(t.href))result.push(new D.ExternalHyperlink({link:t.href,children:await inline(t.tokens,style)}));else result.push(run(t.text,style));continue;}
       if(t.type==='image') {
+        try {
         if(/^(?:https?:|\/\/)/i.test(t.href)){
           const image=[...ctx.root.querySelectorAll('img[data-remote-src]')].find(el=>el.dataset.remoteSrc===t.href);
           if(!image?.hasAttribute('src')){result.push(run('[远程图片: '+t.text+']',style));continue;}
@@ -41,6 +50,10 @@ window.buildDocxFromMarkdown = async function(markdown, ctx) {
         if(!type)throw new Error('unsupported-docx-image');
         if(type==='jpeg')type='jpg';
         result.push(new D.ImageRun({type,data:pic.data,transformation:{width:pic.width,height:pic.height}}));continue;
+        } catch (error) {
+          result.push(fallback(t, t.text || t.href));
+          continue;
+        }
       }
       if(t.type==='inlineMath'){result.push(await graphic(t,true));continue;}
       if(t.type==='footnoteRef'){

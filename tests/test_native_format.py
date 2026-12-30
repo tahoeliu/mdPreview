@@ -1079,6 +1079,152 @@ class NativeFormatMockTests(unittest.TestCase):
         finally:
             ctrl.uninstall()
 
+    def test_exit_animation_ordering_freezes_visuals_and_preserves_width(self):
+        nf, _env = _load_mocked_module()
+        wv = _FakeWebView(_Rect(0, 0, 1280, 640))
+        win = _FakeWindow(content_view=wv, layout_rect=_Rect(0, 0, 1280, 640))
+        win.isVisible = lambda: True
+        wv._window = win
+        browser = SimpleNamespace(window=win, webview=wv)
+        ctrl = nf.install(browser, translate=lambda en, zh: en)
+        self.assertIsNotNone(ctrl)
+
+        events = []
+        pending_completions = []
+
+        class _AnimProxy:
+            def __init__(self, target):
+                self._target = target
+
+            def setFrame_(self, rect):
+                events.append(('anim_frame', rect))
+                self._target.setFrame_(rect)
+
+            def setAlphaValue_(self, alpha):
+                events.append(('anim_alpha', float(alpha)))
+                self._target.setAlphaValue_(alpha)
+
+        def _fake_alpha(alpha):
+            ctrl.bar_view._alpha = float(alpha)
+            events.append(('setAlphaValue', float(alpha)))
+
+        orig_set_hidden = ctrl.bar_view.setHidden_
+        orig_set_frame = ctrl.bar_view.setFrame_
+
+        def _tracked_set_hidden(flag):
+            events.append(('setHidden', bool(flag)))
+            orig_set_hidden(flag)
+
+        def _tracked_set_frame(rect):
+            events.append(('setFrame', rect))
+            orig_set_frame(rect)
+
+        ctrl.bar_view._alpha = 1.0
+        ctrl.bar_view.setAlphaValue_ = _fake_alpha
+        ctrl.bar_view.alphaValue = lambda: ctrl.bar_view._alpha
+        ctrl.bar_view.setHidden_ = _tracked_set_hidden
+        ctrl.bar_view.setFrame_ = _tracked_set_frame
+        ctrl.bar_view.animator = lambda: _AnimProxy(ctrl.bar_view)
+
+        def _fake_animate(duration, run, completion=None, *, allow_animate=True, curve=None):
+            events.append(('animate_start', float(duration)))
+            run(True)
+            if callable(completion):
+                pending_completions.append(completion)
+            return True
+
+        try:
+            with mock.patch.object(nf.native_motion, 'animate', side_effect=_fake_animate), \
+                 mock.patch.object(nf.native_motion, 'reset_layer_slide',
+                                   side_effect=lambda _v: events.append(('reset_layer_slide', True))):
+                # 1. Enter edit mode inside a table with bold active.
+                ctrl.sync({
+                    'visible': True,
+                    'mode': 'edit',
+                    'readOnly': False,
+                    'inTable': True,
+                    'active': ['bold'],
+                    'styleLabel': 'Heading 2',
+                })
+                while pending_completions:
+                    pending_completions.pop(0)()
+                shown_width = float(ctrl.bar_view.frame().size.width)
+                shown_y = float(ctrl.bar_view.frame().origin.y)
+                self.assertFalse(ctrl.bar_view.isHidden())
+                self.assertTrue(ctrl.buttons['bold'].isEnabled())
+                self.assertTrue(ctrl.buttons['bold']._is_on)
+                self.assertFalse(ctrl.buttons['addrow'].isHidden())
+
+                events.clear()
+                # 2. Exit edit mode with cleared/disabled payload.
+                ctrl.sync({
+                    'visible': False,
+                    'mode': 'edit',
+                    'readOnly': True,
+                    'inTable': False,
+                    'active': [],
+                    'styleLabel': 'Body',
+                })
+                # Outgoing toolbar keeps its frozen visual state until fade completes.
+                self.assertTrue(ctrl._bar_animating)
+                self.assertFalse(ctrl.bar_view.isHidden())
+                self.assertTrue(ctrl.buttons['bold'].isEnabled())
+                self.assertTrue(ctrl.buttons['bold']._is_on)
+                self.assertFalse(ctrl.buttons['addrow'].isHidden())
+                self.assertEqual(ctrl.buttons['style'].title(), 'Heading 2')
+
+                # 4. Hide frame preserves current pill width (including table tools) + dy=+8.0.
+                anim_frames = [rect for kind, rect in events if kind == 'anim_frame']
+                self.assertTrue(anim_frames)
+                self.assertAlmostEqual(float(anim_frames[-1].size.width), shown_width, places=1)
+                self.assertAlmostEqual(float(anim_frames[-1].origin.y), shown_y + 8.0, places=1)
+
+                # 3. Follow-up sync mid-hide must not mutate button visuals.
+                ctrl.sync({
+                    'visible': False,
+                    'readOnly': True,
+                    'disabled': ['bold'],
+                    'inTable': False,
+                    'active': [],
+                })
+                self.assertTrue(ctrl.buttons['bold'].isEnabled())
+                self.assertTrue(ctrl.buttons['bold']._is_on)
+                self.assertFalse(ctrl.buttons['addrow'].isHidden())
+
+                # Complete hide animation -> setHidden(True) strictly precedes reset/alpha(1.0)/frame.
+                events.clear()
+                self.assertEqual(len(pending_completions), 1)
+                pending_completions.pop(0)()
+                hide_idx = events.index(('setHidden', True))
+                reset_idx = events.index(('reset_layer_slide', True))
+                alpha_idx = events.index(('setAlphaValue', 1.0))
+                self.assertLess(hide_idx, reset_idx)
+                self.assertLess(hide_idx, alpha_idx)
+                frame_after_hide = [i for i, (k, _v) in enumerate(events) if k == 'setFrame']
+                self.assertTrue(frame_after_hide)
+                self.assertGreater(frame_after_hide[0], hide_idx)
+
+                # After completion, deferred visual state is applied while hidden.
+                self.assertFalse(ctrl._bar_animating)
+                self.assertTrue(ctrl.bar_view.isHidden())
+                self.assertFalse(ctrl.buttons['bold'].isEnabled())
+                self.assertFalse(ctrl.buttons['bold']._is_on)
+                self.assertTrue(ctrl.buttons['addrow'].isHidden())
+                self.assertEqual(ctrl.buttons['style'].title(), 'Body')
+
+                # 5. Non-animated hide also hides strictly before resetting layer/alpha.
+                win.isVisible = lambda: False
+                ctrl.sync({'visible': True, 'mode': 'edit', 'readOnly': False})
+                events.clear()
+                ctrl.sync({'visible': False, 'readOnly': True})
+                hide_idx = events.index(('setHidden', True))
+                reset_idx = events.index(('reset_layer_slide', True))
+                alpha_idx = events.index(('setAlphaValue', 1.0))
+                self.assertLess(hide_idx, reset_idx)
+                self.assertLess(hide_idx, alpha_idx)
+        finally:
+            ctrl.uninstall()
+
 
 @unittest.skipUnless(sys.platform == 'darwin', 'macOS AppKit required')
 class NativeFormatRealAppKitSmokeTests(unittest.TestCase):

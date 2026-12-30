@@ -282,14 +282,64 @@ window.FormatToolbar = (() => {
     }
     function addTask() {
       if (blocked()) return;
-      const existingBox = (inside('li') || {}).querySelector && inside('li').querySelector(':scope > .task-toggle, :scope > p > .task-toggle');
-      if (existingBox) { existingBox.remove(); inside('li').removeAttribute('data-task'); changed(); return; }   // second click: back to a plain bullet
-      if (!inside('ul, ol')) run('insertUnorderedList');
-      const li = inside('li'); if (!li) return;
-      const box = document.createElement('button'); box.className = 'task-toggle'; box.contentEditable = 'false'; box.setAttribute('role', 'checkbox');
-      box.setAttribute('aria-label', t('Toggle task', '切换任务状态')); box.setAttribute('aria-checked', 'false'); box.textContent = '\u2610'; box.dataset.taskMarker = '[ ] ';
-      box.addEventListener('click', e => { e.preventDefault(); const on = box.getAttribute('aria-checked') !== 'true'; box.setAttribute('aria-checked', String(on)); box.textContent = on ? '\u2611' : '\u2610'; box.dataset.taskMarker = on ? '[x] ' : '[ ] '; changed(); });
-      li.setAttribute('data-task', ''); li.prepend(box); changed();
+      const makeBox = () => window.ReadingFeatures && ReadingFeatures.createTaskToggle
+        ? ReadingFeatures.createTaskToggle(false)
+        : (() => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'task-toggle';
+            b.contentEditable = 'false';
+            b.setAttribute('role', 'checkbox');
+            b.setAttribute('aria-label', t('Toggle task', '切换任务状态'));
+            b.setAttribute('aria-checked', 'false');
+            b.textContent = '\u2610';
+            b.dataset.taskMarker = '[ ] ';
+            return b;
+          })();
+      const apply = () => {
+        const currentLi = inside('li');
+        if (currentLi) {
+          const existingBox = currentLi.querySelector(':scope > .task-toggle, :scope > p > .task-toggle');
+          if (existingBox) {
+            existingBox.remove();
+            currentLi.removeAttribute('data-task');
+            return;
+          }
+          currentLi.setAttribute('data-task', '');
+          const target = currentLi.firstElementChild?.tagName === 'P' ? currentLi.firstElementChild : currentLi;
+          target.prepend(makeBox());
+          return;
+        }
+        const el = currentElement();
+        const block = el && el.closest && content.contains(el)
+          ? el.closest('p, h1, h2, h3, h4, h5, h6, .render-caret-spacer')
+          : null;
+        if (!block || !content.contains(block)) return;
+        const ul = document.createElement('ul');
+        const li = document.createElement('li');
+        li.setAttribute('data-task', '');
+        const box = makeBox();
+        li.appendChild(box);
+        while (block.firstChild) li.appendChild(block.firstChild);
+        if (li.childNodes.length === 1) li.appendChild(document.createElement('br'));
+        ul.appendChild(li);
+        block.replaceWith(ul);
+        const sel = window.getSelection();
+        if (sel) {
+          const r = document.createRange();
+          r.selectNodeContents(li);
+          r.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(r);
+        }
+        content.focus({ preventScroll: true });
+      };
+      if (window.ReadingFeatures && ReadingFeatures.recordDomMutation) {
+        ReadingFeatures.recordDomMutation(apply);
+      } else {
+        apply();
+        changed();
+      }
     }
     function inList() { return !!inside('li'); }
     // ----- 图标（细线条）-----
@@ -398,8 +448,8 @@ window.FormatToolbar = (() => {
     const buttons = [
       { type: 'menu', icon: 'plus', label: () => t('Insert', '插入'), title: t('Insert', '插入'), items: insertItems, kind: 'insert' },
       '|',
-      { icon: 'undo', title: t('Undo (⌘Z)', '撤销 (⌘Z)'), action: () => { content.focus(); document.execCommand('undo'); }, kind: 'undo' },
-      { icon: 'redo', title: t('Redo (⇧⌘Z)', '重做 (⇧⌘Z)'), action: () => { content.focus(); document.execCommand('redo'); }, kind: 'redo' },
+      { icon: 'undo', title: t('Undo (⌘Z)', '撤销 (⌘Z)'), action: () => { content.focus(); if (!(window.ReadingFeatures && ReadingFeatures.undoStep && ReadingFeatures.undoStep())) document.execCommand('undo'); refresh(); }, kind: 'undo' },
+      { icon: 'redo', title: t('Redo (⇧⌘Z)', '重做 (⇧⌘Z)'), action: () => { content.focus(); if (!(window.ReadingFeatures && ReadingFeatures.redoStep && ReadingFeatures.redoStep())) document.execCommand('redo'); refresh(); }, kind: 'redo' },
       { icon: 'eraser', title: t('Clear formatting', '清除格式'), action: clearFormat, kind: 'clear' },
       '|',
       { type: 'menu', label: () => { for (let n = 1; n <= 6; n++) if (inside('h' + n)) return headingName(n); return t('Body', '正文'); }, title: t('Text style', '文字样式'), items: styleItems, kind: 'style' },
@@ -487,7 +537,9 @@ window.FormatToolbar = (() => {
         button.classList.toggle('on', !!active[kind]);
         if (button.labelFn) button.labelFn();
         if (kind === 'done') continue;
-        button.disabled = off || (kind === 'undo' && !enabled('undo')) || (kind === 'redo' && !enabled('redo')) || (kind === 'outdent' && !canOutdent());
+        const canUndo = !!(window.ReadingFeatures && ReadingFeatures.canUndo && ReadingFeatures.canUndo()) || enabled('undo');
+        const canRedo = !!(window.ReadingFeatures && ReadingFeatures.canRedo && ReadingFeatures.canRedo()) || enabled('redo');
+        button.disabled = off || (kind === 'undo' && !canUndo) || (kind === 'redo' && !canRedo) || (kind === 'outdent' && !canOutdent());
       }
       const group = bar.querySelector('.edit-table-group'); if (group) group.hidden = !inside('table');
       layoutBar(bar);

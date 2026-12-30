@@ -389,5 +389,7 @@
   "Hide word count": "文字数を非表示",
   "Insert link": "リンクを挿入",
   "Paste or enter a link": "リンクを貼り付けまたは入力",
-  "Remove": "削除"
+  "Remove": "削除",
+  "Exported with placeholders: ": "一部を代替表示して書き出しました：",
+  "A different recovery draft already exists for the destination.": "移動先には別の復元用下書きが既に存在します。"
 }

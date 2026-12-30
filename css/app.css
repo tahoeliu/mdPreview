@@ -355,7 +355,7 @@ body.toc-animating .page { transition: margin-left .28s cubic-bezier(.32,.72,0,1
 .edit-glyph sub { font-size: 10px; vertical-align: baseline; position: relative; top: 3px; }
 
 /* 页尾：软件图标（灰度）+ 常用操作 */
-.markdown li[data-task] { list-style: none; }
+.markdown li[data-task]:has(> .task-toggle, > p > .task-toggle) { list-style: none; }
 .markdown li[data-task] > .task-toggle { margin-left: -1.4em; }
 .edit-link-back { min-width: 30px; }
 .edit-bar .edit-link-remove { margin-left: 6px; padding: 0 10px; color: #c0392b; font-size: 13px; }

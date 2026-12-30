@@ -1459,6 +1459,23 @@ class MarkdownAPI:
                 log_exception('save file failed')
                 return {'success': False, 'error': str(exc)}
 
+    def _prepare_moved_draft(self, new_path, write_draft):
+        """Protect existing recovery data while preparing a destination draft."""
+        store = DraftStore(DRAFT_DIR)
+        with store.lock:
+            record = store.read(new_path, self.document_id)
+            draft_path = os.path.join(DRAFT_DIR, store.key(new_path, self.document_id) + '.json')
+            if ((record is not None and record.get('documentId') != self.document_id)
+                    or (record is None and os.path.lexists(draft_path))):
+                return _t('A different recovery draft already exists for the destination.',
+                          '目标位置已有其他恢复草稿。')
+            if write_draft and not _write_draft(
+                    new_path, self.cached_content, self.document_id, self.revision,
+                    hashlib.sha256(self.file_content.encode('utf-8')).hexdigest()):
+                return _t('Draft could not be saved. Keep this window open and retry saving.',
+                          '草稿无法保存。请保持此窗口打开并重试保存。')
+        return None
+
     def rename_document(self, new_name):
         """Rename the current document on disk without losing state or overwriting."""
         import shutil
@@ -1492,6 +1509,9 @@ class MarkdownAPI:
                                 f'A file named “{new_name}” already exists here.',
                                 f'当前位置已存在名为 “{new_name}” 的文件。')}
                     identity = self.document_id
+                    draft_error = self._prepare_moved_draft(new_path, self.is_dirty)
+                    if draft_error:
+                        return {'success': False, 'error': draft_error}
                     if os.path.exists(new_path):
                         tmp_path = os.path.join(cur_dir, f'.mdp-rename-{os.getpid()}-{new_name}')
                         os.rename(old_path, tmp_path)
@@ -1507,7 +1527,8 @@ class MarkdownAPI:
                         shutil.move(old_path, new_path)
                     self.file_path = new_path
                     self._record_baseline_stat(new_path)
-                    _remove_draft(old_path, identity)
+                    if DraftStore.key(old_path, identity) != DraftStore.key(new_path, identity):
+                        _remove_draft(old_path, identity)
                     with _state_lock:
                         _opened_files.discard(os.path.abspath(old_path))
                         _opened_files.add(os.path.abspath(new_path))
@@ -1541,10 +1562,12 @@ class MarkdownAPI:
                     encoding = self.encoding or 'utf-8'
                     content_to_save = self.cached_content if self.cached_content is not None else self.file_content
                     was_dirty = bool(self.is_dirty)
-                if save_first and was_dirty:
-                    _safe_write_text(old_path, content_to_save or '', encoding=encoding)
-                shutil.move(old_path, new_path)
-                with self._session_lock:
+                    draft_error = self._prepare_moved_draft(new_path, was_dirty and not save_first)
+                    if draft_error:
+                        return {'success': False, 'error': draft_error}
+                    if save_first and was_dirty:
+                        _safe_write_text(old_path, content_to_save or '', encoding=encoding)
+                    shutil.move(old_path, new_path)
                     self.file_path = new_path
                     if save_first and was_dirty:
                         self.file_content = content_to_save or ''
@@ -2778,6 +2801,9 @@ def update_config(changes=None, remove=()):
         return cfg
 
 
+_recent_menu_ref = None
+
+
 def add_recent_file(path):
     if not path:
         return
@@ -2796,6 +2822,11 @@ def add_recent_file(path):
             save_config(cfg)
         except Exception:
             log_exception('add recent file failed')
+    if HAS_COCOA and _recent_menu_ref is not None:
+        try:
+            AppHelper.callAfter(_populate_recent_menu, _recent_menu_ref)
+        except Exception:
+            log_exception('refresh recent menu failed')
 
 
 # --- Global state ---
@@ -3654,9 +3685,20 @@ if HAS_COCOA:
         if icon is not None:
             item.setImage_(icon)
 
+    def _populate_recent_menu(menu):
+        from AppKit import NSMenuItem
+        menu.removeAllItems()
+        for recent_path in load_config().get('recent_files', [])[:10]:
+            # Do not probe privacy-gated paths until the user selects one.
+            item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(os.path.basename(recent_path), 'openRecentFile:', '')
+            item.setRepresentedObject_(recent_path)
+            item.setToolTip_(recent_path)
+            item.setTarget_(_view_menu_handler)
+            menu.addItem_(item)
+
     def setup_all_menus():
         """Set up all custom menu items. Called once menus are ready."""
-        global _view_menu_setup, _file_menu_setup, _app_menu_setup
+        global _view_menu_setup, _file_menu_setup, _app_menu_setup, _recent_menu_ref
         try:
             from AppKit import NSApplication, NSMenuItem, NSMenu
             from Foundation import NSObject
@@ -3751,30 +3793,30 @@ if HAS_COCOA:
                     fullscreen_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Enter Full Screen", "进入全屏幕"), "toggleFullScreen:", "f")
                     fullscreen_item.setKeyEquivalentModifierMask_((1 << 20) | (1 << 18))  # Ctrl+Cmd+F，macOS 标准全屏快捷键
                     _set_symbol_icon(fullscreen_item, 'arrow.up.left.and.arrow.down.right')
-                    view_menu.insertItem_atIndex_(fullscreen_item, first_section_end + 3)
-                    view_menu.insertItem_atIndex_(NSMenuItem.separatorItem(), first_section_end + 4)
+                    view_menu.insertItem_atIndex_(fullscreen_item, first_section_end + 4)
+                    view_menu.insertItem_atIndex_(NSMenuItem.separatorItem(), first_section_end + 5)
 
                     # Section 4: width and text-size controls.
                     inc_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Increase Width", "加宽"), "increaseWidth:", "=")
                     inc_item.setKeyEquivalentModifierMask_((1 << 20) | (1 << 19))
                     _set_symbol_icon(inc_item, 'arrow.left.and.right')
-                    view_menu.insertItem_atIndex_(inc_item, first_section_end + 5)
+                    view_menu.insertItem_atIndex_(inc_item, first_section_end + 6)
                     dec_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Decrease Width", "变窄"), "decreaseWidth:", "-")
                     dec_item.setKeyEquivalentModifierMask_((1 << 20) | (1 << 19))
                     _set_symbol_icon(dec_item, 'arrow.left.and.right')
-                    view_menu.insertItem_atIndex_(dec_item, first_section_end + 6)
+                    view_menu.insertItem_atIndex_(dec_item, first_section_end + 7)
                     reset_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Reset Width", "重置宽度"), "resetWidth:", "0")
                     reset_item.setKeyEquivalentModifierMask_((1 << 20) | (1 << 19))
                     _set_symbol_icon(reset_item, 'arrow.uturn.left')
-                    view_menu.insertItem_atIndex_(reset_item, first_section_end + 7)
+                    view_menu.insertItem_atIndex_(reset_item, first_section_end + 8)
                     zoom_in_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Bigger Text", "放大文字"), "zoomIn:", "=")
                     zoom_in_item.setKeyEquivalentModifierMask_(1 << 20)
                     _set_symbol_icon(zoom_in_item, 'textformat.size.larger')
-                    view_menu.insertItem_atIndex_(zoom_in_item, first_section_end + 8)
+                    view_menu.insertItem_atIndex_(zoom_in_item, first_section_end + 9)
                     zoom_out_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Smaller Text", "缩小文字"), "zoomOut:", "-")
                     zoom_out_item.setKeyEquivalentModifierMask_(1 << 20)
                     _set_symbol_icon(zoom_out_item, 'textformat.size.smaller')
-                    view_menu.insertItem_atIndex_(zoom_out_item, first_section_end + 9)
+                    view_menu.insertItem_atIndex_(zoom_out_item, first_section_end + 10)
                     outline_item.setTarget_(_view_menu_handler)
                     inc_item.setTarget_(_view_menu_handler)
                     dec_item.setTarget_(_view_menu_handler)
@@ -3825,16 +3867,9 @@ if HAS_COCOA:
                     file_menu.addItem_(clip_item)
                     recent_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Open Recent", "打开最近"), None, "")
                     recent_menu = NSMenu.alloc().initWithTitle_(_t("Open Recent", "打开最近"))
-                    for recent_path in load_config().get('recent_files', [])[:10]:
-                        # Avoid os.path.exists() here: probing privacy-gated
-                        # folders like Desktop can trigger a TCC prompt while
-                        # the menu is merely being built. Open-time errors are
-                        # handled when the user explicitly selects the item.
-                        item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(os.path.basename(recent_path), "openRecentFile:", "")
-                        item.setRepresentedObject_(recent_path)
-                        item.setToolTip_(recent_path)
-                        item.setTarget_(_view_menu_handler)
-                        recent_menu.addItem_(item)
+                    _populate_recent_menu(recent_menu)
+                    recent_menu.setDelegate_(_view_menu_handler)
+                    _recent_menu_ref = recent_menu
                     recent_item.setSubmenu_(recent_menu)
                     file_menu.addItem_(recent_item)
                     close_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t("Close", "关闭"), "closeWindow:", "w")
@@ -4119,10 +4154,8 @@ if HAS_COCOA:
             )
             panel.setTitle_(_t('File Properties', '文件属性'))
             panel.setReleasedWhenClosed_(False)
-            panel.setBackgroundColor_(NSColor.whiteColor())
+            panel.setBackgroundColor_(NSColor.windowBackgroundColor())
             content = panel.contentView()
-            content.setWantsLayer_(True)
-            content.layer().setBackgroundColor_(NSColor.whiteColor().CGColor())
 
             icon_size = 72
             icon_x = (left_w - icon_size) / 2 + 8
@@ -4175,6 +4208,9 @@ if HAS_COCOA:
     from Foundation import NSObject
 
     class ViewMenuHandler(NSObject):
+        def menuNeedsUpdate_(self, menu):
+            _populate_recent_menu(menu)
+
         def toggleView_(self, sender):
             _dispatch_js('toggleView()')
 

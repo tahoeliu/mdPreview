@@ -9,7 +9,8 @@ window.DocumentOutput = {
       return state.filePath && state.filePath !== 'Untitled.md' ? state.filePath.split('/').pop().replace(/\.[^.]+$/, '') : 'Untitled';
     }
 
-    async function buildHtml() {
+    async function buildHtml(warnings = []) {
+      const documentId = deps.documentSession.id;
       await window.__mdRenderComplete?.();
       const title = currentDocTitle();
       const mathCSS = await deps.MathRenderer.exportCSS(document.getElementById('content'));
@@ -17,12 +18,21 @@ window.DocumentOutput = {
       clone.querySelectorAll('.frontmatter-toggle, .colgroup, colgroup,.code-copy-btn,.remote-image-bar,.fold-more,.img-fallback').forEach(el => el.remove());
       clone.querySelectorAll('.fold-hidden,.fold-collapsed,.is-folded,.has-folded-rows,.row-folded').forEach(el => el.classList.remove('fold-hidden','fold-collapsed','is-folded','has-folded-rows','row-folded'));
       clone.querySelectorAll('.task-toggle').forEach(el=>el.replaceWith(document.createTextNode(el.dataset.taskMarker||'')));
-      clone.querySelectorAll('img[data-remote-src]').forEach(el=>el.setAttribute('src',el.dataset.remoteSrc));
+      clone.querySelectorAll('img[data-remote-src]').forEach(el => {
+        if (state.remoteImages === 'never') el.replaceWith(document.createTextNode(el.alt || t('Image could not be displayed','图片无法显示')));
+        else el.setAttribute('src', el.dataset.remoteSrc);
+      });
       for (const image of clone.querySelectorAll('img[data-original-src]')) {
-        if (!deps.Bridge.ready()) throw new Error(t('Local images cannot be embedded yet. Please retry.', '本地图片尚无法嵌入，请重试。'));
-        const result = await deps.Bridge.call('read_image_for_export', image.getAttribute('data-original-src'), deps.documentSession.id);
-        if (!result.success) throw new Error(t('Image export failed: ', '图片导出失败：') + result.error);
-        image.setAttribute('src', result.data);
+        try {
+          if (!deps.Bridge.ready()) throw new Error('bridge-unavailable');
+          const result = await deps.Bridge.call('read_image_for_export', image.getAttribute('data-original-src'), documentId);
+          if (!result.success) throw new Error('image-export-failed');
+          image.setAttribute('src', result.data);
+        } catch (error) {
+          const label = t('Image could not be displayed','图片无法显示') + ': ' + (image.alt || image.getAttribute('data-original-src'));
+          warnings.push(label);
+          image.replaceWith(document.createTextNode('[' + label + ']'));
+        }
       }
 
       clone.querySelectorAll('*').forEach(el => {
@@ -68,7 +78,7 @@ window.DocumentOutput = {
         if (!res || !res.success) return;
         const writeRes = await exportAsWrite(res.path, res.format);
         if (writeRes && writeRes.success) {
-          showStatus(writeRes.paths ? t('Exported: ', '已导出：') + writeRes.paths.map(p => p.split('/').pop()).join('、') : (writeRes.split ? t('Exported in multiple pages/files', '已分段导出多页或多个文件') : t('Exported', '已导出')));
+          showStatus(writeRes.warnings?.length ? t('Exported with placeholders: ', '已导出，部分内容以占位保留：') + writeRes.warnings.length : (writeRes.paths ? t('Exported: ', '已导出：') + writeRes.paths.map(p => p.split('/').pop()).join('、') : (writeRes.split ? t('Exported in multiple pages/files', '已分段导出多页或多个文件') : t('Exported', '已导出'))), !!writeRes.warnings?.length);
         } else {
           showStatus(t('Export failed: ', '导出失败：') + ((writeRes && writeRes.error) || ''), true);
         }
@@ -84,18 +94,26 @@ window.DocumentOutput = {
     // visible area (or an empty image). We temporarily switch to Preview and
     // restore the UI after the write completes.
     async function exportAsWrite(path, format) {
+      if (state.outputBusy || state.closing) return { success: false, error: 'output-busy' };
+      const session = deps.documentSession.snapshot();
+      const sourcePath = state.filePath;
+      const current = () => !state.closing && state.filePath === sourcePath && deps.documentSession.isCurrent(session);
       await ensureTurndown();
+      if (!current()) return {success:false,error:'stale-document'};
       if (state.outputBusy || state.closing) return { success: false, error: 'output-busy' };
       state.outputBusy = true;
       let restore;
+      const warnings = [];
       try {
         const options = await deps.Bridge.call('get_output_settings');
+        if (!current()) return {success:false,error:'stale-document'};
         if (format !== 'md') restore = await deps.OutputPrep.prepare(format, options);
+        if (!current()) return {success:false,error:'stale-document'};
         let content = '';
         if (format === 'md') content = getCurrentMarkdown();
         else if (format === 'txt') content = toPlainText(document.getElementById('content'));
-        else if (format === 'html') content = await buildHtml();
-        else if (format === 'docx') content = await buildDocxFromMarkdown(getCurrentMarkdown(), {root:document.getElementById('content'),options,title:currentDocTitle(),documentId:deps.documentSession.id});
+        else if (format === 'html') content = await buildHtml(warnings);
+        else if (format === 'docx') content = await buildDocxFromMarkdown(getCurrentMarkdown(), {root:document.getElementById('content'),options,title:currentDocTitle(),documentId:deps.documentSession.id,warnings});
         if (content === null) return { success: false, error: 'conversion-failed' };
         let pageSize = null;
         if (format === 'png') {
@@ -119,7 +137,13 @@ window.DocumentOutput = {
             links: [...document.querySelectorAll('#content a[href]')].filter(el => /^https?:/.test(el.href)).map(el => ({text: el.textContent.trim(), url: el.href})),
             headings: [...document.querySelectorAll('#content h1,#content h2,#content h3')].map(el => ({level:Number(el.tagName[1]),text:el.textContent.trim()})) };
         }
-        return await deps.Bridge.call('export_as_write', path, format, content, pageSize);
+        if (!current()) return {success:false,error:'stale-document'};
+        const result = await deps.Bridge.call('export_as_write', path, format, content, pageSize);
+        if (result.success && warnings.length) {
+          showStatus(t('Exported with placeholders: ', '已导出，部分内容以占位保留：') + warnings.length, true);
+          return {...result, warnings};
+        }
+        return result;
       } finally {
         if (restore) restore();
         state.outputBusy = false;

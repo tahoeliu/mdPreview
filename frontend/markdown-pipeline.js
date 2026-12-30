@@ -186,7 +186,7 @@
     parser.walkTokens = linearWalkTokens;
     return parser;
   }
-  function lex(markdown) { return createParser([], markdown).lexer(markdown); }
+  function lex(markdown, { renderAlerts = false } = {}) { return createParser([], markdown, renderAlerts).lexer(markdown); }
   function frontmatter(markdown) {
     return /^\uFEFF?(?:[ \t]*\r?\n)*---[ \t]*\r?\n([\s\S]*?)(?<=\n)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(markdown);
   }

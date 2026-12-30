@@ -186,7 +186,7 @@ def _sanitize_state(state):
     if not isinstance(state, dict):
         return None
     safe = {}
-    for flag in ('visible', 'source', 'hasMatches', 'selectAll', 'disabled'):
+    for flag in ('visible', 'source', 'hasMatches', 'selectAll', 'disabled', 'canReplace'):
         if type(state.get(flag)) is bool:
             safe[flag] = state[flag]
     for text_key in ('query', 'replace'):
@@ -520,6 +520,7 @@ class MDPreviewFindController(NSObject):
         self._visible = False
         self._source = False
         self._has_matches = False
+        self._can_replace = True
         self._disabled = False
         self._top_offset = 0.0
         self._focused_field = None
@@ -1360,12 +1361,12 @@ class MDPreviewFindController(NSObject):
         enabled = not self._disabled
         matches_enabled = enabled and self._has_matches
         self.search_field.setEnabled_(enabled)
-        self.replace_field.setEnabled_(enabled)
+        self.replace_field.setEnabled_(enabled and self._can_replace)
         self.prev_button.setEnabled_(matches_enabled)
         self.next_button.setEnabled_(matches_enabled)
         self.close_button.setEnabled_(enabled)
-        self.replace_button.setEnabled_(matches_enabled)
-        self.replace_all_button.setEnabled_(matches_enabled)
+        self.replace_button.setEnabled_(matches_enabled and self._can_replace)
+        self.replace_all_button.setEnabled_(matches_enabled and self._can_replace)
 
     @objc.python_method
     def _apply_state(self, state):
@@ -1395,6 +1396,9 @@ class MDPreviewFindController(NSObject):
                     needs_layout = True
             if 'hasMatches' in state:
                 self._has_matches = state['hasMatches']
+                enabled_dirty = True
+            if 'canReplace' in state:
+                self._can_replace = state['canReplace']
                 enabled_dirty = True
             if 'disabled' in state:
                 was_disabled = self._disabled

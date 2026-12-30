@@ -389,5 +389,7 @@
   "Hide word count": "글자 수 숨기기",
   "Insert link": "링크 삽입",
   "Paste or enter a link": "링크를 붙여넣거나 입력",
-  "Remove": "제거"
+  "Remove": "제거",
+  "Exported with placeholders: ": "일부 내용을 자리표시자로 내보냈습니다: ",
+  "A different recovery draft already exists for the destination.": "대상 위치에 다른 복구 초안이 이미 있습니다."
 }

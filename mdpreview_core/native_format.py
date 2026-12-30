@@ -1765,7 +1765,6 @@ class MDPreviewFormatController(NSObject):
 
         if not should_animate:
             self._bar_animating = False
-            native_motion.reset_layer_slide(self.bar_view)
             if not self._visible:
                 self._cancel_hover_menu()
                 if self._glass_menu_panel is not None:
@@ -1774,9 +1773,12 @@ class MDPreviewFormatController(NSObject):
                     self._close_link_popover(animate=False, notify_web=False)
                 _set_web_arrow_cursor(self, False)
                 self.bar_view.setHidden_(True)
+                native_motion.reset_layer_slide(self.bar_view)
                 if hasattr(self.bar_view, 'setAlphaValue_'):
                     self.bar_view.setAlphaValue_(1.0)
+                self._apply_visual_state()
                 return
+            native_motion.reset_layer_slide(self.bar_view)
             self.bar_view.setHidden_(False)
             if hasattr(self.bar_view, 'setAlphaValue_'):
                 self.bar_view.setAlphaValue_(1.0)
@@ -1793,45 +1795,42 @@ class MDPreviewFormatController(NSObject):
                 self._link_popover_panel.setFrame_(self._link_popover_frame(float(pb.size.width), float(pb.size.height)))
             return
 
+        was_animating = self._bar_animating
         self._bar_animating = True
         if self._visible:
-            self.bar_view.setFrame_(end_frame)
-            if self.glass_view is not None:
-                gf = NSMakeRect(0.0, 0.0, pill_w, pill_h)
-                self.glass_view.setFrame_(gf)
-                cv = self.glass_view.contentView() if hasattr(self.glass_view, 'contentView') else None
-                if cv is not None:
-                    cv.setFrame_(gf)
-            self._layout_bar()
-            if hasattr(self.bar_view, 'setAlphaValue_'):
-                self.bar_view.setAlphaValue_(1.0)
-            self.bar_view.setHidden_(False)
+            if not was_animating:
+                native_motion.reset_layer_slide(self.bar_view)
+                self.bar_view.setFrame_(off_frame)
+                if self.glass_view is not None:
+                    gf = NSMakeRect(0.0, 0.0, pill_w, pill_h)
+                    self.glass_view.setFrame_(gf)
+                    cv = self.glass_view.contentView() if hasattr(self.glass_view, 'contentView') else None
+                    if cv is not None:
+                        cv.setFrame_(gf)
+                self._layout_bar()
+                if hasattr(self.bar_view, 'setAlphaValue_'):
+                    self.bar_view.setAlphaValue_(0.0)
+                self.bar_view.setHidden_(False)
+            else:
+                self.bar_view.setHidden_(False)
+                if self.glass_view is not None:
+                    cur_gf = self.glass_view.frame()
+                    if (abs(float(cur_gf.size.width) - pill_w) > 0.5
+                            or abs(float(cur_gf.size.height) - pill_h) > 0.5):
+                        gf = NSMakeRect(0.0, 0.0, pill_w, pill_h)
+                        self.glass_view.setFrame_(gf)
+                        cv = self.glass_view.contentView() if hasattr(self.glass_view, 'contentView') else None
+                        if cv is not None:
+                            cv.setFrame_(gf)
+                self._layout_bar()
 
             def _done_show():
                 if self._anim_token != token or not self.installed:
                     return
                 self._bar_animating = False
-                native_motion.reset_layer_slide(self.bar_view)
                 self.bar_view.setFrame_(end_frame)
                 if hasattr(self.bar_view, 'setAlphaValue_'):
                     self.bar_view.setAlphaValue_(1.0)
-
-            used_layer = native_motion.animate_layer_slide(
-                self.bar_view,
-                from_dy=10.0,
-                to_dy=0.0,
-                from_alpha=0.0,
-                to_alpha=1.0,
-                duration=0.24,
-                curve=(0.22, 1.0, 0.36, 1.0),
-                completion=_done_show,
-            )
-            if used_layer:
-                return
-
-            self.bar_view.setFrame_(off_frame)
-            if hasattr(self.bar_view, 'setAlphaValue_'):
-                self.bar_view.setAlphaValue_(0.0)
 
             def _run_show(use_anim):
                 native_motion.anim(self.bar_view, use_anim).setFrame_(end_frame)
@@ -1840,38 +1839,39 @@ class MDPreviewFormatController(NSObject):
 
             native_motion.animate(0.24, _run_show, _done_show, allow_animate=True, curve=(0.22, 1.0, 0.36, 1.0))
         else:
+            self._cancel_hover_menu()
+            _set_web_arrow_cursor(self, False)
             if self._glass_menu_panel is not None:
                 self._close_glass_menu(animate=False)
             if self._link_popover_panel is not None:
                 self._close_link_popover(animate=False, notify_web=False)
+            cur = self.bar_view.frame()
+            if float(cur.size.width) > 0.0 and float(cur.size.height) > 0.0:
+                hide_frame = NSMakeRect(
+                    float(cur.origin.x),
+                    float(cur.origin.y) + 8.0,
+                    float(cur.size.width),
+                    float(cur.size.height),
+                )
+            else:
+                hide_frame = off_frame
+
             def _done_hide():
                 if self._anim_token != token or not self.installed:
                     return
                 self._bar_animating = False
-                native_motion.reset_layer_slide(self.bar_view)
                 if not self._visible:
                     self._cancel_hover_menu()
                     _set_web_arrow_cursor(self, False)
                     self.bar_view.setHidden_(True)
+                    native_motion.reset_layer_slide(self.bar_view)
                     if hasattr(self.bar_view, 'setAlphaValue_'):
                         self.bar_view.setAlphaValue_(1.0)
                     self.bar_view.setFrame_(end_frame)
-
-            used_layer = native_motion.animate_layer_slide(
-                self.bar_view,
-                from_dy=0.0,
-                to_dy=8.0,
-                from_alpha=1.0,
-                to_alpha=0.0,
-                duration=0.18,
-                curve=(0.22, 1.0, 0.36, 1.0),
-                completion=_done_hide,
-            )
-            if used_layer:
-                return
+                    self._apply_visual_state()
 
             def _run_hide(use_anim):
-                native_motion.anim(self.bar_view, use_anim).setFrame_(off_frame)
+                native_motion.anim(self.bar_view, use_anim).setFrame_(hide_frame)
                 if hasattr(self.bar_view, 'setAlphaValue_'):
                     native_motion.anim(self.bar_view, use_anim).setAlphaValue_(0.0)
 
@@ -1921,6 +1921,8 @@ class MDPreviewFormatController(NSObject):
     @objc.python_method
     def _layout_bar(self):
         if not self.installed or self.bar_view is None:
+            return
+        if self._bar_animating and not self._visible:
             return
         b = self.bar_view.bounds()
         bar_w = max(0.0, float(b.size.width))
@@ -2042,7 +2044,8 @@ class MDPreviewFormatController(NSObject):
             self._done_label = safe['doneLabel'] or self.translate('Done', '完成')
         if 'titles' in safe:
             self._titles = safe['titles']
-        self._apply_visual_state()
+        if self._visible or (not prev_visible and not self._bar_animating):
+            self._apply_visual_state()
         if self._visible != prev_visible or self._visible:
             self._layout_host(animate_visibility=(self._visible != prev_visible), prev_visible=prev_visible)
         if not self._visible or self._mode != 'edit' or self._frozen or self._read_only:

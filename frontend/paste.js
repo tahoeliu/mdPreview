@@ -113,9 +113,9 @@ window.MarkdownPaste = {
       el.parentNode.replaceChild(frag, el);
     }
 
-    // Strip Office/Word cruft, unsupported elements (images, math, media) and
+    // Strip Office/Word cruft, unsupported elements (images, media) and
     // normalize code blocks before handing the HTML to turndown.
-    function normalizePastedHtml(html) {
+    function normalizePastedHtml(html, formulas = null) {
       if (!html || !html.trim()) return '';
       const doc = new DOMParser().parseFromString(html, 'text/html');
       // Remove comments (Word conditional comments, Safari StartFragment markers).
@@ -124,6 +124,24 @@ window.MarkdownPaste = {
       let cnode;
       while ((cnode = commentWalker.nextNode())) comments.push(cnode);
       comments.forEach(c => c.parentNode && c.parentNode.removeChild(c));
+      // Only recover explicitly supplied TeX, never reconstruct visual math.
+      // Sentinels keep Turndown from escaping TeX punctuation; insertions below
+      // replace them with the original text after conversion.
+      doc.querySelectorAll('.katex-display, .katex, [class*="MathJax"], math').forEach(el => {
+        if (!el.isConnected || el.parentElement?.closest('.katex-display, .katex, [class*="MathJax"], math')) return;
+        const annotation = el.querySelector('annotation[encoding="application/x-tex"]');
+        const tex = annotation?.textContent?.trim();
+        if (!tex) return;
+        const display = el.matches('.katex-display, [display="block"], [class*="MathJax_Display"]') || !!el.querySelector('math[display="block"]');
+        if ((!display && /[\n$]/.test(tex)) || (display && tex.includes('$$'))) return;
+        const raw = display ? '\n\n$$\n' + tex + '\n$$\n\n' : '$' + tex + '$';
+        if (!formulas) { el.replaceWith(doc.createTextNode(raw)); return; }
+        let marker;
+        do { marker = 'MDPASTEMATH' + Math.random().toString(36).slice(2) + 'END'; }
+        while (html.includes(marker));
+        formulas.push([marker, raw]);
+        el.replaceWith(doc.createTextNode(marker));
+      });
       // Remove media/interactive/unsupported elements outright.
       doc.querySelectorAll('script, style, link, meta, title, head, iframe, object, embed, video, audio, canvas, svg, form, button, input, select, textarea, math, .katex, [class*="MathJax"], [class*="katex"]').forEach(el => {
         if (el.parentNode) el.parentNode.removeChild(el);
@@ -367,14 +385,14 @@ window.MarkdownPaste = {
     //      native undo stack, so Cmd+Z could never undo a paste.
     // Using execCommand('insertHTML') keeps the paste inside the browser's own
     // undo stack (Cmd+Z works) and shows WYSIWYG content (no raw markdown).
-    // savedSel is a { node, offset } snapshot taken synchronously at paste time,
-    // so async clipboard reads cannot lose the caret.
+    // savedSel preserves the full selection across asynchronous clipboard reads.
     function pasteMdIntoRendered(md, savedSel) {
       const content = document.getElementById('content');
-      if (state.isSource || !canPaste() || !content) return;
+      if (state.isSource || !canPaste() || !content) return false;
       const s = String(md || '').trim();
-      if (!s) return;
-      restoreRenderedSelection(savedSel);
+      if (!s) return false;
+      try { content.focus({ preventScroll: true }); } catch (e) { content.focus(); }
+      if (savedSel ? !restoreRenderedSelection(savedSel) : !captureRenderedSelection()) return false;
       let html;
       try {
         html = deps.MarkdownPipeline.parse(s);
@@ -392,7 +410,6 @@ window.MarkdownPaste = {
       if (singleP) html = singleP[1].replace(/\n/g, '<br>');
       let ok = false;
       try {
-        content.focus({ preventScroll: true });
         ok = document.execCommand('insertHTML', false, html);
       } catch (err) {
         ok = false;
@@ -410,11 +427,15 @@ window.MarkdownPaste = {
           range.collapse(false);
           sel.removeAllRanges();
           sel.addRange(range);
+          ok = true;
         }
       }
+      if (!ok) return false;
       balanceTableColumns(content);
       rewriteRelativeImages(content);
       markRenderedContentEdited();
+      if (deps.postProcessPastedContent) deps.postProcessPastedContent(content);
+      return true;
     }
 
     function canPaste() {
@@ -446,19 +467,35 @@ window.MarkdownPaste = {
       }
     }
 
-    function restoreRenderedSelection(savedSel) {
-      if (!savedSel) return;
+    function editableRenderedRange(content, range) {
+      if (!content.contains(range.startContainer) || !content.contains(range.endContainer)) return false;
+      const protectedNodes = content.querySelectorAll('[contenteditable="false"], [contenteditable="plaintext-only"]');
+      return !Array.from(protectedNodes).some(node => range.intersectsNode(node));
+    }
+
+    function captureRenderedSelection() {
+      const content = document.getElementById('content');
       const sel = window.getSelection();
-      if (!sel) return;
-      const node = savedSel.node;
-      if (!node || !node.parentNode) return;
+      if (!content || content.getAttribute('contenteditable') !== 'true' || !sel || !sel.rangeCount) return null;
+      const range = sel.getRangeAt(0);
+      if (!editableRenderedRange(content, range)) return null;
+      return { range: range.cloneRange(), startNode: range.startContainer, startOffset: range.startOffset, endNode: range.endContainer, endOffset: range.endOffset };
+    }
+
+    function restoreRenderedSelection(savedSel) {
+      const content = document.getElementById('content');
+      const sel = window.getSelection();
+      const range = savedSel?.range;
+      if (!range || !sel || !content || !content.isConnected ||
+          !content.contains(savedSel.startNode) || !content.contains(savedSel.endNode) ||
+          range.startContainer !== savedSel.startNode || range.endContainer !== savedSel.endNode ||
+          range.startOffset !== savedSel.startOffset || range.endOffset !== savedSel.endOffset ||
+          !editableRenderedRange(content, range)) return false;
       try {
-        const range = document.createRange();
-        range.setStart(node, savedSel.offset);
-        range.collapse(true);
         sel.removeAllRanges();
         sel.addRange(range);
-      } catch (e) {}
+        return true;
+      } catch (e) { return false; }
     }
 
     // Entry point for the "Paste as Markdown" menu item, Cmd+Shift+V, and
@@ -479,12 +516,7 @@ window.MarkdownPaste = {
       // pasteAsMarkdown is async (reads clipboard via the pywebbridge); during
       // those awaits the browser can clear/alter the DOM selection, which makes
       // mapRenderedCaretToSourceOffset fail and paste at end-of-document.
-      const sel = window.getSelection();
-      let savedSel = null;
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        savedSel = { node: range.startContainer, offset: range.startOffset };
-      }
+      const savedSel = source ? null : captureRenderedSelection();
       await ensureTurndown();
       if (!stillEditing()) return;
       let clip = null;
@@ -503,8 +535,10 @@ window.MarkdownPaste = {
       if (clip.format === 'markdown') {
         md = clip.content;
       } else if (clip.format === 'html') {
-        const cleaned = normalizePastedHtml(clip.content);
+        const formulas = [];
+        const cleaned = normalizePastedHtml(clip.content, formulas);
         md = deps.turndownService ? deps.turndownService.turndown(cleaned) : cleaned;
+        for (const [marker, tex] of formulas) md = md.split(marker).join(tex);
         quality = checkPasteQuality(clip.content, md);
       } else {
         md = clip.content;
@@ -517,7 +551,7 @@ window.MarkdownPaste = {
       if (state.isSource) {
         insertMdAtSourceCaret(md);
       } else {
-        pasteMdIntoRendered(md, savedSel);
+        if (!pasteMdIntoRendered(md, savedSel)) return;
         // Preview mode: confirm the conversion happened for rich pastes.
         if (clip.format === 'html' || clip.format === 'markdown') showPastedAsMarkdownHint();
       }
@@ -530,7 +564,7 @@ window.MarkdownPaste = {
       shouldShowSourcePasteHint, unwrapElement, normalizePastedHtml, checkPasteQuality, 
       showPasteQualityWarning, blockifyForInsert, insertMdAtSourceCaret, mapRenderedCaretToSourceOffset, 
       estimateSourceOffsetByBlockOrder, findNthOccurrenceSourceOffset, firstMeaningfulLine, 
-      placeCaretNearRenderedText, pasteMdIntoRendered, compactRenderedHtml, restoreRenderedSelection, 
+      placeCaretNearRenderedText, pasteMdIntoRendered, compactRenderedHtml, captureRenderedSelection, restoreRenderedSelection,
       pasteAsMarkdown,
     };
   }

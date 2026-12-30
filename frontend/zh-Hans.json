@@ -389,5 +389,7 @@
   "onboarding.example": "打开示例文档",
   "Insert link": "插入链接",
   "Paste or enter a link": "粘贴或输入链接",
-  "Remove": "移除"
+  "Remove": "移除",
+  "Exported with placeholders: ": "已导出，部分内容以占位保留：",
+  "A different recovery draft already exists for the destination.": "目标位置已有其他恢复草稿。"
 }

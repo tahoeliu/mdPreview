@@ -154,7 +154,7 @@ window.NativeChrome = (() => {
     syncTabsWidth();
     if (window.Bridge && Bridge.ready()) Bridge.callSafe('sync_native_chrome', snapshot());
   }
-  function beforeToggle() { if (active() && !hasBlockingModal()) { editing = true; sync(); } }
+  function beforeToggle() { if (active() && !transitioning && !hasBlockingModal()) { editing = true; sync(); } }
   async function setMode(mode) {
     if (!active() || !['edit', 'source'].includes(mode) || frozen || readError || transitioning || hasBlockingModal()) return snapshot();
     const wasSource = source();
@@ -174,6 +174,7 @@ window.NativeChrome = (() => {
     const selection = getSelection(), content = document.getElementById('content');
     if (!source() && selection.rangeCount && content.contains(selection.anchorNode)) savedRange = selection.getRangeAt(0).cloneRange();
     transitioning = true;
+    editing = false;
     try { if (source()) await toggleView(); }
     finally { transitioning = false; editing = false; sync(); }
     document.activeElement?.blur(); return snapshot();

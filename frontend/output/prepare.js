@@ -7,6 +7,8 @@ window.OutputPrep = (() => {
       if (busy) throw new Error('output-busy');
       busy = true;
       const undo = [], root = document.documentElement;
+      const session = hooks.captureSession?.();
+      const current = () => !session || hooks.isCurrentSession(session);
       let restored = false;
       const restore = () => {
         if (restored) return;
@@ -27,8 +29,8 @@ window.OutputPrep = (() => {
       try {
         const sw = document.querySelector('.scroll-wrap');
         const scroll = sw ? [sw.scrollLeft, sw.scrollTop] : null;
-        if (scroll) undo.push(() => sw.scrollTo(...scroll));
-        if (hooks.isSource()) { undo.push(hooks.restoreSource); await hooks.showPreview(); }
+        if (scroll) undo.push(() => { if (current()) sw.scrollTo(...scroll); });
+        if (hooks.isSource()) { undo.push(() => { if (current()) hooks.restoreSource(); }); await hooks.showPreview(); }
         await window.__mdRenderComplete?.();
         await ReadingFeatures.beforeOutput(kind);
         const old = root.getAttribute('data-output');

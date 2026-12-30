@@ -389,5 +389,7 @@
   "Hide word count": "Wortanzahl ausblenden",
   "Insert link": "Link einfügen",
   "Paste or enter a link": "Link einfügen oder eingeben",
-  "Remove": "Entfernen"
+  "Remove": "Entfernen",
+  "Exported with placeholders: ": "Mit Platzhaltern exportiert: ",
+  "A different recovery draft already exists for the destination.": "Am Ziel ist bereits ein anderer Wiederherstellungsentwurf vorhanden."
 }

@@ -65,6 +65,29 @@ window.MarkdownRendering = {
       state.lastRenderedHash = content;
     }
 
+    function postProcessPastedContent(root) {
+      const generation = state.renderJobId;
+      // Update derived presentation without rebuilding the root/caret spacers:
+      // the existing selection and browser undo history must remain intact.
+      highlightRenderedCodeBlocks(root);
+      applyHeadingAnchors(root);
+      buildToc(root);
+      const math = [...root.querySelectorAll('.math-inline:not([data-rendered]),.math-block:not([data-rendered])')];
+      const diagrams = [...root.querySelectorAll('code.language-mermaid')];
+      void (async () => {
+        for (const node of math) {
+          if (generation !== state.renderJobId || state.closing || !root.contains(node)) return;
+          await deps.MathRenderer.renderMath(node);
+        }
+        for (const node of diagrams) {
+          if (generation !== state.renderJobId || state.closing || !root.contains(node)) return;
+          await renderMermaidDiagrams(node);
+        }
+      })().catch(() => {
+        if (generation === state.renderJobId && !state.closing) deps.showStatus(t('Preview could not finish loading. Switch to Source to continue.', '预览未能完整加载，请切换至源码继续。'), true);
+      });
+    }
+
     function ensureBlockCaretLandingZones(container, source) {
       container.querySelectorAll('.render-caret-spacer').forEach((node) => node.remove());
       const blockSelector = '.table-wrap, table, pre, blockquote, ul, ol, .mermaid-diagram, .math-block, .frontmatter';
@@ -248,6 +271,9 @@ window.MarkdownRendering = {
     }
 
     async function renderMarkdown(content, container, options = {}) {
+      if (container && container.id === 'content' && deps.ReadingFeatures && deps.ReadingFeatures.resetHistory) {
+        deps.ReadingFeatures.resetHistory();
+      }
       document.documentElement.lang = documentLanguage(content);
       const jobId = ++state.renderJobId;
       clearTimeout(state.deferredRenderTimer);
@@ -315,7 +341,7 @@ window.MarkdownRendering = {
     return {
       appendParsedMarkdown, finalizeRenderedMarkdown, ensureBlockCaretLandingZones, createRenderCaretSpacer, 
       placeCaretInRenderSpacer, placeCaretAtSafeRenderedLanding, documentLanguage, renderMarkdown, 
-      toggleFrontmatter, rewriteRelativeImages, protectComplexBlocks,
+      toggleFrontmatter, rewriteRelativeImages, protectComplexBlocks, postProcessPastedContent,
     };
   }
 };

@@ -2,6 +2,17 @@
 
 All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.3] - 2026-12-30
+
+### Fixed
+- Toggle task list checkboxes in rendered edit mode immediately on the first click after editing body text, without full-page re-rendering or "Content changed. Toggle again." prompts.
+- Unify preview undo/redo history across body text edits, task checkbox toggles, toolbar task creation/removal, paste, and cross-block replace-all so interleaved edits undo and redo step by step in exact order while preserving Markdown formatting, nested lists, read-only guards, and cross-document isolation.
+- Restore list bullets automatically when a task checkbox is deleted with Backspace.
+- Harden rendered clipboard paste fidelity, in-place post-processing of pasted headings/math/fenced code, Mermaid compatibility, HTML/DOCX export resilience, native menu/format bar behavior, and document draft migration.
+
+### Improved
+- Add comprehensive unit and real WebKit/Chromium E2E regression tests covering task checkbox editing, interleaved undo/redo, paste fidelity, export resilience, Mermaid compatibility, draft migration, and native menu/format regressions.
+
 ## [3.0.2] - 2026-12-29
 
 ### Fixed
