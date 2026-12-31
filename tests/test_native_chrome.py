@@ -89,7 +89,7 @@ class NativeChromeTests(unittest.TestCase):
             self.assertIn("NativeChrome.performAction(", entry[5])
         self.assertNotIn('toggleView', self.chrome._ACTIONS['edit'][3])
         self.browser.window.title.return_value = '文档.md'
-        self.delegate.sync({'title':'mdPreview', 'editing':True, 'sidebar':False})
+        self.delegate.sync({'title':'mdCanvas', 'editing':True, 'sidebar':False})
         self.delegate.title_field.setStringValue_.assert_called_with('文档.md')
         self.delegate.sync({'title':42,'editing':1,'sidebar':None})
         self.delegate.title_field = None
@@ -181,7 +181,7 @@ class NativeChromeTests(unittest.TestCase):
             error.assert_called_once_with('native find installation failed')
         self.assertIsNotNone(window._native_chrome_delegate)
         self.browser.webview.evaluateJavaScript_completionHandler_.assert_called_once_with(
-            self.chrome._BOOTSTRAP + ";document.documentElement.style.setProperty('--titlebar-h','40px');", None)
+            self.chrome._BOOTSTRAP + ";window.__nativeTitlebarH=40;document.documentElement.style.setProperty('--titlebar-h','40px');", None)
 
     def test_unavailable_window_and_install_failure_do_not_enable_web_chrome(self):
         self.chrome.install(SimpleNamespace(uid='missing'))
@@ -614,6 +614,89 @@ class RealAppKitNativeChromeTests(unittest.TestCase):
         button.setEnabled_(True)
         button.updateTrackingAreas()
         button.viewDidChangeEffectiveAppearance()
+
+    def test_chrome_icon_button_cursor_lock(self):
+        item = self.delegate.toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar_(None, 'edit', True)
+        button = item.view()
+        self.assertIs(button._delegate, self.delegate)
+        button.updateTrackingAreas()
+        areas = list(button.trackingAreas() or ())
+        self.assertTrue(areas)
+        opts = int(areas[0].options())
+        self.assertTrue(opts & int(getattr(_REAL_APPKIT, 'NSTrackingMouseMoved', 0x02)))
+        self.assertTrue(opts & int(getattr(_REAL_APPKIT, 'NSTrackingCursorUpdate', 0x04)))
+
+        fake_cursor = mock.MagicMock()
+        self.browser.webview.evaluateJavaScript_completionHandler_.reset_mock()
+        with mock.patch.object(self.real_chrome, '_arrow_cursor', return_value=fake_cursor):
+            button.mouseEntered_(None)
+            button.mouseMoved_(None)
+            button.cursorUpdate_(None)
+            self.assertEqual(fake_cursor.set.call_count, 3)
+            with mock.patch.object(button, 'addCursorRect_cursor_') as add_rect:
+                button.resetCursorRects()
+                add_rect.assert_called_once()
+        calls = [c.args[0] for c in self.browser.webview.evaluateJavaScript_completionHandler_.call_args_list]
+        self.assertEqual(calls, ["document.documentElement.classList.toggle('native-ui-cursor-arrow',true);"])
+
+        # Disabled buttons still lock arrow cursor without showing hover highlight.
+        button.mouseExited_(None)
+        self.assertFalse(self.delegate._web_arrow_cursor)
+        self.browser.webview.evaluateJavaScript_completionHandler_.reset_mock()
+        button.setEnabled_(False)
+        with mock.patch.object(self.real_chrome, '_arrow_cursor', return_value=fake_cursor):
+            fake_cursor.set.reset_mock()
+            button.mouseEntered_(None)
+            fake_cursor.set.assert_called_once()
+        self.assertFalse(bool(getattr(button, '_hovered', False)))
+        self.assertTrue(self.delegate._web_arrow_cursor)
+        button.mouseExited_(None)
+        self.assertFalse(self.delegate._web_arrow_cursor)
+
+    def test_titlebar_cursor_guard_and_web_bootstrap(self):
+        fake_titlebar = mock.MagicMock()
+        fake_titlebar.bounds.return_value = _REAL_APPKIT.NSMakeRect(0, 0, 800, 52)
+        fake_close = mock.MagicMock()
+        fake_close.superview.return_value = fake_titlebar
+        self.browser.window.standardWindowButton_.return_value = fake_close
+        self.browser.window.frame.return_value = _REAL_APPKIT.NSMakeRect(0, 0, 800, 600)
+
+        self.delegate.install_titlebar_cursor_guard(self.browser.window)
+        fake_titlebar.addTrackingArea_.assert_called_once()
+
+        interior = mock.MagicMock()
+        interior.locationInWindow.return_value = _REAL_APPKIT.NSMakePoint(400, 575)
+        edge = mock.MagicMock()
+        edge.locationInWindow.return_value = _REAL_APPKIT.NSMakePoint(400, 598)
+
+        fake_cursor = mock.MagicMock()
+        self.browser.webview.evaluateJavaScript_completionHandler_.reset_mock()
+        with mock.patch.object(self.real_chrome, '_arrow_cursor', return_value=fake_cursor):
+            self.delegate.mouseEntered_(interior)
+            self.delegate.mouseMoved_(interior)
+            self.delegate.cursorUpdate_(interior)
+            self.assertEqual(fake_cursor.set.call_count, 3)
+            # Outer resize edge preserves system resize cursor.
+            self.delegate.mouseMoved_(edge)
+            self.delegate.cursorUpdate_(edge)
+            self.assertEqual(fake_cursor.set.call_count, 3)
+
+        # Deduplicates overlapping sources ('titlebar' + button).
+        sentinel = object()
+        self.delegate.set_web_arrow_cursor(sentinel, True)
+        self.delegate.mouseExited_(interior)
+        self.assertTrue(self.delegate._web_arrow_cursor)
+        self.delegate.set_web_arrow_cursor(sentinel, False)
+        self.assertFalse(self.delegate._web_arrow_cursor)
+
+        calls = [c.args[0] for c in self.browser.webview.evaluateJavaScript_completionHandler_.call_args_list]
+        self.assertEqual(calls, [
+            "document.documentElement.classList.toggle('native-ui-cursor-arrow',true);",
+            "document.documentElement.classList.toggle('native-ui-cursor-arrow',false);",
+        ])
+        self.assertIn('native-titlebar-hover', self.real_chrome._BOOTSTRAP)
+        css_text = (pathlib.Path(__file__).resolve().parents[1] / 'css' / 'app.css').read_text(encoding='utf-8')
+        self.assertIn('html.native-titlebar-hover', css_text)
 
 
 if __name__=='__main__':

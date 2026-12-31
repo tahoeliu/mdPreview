@@ -1,6 +1,6 @@
-# Contributing to mdPreview
+# Contributing to mdCanvas
 
-Thanks for helping! mdPreview is a small, offline macOS Markdown viewer and editor. Bug reports, fixes, translations and documentation improvements are all welcome.
+Thanks for helping! mdCanvas is a small, offline macOS Markdown viewer and editor. Bug reports, fixes, translations and documentation improvements are all welcome.
 
 ## Set up
 

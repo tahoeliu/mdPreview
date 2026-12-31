@@ -253,6 +253,66 @@ class DownloadPipeline(unittest.TestCase):
         update_download.verify_bundle.assert_not_called()
 
 
+class FetchLatestVersion(unittest.TestCase):
+    def _run_with_routes(self, routes):
+        import mdPreview as app
+        seen = []
+
+        class FakeOpener:
+            def open(self, req, timeout=5):
+                seen.append(req.full_url)
+                if req.get_header('User-agent') != 'mdCanvas':
+                    raise AssertionError('display-name User-Agent was not preserved')
+                action = routes.get(req.full_url)
+                if action is None:
+                    raise AssertionError('unexpected url: ' + req.full_url)
+                code, location = action
+                headers = {'Location': location} if location is not None else {}
+                raise urllib.error.HTTPError(req.full_url, code, 'redirect/error', headers, None)
+
+        with patch('urllib.request.build_opener', return_value=FakeOpener()):
+            return app._fetch_latest_version(), seen
+
+    def test_requests_only_mdpreview_and_accepts_current_release_redirect(self):
+        version, seen = self._run_with_routes({
+            'https://github.com/tahoeliu/mdPreview/releases/latest': (302, 'https://github.com/tahoeliu/mdPreview/releases/tag/v3.1.0'),
+        })
+        self.assertEqual(version, '3.1.0')
+        self.assertEqual(seen, ['https://github.com/tahoeliu/mdPreview/releases/latest'])
+
+    def test_rejects_untrusted_redirect_host(self):
+        with self.assertRaises(update_download.DownloadError) as caught:
+            self._run_with_routes({
+                'https://github.com/tahoeliu/mdPreview/releases/latest': (302, 'https://evil.example/tahoeliu/mdPreview/releases/tag/v9.9.9'),
+            })
+        self.assertEqual(caught.exception.code, 'invalid-release-version')
+
+    def test_pinned_303_legacy_check_accepts_future_release_version(self):
+        import ast
+        try:
+            source = subprocess.check_output(['git', 'show', 'v3.0.3:mdPreview.py'], cwd=ROOT,
+                                             text=True, stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            self.skipTest('pinned v3.0.3 source is unavailable in this checkout')
+        tree = ast.parse(source)
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_fetch_latest_version')
+        module = ast.Module(body=[function], type_ignores=[])
+        namespace = {'re': __import__('re')}
+        exec(compile(module, '<v3.0.3 mdPreview.py>', 'exec'), namespace)
+        seen = []
+
+        class FakeOpener:
+            def open(self, req, timeout=5):
+                seen.append(req.full_url)
+                headers = {'Location': 'https://github.com/tahoeliu/mdPreview/releases/tag/v9.8.7'}
+                raise urllib.error.HTTPError(req.full_url, 302, 'redirect', headers, None)
+
+        with patch('urllib.request.build_opener', return_value=FakeOpener()):
+            version = namespace['_fetch_latest_version']()
+        self.assertEqual(version, '9.8.7')
+        self.assertEqual(seen, ['https://github.com/tahoeliu/mdPreview/releases/latest'])
+
+
 class Classify(unittest.TestCase):
     def test_codes(self):
         self.assertEqual(update_download.classify(urllib.error.HTTPError('u', 404, 'x', {}, None)), 'network')

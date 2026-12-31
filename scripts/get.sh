@@ -1,5 +1,5 @@
 #!/bin/bash
-# mdPreview installer for macOS.
+# mdCanvas installer for macOS.
 #
 #   curl -fsSL https://raw.githubusercontent.com/tahoeliu/mdPreview/main/scripts/get.sh | bash
 #
@@ -30,7 +30,7 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwgWgKGguwYf2m4CYnHLdojtIvVg
 -----END PUBLIC KEY-----
 PEM
 
-fail() { printf 'mdPreview installer: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'mdCanvas installer: %s\n' "$*" >&2; exit 1; }
 info() { printf '%s\n' "$*"; }
 
 [[ "$(uname -s)" == Darwin ]] || fail 'macOS is required.'
@@ -59,7 +59,7 @@ name="mdPreview-${version}-${arch}.zip"
 work="$(mktemp -d "${TMPDIR:-/tmp}/mdpreview-install.XXXXXX")"
 trap 'rm -rf "$work"' EXIT INT TERM
 
-info "Installing mdPreview ${version} (${arch})…"
+info "Installing mdCanvas ${version} (${arch})…"
 curl_get --output "$work/SHA256SUMS" "${DOWNLOAD_BASE}/v${version}/SHA256SUMS"
 curl_get --output "$work/SHA256SUMS.sig" "${DOWNLOAD_BASE}/v${version}/SHA256SUMS.sig"
 curl_get --output "$work/$name" "${DOWNLOAD_BASE}/v${version}/${name}" \
@@ -67,7 +67,7 @@ curl_get --output "$work/$name" "${DOWNLOAD_BASE}/v${version}/${name}" \
 
 printf '%s\n' "$PUBLIC_KEY_PEM" > "$work/key.pem"
 if ! openssl dgst -sha256 -verify "$work/key.pem" -signature "$work/SHA256SUMS.sig" "$work/SHA256SUMS" >/dev/null 2>&1; then
-  fail 'signature check FAILED: the checksum list was not signed by the mdPreview release key. Nothing was installed.'
+  fail 'signature check FAILED: the checksum list was not signed by the mdCanvas release key. Nothing was installed.'
 fi
 info "Signature OK (key fingerprint $(openssl pkey -pubin -in "$work/key.pem" -outform DER 2>/dev/null | shasum -a 256 | cut -c1-16)…)"
 
@@ -90,7 +90,7 @@ bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString'
 codesign --verify --deep --strict "$app" 2>/dev/null || fail 'code signature check of the app failed.'
 
 if pgrep -x mdPreview >/dev/null 2>&1; then
-  fail 'mdPreview is running. Quit it and run the installer again.'
+  fail 'mdCanvas is running. Quit it and run the installer again.'
 fi
 
 dest_dir="${MDPREVIEW_INSTALL_DIR:-/Applications}"
@@ -117,4 +117,4 @@ fi
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$dest" >/dev/null 2>&1 || true
 [[ ! -d "$dest/Contents/PlugIns/MDPreviewQuickLook.appex" ]] || { /usr/bin/pluginkit -a "$dest/Contents/PlugIns/MDPreviewQuickLook.appex" >/dev/null 2>&1; /usr/bin/pluginkit -e use -i tahoeliu.mdpreview.quicklook >/dev/null 2>&1; } || true
 info "Installed ${dest}"
-info "Open a file with:  open -a mdPreview yourfile.md"
+info "Open a file with:  open -a mdCanvas yourfile.md"

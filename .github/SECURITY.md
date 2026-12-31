@@ -37,7 +37,7 @@ An update is installed only if **all** of these hold:
 
 Any failure aborts the update and leaves the installed app untouched; installation keeps a recoverable previous version until the new one starts.
 
-mdPreview is distributed with an **ad-hoc code signature and without Apple notarization**. That is why the signature above, not macOS Gatekeeper, is what protects the update path.
+mdCanvas is distributed with an **ad-hoc code signature and without Apple notarization**. That is why the signature above, not macOS Gatekeeper, is what protects the update path.
 
 ## Hardening in the app
 

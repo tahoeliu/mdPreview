@@ -44,7 +44,7 @@ test('the page ends with the mark and copy / share actions, not a read-time line
   await page.evaluate(()=>loadContent('/tmp/doc.md','# T\n\nHello',720,false,false));
   const end=page.locator('.read-end');
   await expect(end).toBeVisible();
-  await expect(end).toContainText('mdPreview');
+  await expect(end).toContainText('mdCanvas');
   await expect(end).not.toContainText('min read');
   await expect(end.locator('button')).toHaveCount(3);
   const widths=await end.evaluate(el=>[el.querySelector('.read-end-mark span').getBoundingClientRect().width,el.querySelector('.read-end-actions').getBoundingClientRect().width]);

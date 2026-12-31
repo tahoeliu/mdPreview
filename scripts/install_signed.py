@@ -26,7 +26,7 @@ def main():
     if not args.version:
         import json
         import urllib.request
-        request = urllib.request.Request('https://api.github.com/repos/tahoeliu/mdPreview/releases/latest', headers={'User-Agent': 'mdPreview'})
+        request = urllib.request.Request('https://api.github.com/repos/tahoeliu/mdPreview/releases/latest', headers={'User-Agent': 'mdCanvas'})
         with urllib.request.urlopen(request, timeout=30) as response:
             data = response.read(2000001)
             if len(data) > 2000000:

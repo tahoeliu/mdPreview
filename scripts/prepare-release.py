@@ -22,7 +22,7 @@ CASK = '''cask "mdpreview" do
          intel: "{x86_64}"
 
   url "https://github.com/tahoeliu/mdPreview/releases/download/v#{{version}}/mdPreview-#{{version}}-#{{arch}}.zip"
-  name "mdPreview"
+  name "mdCanvas"
   desc "Free Markdown viewer and editor"
   homepage "https://github.com/tahoeliu/mdPreview"
 
@@ -43,7 +43,7 @@ CASK = '''cask "mdpreview" do
   ]
 
   caveats <<~EOS
-    mdPreview is open source and ad-hoc signed (no paid Apple Developer certificate).
+    mdCanvas is open source and ad-hoc signed (no paid Apple Developer certificate).
     Install with --no-quarantine to avoid the first-launch Gatekeeper prompt:
 
       brew install --cask --no-quarantine tahoeliu/tap/mdpreview

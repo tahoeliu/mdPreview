@@ -127,6 +127,6 @@ window.buildDocxFromMarkdown = async function(markdown, ctx) {
   insideNote=true;
   for(const [id,label] of references)footnotes[id]={children:await blocks(notes[label].content)};
   insideNote=false;
-  const doc=new D.Document({title:ctx.title,creator:'mdPreview',styles:{default:{document:{run:{font,size},paragraph:{spacing:{after:120,line:312}}}}},numbering:{config:numbering},footnotes,sections:[{children}]});
+  const doc=new D.Document({title:ctx.title,creator:'mdCanvas',styles:{default:{document:{run:{font,size},paragraph:{spacing:{after:120,line:312}}}}},numbering:{config:numbering},footnotes,sections:[{children}]});
   return D.Packer.toBase64String(doc);
 };

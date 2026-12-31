@@ -1342,7 +1342,7 @@ class MDPreviewSettingsController(NSObject):
                 icon_view.setImageScaling_(AK.NSImageScaleProportionallyUpOrDown)
             c_id.addSubview_(icon_view)
             c_id.addSubview_(_label(
-                'mdPreview', NSMakeRect(CARD_PAD + 66.0, 17.0, 260.0, 22.0),
+                'mdCanvas', NSMakeRect(CARD_PAD + 66.0, 17.0, 260.0, 22.0),
                 size=17.0, weight=getattr(AK, 'NSFontWeightSemibold', 0.30),
                 color=self._palette['ink_primary']))
             ver_text = (t('Version ', '版本 ') + self._version) if self._version else t('Preview Build', '预览版本')

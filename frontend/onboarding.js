@@ -113,7 +113,7 @@ window.Onboarding=(()=>{
   list.replaceChildren(heading,rows);
  }
  function build(overlay,recover){
-  const title=document.createElement('div');title.className='welcome-title';title.textContent='mdPreview';
+  const title=document.createElement('div');title.className='welcome-title';title.textContent='mdCanvas';
   const hint=document.createElement('div');hint.className='welcome-hint';hint.textContent=t('Or start typing.','也可直接输入。');
   const actions=document.createElement('div');actions.className='welcome-actions';
   actions.append(tile('open',t('Open File…','打开文件…'),()=>Bridge.call('open_file_dialog')),tile('paste',t('Paste to Preview','粘贴查看'),()=>pasteClipboardAndRead()));

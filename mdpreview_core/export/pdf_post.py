@@ -106,7 +106,7 @@ def finalize(src, dst, meta, commit_guard=None, no_clobber=False):
     doc.setOutlineRoot_(root)
     version = (Path(__file__).resolve().parents[2]/'VERSION').read_text().strip()
     doc.setDocumentAttributes_({Quartz.PDFDocumentTitleAttribute: str(meta.get('title', '')),
-                               Quartz.PDFDocumentCreatorAttribute: 'mdPreview '+version,
+                               Quartz.PDFDocumentCreatorAttribute: 'mdCanvas '+version,
                                Quartz.PDFDocumentAuthorAttribute: str(meta.get('author', ''))})
     data = doc.dataRepresentation()
     if data is None:

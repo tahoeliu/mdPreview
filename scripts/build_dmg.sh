@@ -14,7 +14,7 @@ trap cleanup EXIT INT TERM
 mkdir -p "$MOUNT"
 APP_KB="$(du -sk "$DIST_DIR/mdPreview.app" | awk '{print $1}')"
 SIZE_MB="$((APP_KB / 1024 + APP_KB / 4096 + 32))"
-hdiutil create -size "${SIZE_MB}m" -fs HFS+ -volname mdPreview -ov "$TEMP/raw.dmg"
+hdiutil create -size "${SIZE_MB}m" -fs HFS+ -volname mdCanvas -ov "$TEMP/raw.dmg"
 hdiutil attach "$TEMP/raw.dmg" -nobrowse -mountpoint "$MOUNT"
 ditto "$DIST_DIR/mdPreview.app" "$MOUNT/mdPreview.app"
 ln -s /Applications "$MOUNT/Applications"

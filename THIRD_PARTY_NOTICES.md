@@ -4390,15 +4390,15 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ~~~~
 
-## js-yaml 4.3.2
+## js-yaml 4.3.3
 
 许可证：MIT
 
 依赖来源：mermaid
 
-npm 来源：https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz
+npm 来源：https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz
 
-完整性：`sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==`
+完整性：`sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==`
 
 ~~~~text
 ===== node_modules/js-yaml/LICENSE =====

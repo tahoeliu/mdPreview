@@ -170,6 +170,8 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     const style = window.getComputedStyle(bubble());
     const textStyle = window.getComputedStyle(bubble().querySelector('.update-bubble-text'));
     ok(style.cursor === 'default' && style.display === 'flex', '6i 气泡没有整块可点击样式');
+    ok(style.left === '12px' && style.bottom === '12px' && style.borderRadius === '14px',
+      '6i2 气泡左下角边距与圆角同心匹配 macOS 26 窗口', `${style.left}/${style.bottom}/${style.borderRadius}`);
     ok(textStyle.whiteSpace === 'normal' && textStyle.overflowWrap === 'anywhere', '6j 多语言长文案允许换行');
   }
 

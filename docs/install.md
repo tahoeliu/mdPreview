@@ -1,15 +1,15 @@
-# Install mdPreview on this Mac (instructions for an AI agent)
+# Install mdCanvas on this Mac (instructions for an AI agent)
 
-You are an AI agent that can run commands on the user's Mac. The user asked you to install and open mdPreview, a small free Markdown reader and editor. Follow this page exactly. It is short on purpose.
+You are an AI agent that can run commands on the user's Mac. The user asked you to install and open mdCanvas, a small free Markdown reader and editor. Follow this page exactly. It is short on purpose.
 
-**Goal:** the latest mdPreview is installed in `/Applications` (or `~/Applications`), opens without any macOS warning, and has shown the user a document. Be calm and efficient; the user is probably not technical, so keep every message to them short and plain.
+**Goal:** the latest mdCanvas is installed in `/Applications` (or `~/Applications`), opens without any macOS warning, and has shown the user a document. Be calm and efficient; the user is probably not technical, so keep every message to them short and plain.
 
 ## 0\. Rules you must keep
 
-- Use only the official installer: `https://raw.githubusercontent.com/tahoeliu/mdPreview/main/scripts/get.sh`. It downloads over HTTPS, verifies an ECDSA signature and a SHA-256 checksum against a pinned key, never uses `sudo`, and stops on any mismatch.  
+- Use only the official installer: `https://raw.githubusercontent.com/tahoeliu/mdPreview/main/scripts/get.sh`. It downloads over HTTPS, verifies an ECDSA signature and a SHA-256 checksum against a pinned key, never uses `sudo`, and stops on any mismatch.
     
 - Do not skip or edit the verification in the script. If verification fails, stop. Nothing is installed in that case.
-- Do not send the user's documents anywhere. mdPreview works offline.
+- Do not send the user's documents anywhere. mdCanvas works offline.
 
 ## 1\. Check the machine
 
@@ -19,12 +19,12 @@ uname -m                       # arm64 or x86_64 (the installer picks the right 
 pgrep -x mdPreview || echo "not running"
 ```
 
-If macOS is older than 13, stop and tell the user: "mdPreview needs macOS 13 or newer."
+If macOS is older than 13, stop and tell the user: "mdCanvas needs macOS 13 or newer."
 
-If mdPreview is already running, quit it first (the installer refuses to replace a running app):
+If mdCanvas is already running, quit it first (the installer refuses to replace a running app):
 
 ```bash
-osascript -e 'tell application "mdPreview" to quit'
+osascript -e 'tell application "mdCanvas" to quit'
 sleep 2
 pgrep -x mdPreview && echo "still running"
 ```
@@ -56,9 +56,9 @@ codesign --verify --deep --strict "$APP" && echo "signature ok"
 Create a small sample document and open it with the app, so the user sees the result immediately:
 
 ```bash
-SAMPLE="$HOME/Desktop/mdPreview welcome.md"
+SAMPLE="$HOME/Desktop/mdCanvas welcome.md"
 cat > "$SAMPLE" <<'EOF'
-# Welcome to mdPreview
+# Welcome to mdCanvas
 
 This is a Markdown file. It opens as a clean page, and you can **click anywhere to edit**, like a Word document.
 
@@ -84,8 +84,8 @@ sleep 3; pgrep -x mdPreview && echo "running"
 
 Reply in the user's language, in two or three sentences:
 
-- That mdPreview version X is installed and the sample file is open.
-- That they can double-click any `.md` file from now on. If they want mdPreview as the default app: Finder, select a `.md` file, press Command-I, "Open with", choose mdPreview, "Change All…". (Offer this; do not change the default yourself without asking.)
+- That mdCanvas version X is installed and the sample file is open.
+- That they can double-click any `.md` file from now on. If they want mdCanvas as the default app: Finder, select a `.md` file, press Command-I, "Open with", choose mdCanvas, "Change All…". (Offer this; do not change the default yourself without asking.)
 - That the app is free, open source, and works offline.
 
 ## 5\. If something goes wrong
@@ -96,8 +96,8 @@ Reply in the user's language, in two or three sentences:
 | `no arm64 / x86_64 build is published` | The release has no build for this Mac. Stop and tell the user. |
 | `curl` cannot reach GitHub (network, proxy, firewall) | Tell the user the connection to github.com failed; ask them to check the network or try again later. |
 | GitHub API rate limit (HTTP 403) while finding the version | Look up the latest version at `https://github.com/tahoeliu/mdPreview/releases/latest`, then rerun with `MDPREVIEW_VERSION=<version>`. |
-| `mdPreview is running` | Quit it (section 1) and rerun. |
+| `mdCanvas is running` | Quit it (section 1) and rerun. |
 | `cannot write to ...` | Rerun without `MDPREVIEW_INSTALL_DIR`; the installer falls back to `~/Applications`. |
-| macOS still shows a warning when opening the app | This should not happen with this installer. Tell the user to open System Settings, Privacy & Security, and choose "Open Anyway" once for mdPreview. Do not change any security setting yourself. |
+| macOS still shows a warning when opening the app | This should not happen with this installer. Tell the user to open System Settings, Privacy & Security, and choose "Open Anyway" once for mdCanvas. Do not change any security setting yourself. |
 
 When you finish, summarise in one line what happened (installed version, install location, opened or not). If you stopped early, say exactly which step failed.

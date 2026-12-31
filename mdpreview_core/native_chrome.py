@@ -59,6 +59,19 @@ _DOC_TITLE_PAD_RIGHT = 8.0
 _TITLE_FONT_WEIGHT = getattr(_AK, 'NSFontWeightMedium', 0.23)
 
 
+def _arrow_cursor():
+    cls = getattr(_AK, 'NSCursor', None)
+    if cls is None or not hasattr(cls, 'arrowCursor'):
+        return None
+    return cls.arrowCursor()
+
+
+def _set_arrow_cursor():
+    cursor = _arrow_cursor()
+    if cursor is not None and hasattr(cursor, 'set'):
+        cursor.set()
+
+
 def _make_title_chevron():
     img = NSImage.imageWithSystemSymbolName_accessibilityDescription_('chevron.down', None)
     if img is None:
@@ -83,12 +96,12 @@ class _DocTitleButton(NSView):
         return True
 
     def resetCursorRects(self):
-        if hasattr(_AK, 'NSCursor') and hasattr(_AK.NSCursor, 'arrowCursor'):
-            self.addCursorRect_cursor_(self.bounds(), _AK.NSCursor.arrowCursor())
+        cursor = _arrow_cursor()
+        if cursor is not None:
+            self.addCursorRect_cursor_(self.bounds(), cursor)
 
     def cursorUpdate_(self, event):
-        if hasattr(_AK, 'NSCursor') and hasattr(_AK.NSCursor, 'arrowCursor'):
-            _AK.NSCursor.arrowCursor().set()
+        _set_arrow_cursor()
 
     def updateTrackingAreas(self):
         objc.super(_DocTitleButton, self).updateTrackingAreas()
@@ -106,6 +119,9 @@ class _DocTitleButton(NSView):
 
     def _set_web_arrow(self, active):
         del_obj = getattr(self, '_delegate', None)
+        if del_obj is not None and hasattr(del_obj, 'set_web_arrow_cursor'):
+            del_obj.set_web_arrow_cursor(self, active)
+            return
         browser = getattr(del_obj, 'browser', None) if del_obj is not None else None
         wv = getattr(browser, 'webview', None) if browser is not None else None
         if wv is not None and hasattr(wv, 'evaluateJavaScript_completionHandler_'):
@@ -116,8 +132,7 @@ class _DocTitleButton(NSView):
                 pass
 
     def mouseEntered_(self, event):
-        if hasattr(_AK, 'NSCursor') and hasattr(_AK.NSCursor, 'arrowCursor'):
-            _AK.NSCursor.arrowCursor().set()
+        _set_arrow_cursor()
         self._set_web_arrow(True)
         del_obj = getattr(self, '_delegate', None)
         if del_obj is not None and getattr(del_obj, 'modal_open', False):
@@ -126,8 +141,7 @@ class _DocTitleButton(NSView):
         self.setNeedsDisplay_(True)
 
     def mouseMoved_(self, event):
-        if hasattr(_AK, 'NSCursor') and hasattr(_AK.NSCursor, 'arrowCursor'):
-            _AK.NSCursor.arrowCursor().set()
+        _set_arrow_cursor()
 
     def mouseExited_(self, event):
         self._set_web_arrow(False)
@@ -178,6 +192,14 @@ class _ChromeIconButton(NSButton):
     def acceptsFirstMouse_(self, event):
         return True
 
+    def resetCursorRects(self):
+        cursor = _arrow_cursor()
+        if cursor is not None:
+            self.addCursorRect_cursor_(self.bounds(), cursor)
+
+    def cursorUpdate_(self, event):
+        _set_arrow_cursor()
+
     def updateTrackingAreas(self):
         objc.super(_ChromeIconButton, self).updateTrackingAreas()
         if not hasattr(_AK, 'NSTrackingArea'):
@@ -185,10 +207,17 @@ class _ChromeIconButton(NSButton):
         for area in list(self.trackingAreas() or ()):
             self.removeTrackingArea_(area)
         opts = (getattr(_AK, 'NSTrackingMouseEnteredAndExited', 0x01)
+                | getattr(_AK, 'NSTrackingMouseMoved', 0x02)
+                | getattr(_AK, 'NSTrackingCursorUpdate', 0x04)
                 | getattr(_AK, 'NSTrackingActiveAlways', 0x80)
                 | getattr(_AK, 'NSTrackingInVisibleRect', 0x200))
         self.addTrackingArea_(_AK.NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(
             self.bounds(), opts, self, None))
+
+    def _set_web_arrow(self, active):
+        del_obj = getattr(self, '_delegate', None)
+        if del_obj is not None and hasattr(del_obj, 'set_web_arrow_cursor'):
+            del_obj.set_web_arrow_cursor(self, active)
 
     @objc.python_method
     def _set_base_tint(self, color, accent_active=False):
@@ -208,13 +237,19 @@ class _ChromeIconButton(NSButton):
         self.setContentTintColor_(tint)
 
     def mouseEntered_(self, event):
+        _set_arrow_cursor()
+        self._set_web_arrow(True)
         if not self.isEnabled():
             return
         self._hovered = True
         self._apply_effective_tint()
         self.setNeedsDisplay_(True)
 
+    def mouseMoved_(self, event):
+        _set_arrow_cursor()
+
     def mouseExited_(self, event):
+        self._set_web_arrow(False)
         self._hovered = False
         self._apply_effective_tint()
         self.setNeedsDisplay_(True)
@@ -483,6 +518,26 @@ _BOOTSTRAP = """(() => {
      {subtree:true, childList:true, characterData:true});
    sync();
  }
+ if (!window.__nativeTitlebarCursorGuard) {
+   let inTitlebar = false;
+   const update = (e) => {
+     const h = window.__nativeTitlebarH || 0;
+     const inside = e.clientY >= 0 && e.clientY <= h;
+     if (inside !== inTitlebar) {
+       inTitlebar = inside;
+       document.documentElement.classList.toggle('native-titlebar-hover', inside);
+     }
+   };
+   window.addEventListener('pointermove', update, { passive: true, capture: true });
+   window.addEventListener('mousemove', update, { passive: true, capture: true });
+   document.addEventListener('mouseleave', () => {
+     if (inTitlebar) {
+       inTitlebar = false;
+       document.documentElement.classList.remove('native-titlebar-hover');
+     }
+   }, { passive: true });
+   window.__nativeTitlebarCursorGuard = true;
+ }
  window.dispatchEvent(new CustomEvent('native-chrome-ready'));
 })()"""
 
@@ -502,6 +557,95 @@ class MDPreviewChromeDelegate(NSObject):
         self.document_item = None
         self.modal_open = False
         self._on_title_click = None
+        self._arrow_cursor_sources = set()
+        self._web_arrow_cursor = False
+        self._titlebar_tracking_area = None
+        self._titlebar_tracking_view = None
+
+    @objc.python_method
+    def set_web_arrow_cursor(self, source, active):
+        if active:
+            self._arrow_cursor_sources.add(source)
+        else:
+            self._arrow_cursor_sources.discard(source)
+        flag = bool(self._arrow_cursor_sources)
+        if flag == self._web_arrow_cursor:
+            return
+        self._web_arrow_cursor = flag
+        browser = getattr(self, 'browser', None)
+        wv = getattr(browser, 'webview', None) if browser is not None else None
+        if wv is not None and hasattr(wv, 'evaluateJavaScript_completionHandler_'):
+            js = f"document.documentElement.classList.toggle('native-ui-cursor-arrow',{'true' if flag else 'false'});"
+            try:
+                wv.evaluateJavaScript_completionHandler_(js, None)
+            except Exception:
+                pass
+
+    @objc.python_method
+    def _is_window_resize_edge(self, event):
+        if event is None or not hasattr(event, 'locationInWindow'):
+            return False
+        win = getattr(self.browser, 'window', None)
+        if win is None or not hasattr(win, 'frame'):
+            return False
+        try:
+            loc = event.locationInWindow()
+            frame = win.frame()
+            x, y = float(loc.x), float(loc.y)
+            w, h = float(frame.size.width), float(frame.size.height)
+            return y >= h - 4.0 or x <= 4.0 or x >= w - 4.0
+        except Exception:
+            return False
+
+    @objc.python_method
+    def install_titlebar_cursor_guard(self, ns_window):
+        if not hasattr(_AK, 'NSTrackingArea') or ns_window is None:
+            return
+        prev_view = getattr(self, '_titlebar_tracking_view', None)
+        prev_area = getattr(self, '_titlebar_tracking_area', None)
+        if prev_view is not None and prev_area is not None and hasattr(prev_view, 'removeTrackingArea_'):
+            try:
+                prev_view.removeTrackingArea_(prev_area)
+            except Exception:
+                pass
+        self._titlebar_tracking_view = None
+        self._titlebar_tracking_area = None
+        if not hasattr(ns_window, 'standardWindowButton_'):
+            return
+        try:
+            close_btn = ns_window.standardWindowButton_(0)
+            titlebar_view = close_btn.superview() if close_btn is not None else None
+        except Exception:
+            return
+        if titlebar_view is None or not hasattr(titlebar_view, 'addTrackingArea_'):
+            return
+        opts = (getattr(_AK, 'NSTrackingMouseEnteredAndExited', 0x01)
+                | getattr(_AK, 'NSTrackingMouseMoved', 0x02)
+                | getattr(_AK, 'NSTrackingCursorUpdate', 0x04)
+                | getattr(_AK, 'NSTrackingActiveAlways', 0x80)
+                | getattr(_AK, 'NSTrackingInVisibleRect', 0x200))
+        area = _AK.NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(
+            titlebar_view.bounds(), opts, self, None)
+        titlebar_view.addTrackingArea_(area)
+        self._titlebar_tracking_view = titlebar_view
+        self._titlebar_tracking_area = area
+
+    def mouseEntered_(self, event):
+        self.set_web_arrow_cursor('titlebar', True)
+        if not self._is_window_resize_edge(event):
+            _set_arrow_cursor()
+
+    def mouseMoved_(self, event):
+        self.set_web_arrow_cursor('titlebar', True)
+        if not self._is_window_resize_edge(event):
+            _set_arrow_cursor()
+
+    def cursorUpdate_(self, event):
+        if not self._is_window_resize_edge(event):
+            _set_arrow_cursor()
+
+    def mouseExited_(self, event):
+        self.set_web_arrow_cursor('titlebar', False)
 
     def performTitleClick_(self, sender):
         if self.modal_open:
@@ -564,7 +708,7 @@ class MDPreviewChromeDelegate(NSObject):
 
     @objc.python_method
     def _update_document_control(self, fallback_title=None):
-        title = str(self.browser.window.title() or fallback_title or 'mdPreview')[:512]
+        title = str(self.browser.window.title() or fallback_title or 'mdCanvas')[:512]
         path = self._represented_filename()
         if self.title_field is not None:
             self.title_field.setStringValue_(title)
@@ -593,7 +737,7 @@ class MDPreviewChromeDelegate(NSObject):
             container._chevron = _make_title_chevron() if hasattr(NSImage, 'imageWithSystemSymbolName_accessibilityDescription_') else None
             container._hovered = False
             container._popover_open = False
-            label = NSTextField.labelWithString_(str(self.browser.window.title() or 'mdPreview'))
+            label = NSTextField.labelWithString_(str(self.browser.window.title() or 'mdCanvas'))
             label.setLineBreakMode_(NSLineBreakByTruncatingMiddle)  # truncate middle, preserving extension
             label.setMaximumNumberOfLines_(1)
             label.setSelectable_(False)
@@ -612,10 +756,10 @@ class MDPreviewChromeDelegate(NSObject):
         else:
             symbol, en, zh, _ = _ACTIONS[identifier]
             title = self.translate(en, zh)
-            if hasattr(_ChromeIconButton, 'alloc'):
-                button = _ChromeIconButton.alloc().initWithFrame_(NSMakeRect(0, 0, 30, 28))
-            else:
-                button = NSButton.alloc().initWithFrame_(NSMakeRect(0, 0, 30, 28))
+            button = (_ChromeIconButton.alloc().initWithFrame_(NSMakeRect(0, 0, 30, 28))
+                      if hasattr(_ChromeIconButton, 'alloc')
+                      else NSButton.alloc().initWithFrame_(NSMakeRect(0, 0, 30, 28)))
+            button._delegate = self
             button.setBordered_(False)
             button.setTitle_('')
             if identifier == 'sidebar':
@@ -757,9 +901,10 @@ def install(window, translate=lambda en, zh: en, on_installed=None):
                 if hasattr(browser.window, 'setTitlebarHandlesDoubleClickWhenTransparent_'):
                     browser.window.setTitlebarHandlesDoubleClickWhenTransparent_(True)
                 window._native_chrome_delegate = delegate
+            window._native_chrome_delegate.install_titlebar_cursor_guard(browser.window)
             tb_h = int(round(_titlebar_height(browser.window)))
             browser.webview.evaluateJavaScript_completionHandler_(
-                _BOOTSTRAP + f";document.documentElement.style.setProperty('--titlebar-h','{tb_h}px');", None)
+                _BOOTSTRAP + f";window.__nativeTitlebarH={tb_h};document.documentElement.style.setProperty('--titlebar-h','{tb_h}px');", None)
         except Exception:
             logging.exception('native titlebar installation failed')
             return

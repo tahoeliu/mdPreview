@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to mdCanvas, formerly mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
+
+## [3.1.0] - 2026-12-31
+
+### Improved
+- Rename the customer-facing app to mdCanvas while keeping repository, bundle, install, and update trust identities as mdPreview.
+- Correct pointer cursor behavior over the native title bar and keep the update bubble visible while an update downloads, with tighter bubble spacing.
+- Update the locked js-yaml tooling dependency to 4.3.3.
 
 ## [3.0.3] - 2026-12-30
 

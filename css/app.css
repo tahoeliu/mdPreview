@@ -1,7 +1,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 .welcome-overlay [data-onboarding] { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
 .welcome-overlay button, .release-notes-notice { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--fg); background: var(--bg); cursor: pointer; }
-.release-notes-notice { position: fixed; bottom: 16px; left: 20px; z-index: 900; }
+.release-notes-notice { position: fixed; bottom: 12px; left: 12px; z-index: 900; }
 .release-notes-notice { transition: opacity .4s ease; }
 .release-notes-notice.is-leaving { opacity: 0; pointer-events: none; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
@@ -551,9 +551,9 @@ body.has-edit-bar .notice-bar, body.has-source-bar .notice-bar { top: calc(42px 
 body.has-edit-bar .update-bubble, body.has-source-bar .update-bubble { top: calc(54px + var(--titlebar-h, 0px)); }
 
 /* ── Update note: one quiet line with the same surface, hairline, type and actions as the notice bar ── */
-.update-bubble { right: 16px; gap: 2px; padding: 5px 6px 5px 14px; border-radius: 10px; background: var(--bg); color: #5f5f64; border: 1px solid rgba(0,0,0,.12); box-shadow: 0 6px 20px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04); font-size: 13px; font-weight: 400; backdrop-filter: none; -webkit-backdrop-filter: none; max-width: min(420px, calc(100vw - 32px)); }
+.update-bubble { right: 16px; gap: 2px; padding: 5px 6px 5px 14px; border-radius: 10px; background: var(--bg); color: #5f5f64; border: 1px solid rgba(0,0,0,.12); box-shadow: 0 6px 20px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04); font-size: 13px; font-weight: 400; backdrop-filter: none; -webkit-backdrop-filter: none; max-width: min(420px, calc(100vw - 24px)); }
 .update-bubble:hover { background: var(--bg); border-color: rgba(0,0,0,.12); }
-.update-bubble.downloading { width: min(300px, calc(100vw - 32px)); box-sizing: border-box; }
+.update-bubble.downloading { width: min(300px, calc(100vw - 24px)); box-sizing: border-box; }
 .update-bubble.choosing { padding-right: 5px; }
 .update-bubble-body { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
 .update-bubble-text { flex: 1 1 auto; min-width: 0; padding: 5px 0; line-height: 1.4; }
@@ -969,7 +969,9 @@ html[data-native-format="true"] body.has-source-bar .find-bar {
 html[data-native-find="true"] .find-bar { display: none !important; }
 /* Double-lock arrow cursor when pointer hovers native titlebar or floating toolbar. */
 html.native-ui-cursor-arrow,
-html.native-ui-cursor-arrow * {
+html.native-ui-cursor-arrow *,
+html.native-titlebar-hover,
+html.native-titlebar-hover * {
   cursor: default !important;
 }
 
@@ -1163,18 +1165,20 @@ html[data-native-chrome="true"] .modal-box {
   min-height: 36px;
   box-sizing: border-box;
 }
-.update-bubble,
 .notice-bar,
-.release-notes-notice,
 .status,
 .edit-hint-bubble {
   border-radius: 18px;
 }
+.update-bubble,
+.release-notes-notice {
+  border-radius: 14px;
+  bottom: 12px;
+  left: 12px;
+}
 .update-bubble {
   top: auto;
   right: auto;
-  bottom: 16px;
-  left: 20px;
   z-index: 960;
   padding: 5px 8px 5px 14px;
   transform: translateY(8px);
@@ -1190,7 +1194,7 @@ html[data-native-chrome="true"] .modal-box {
 body.has-edit-bar .update-bubble,
 body.has-source-bar .update-bubble {
   top: auto;
-  bottom: 16px;
+  bottom: 12px;
 }
 .update-retry, .update-approve, .update-later, .update-help, .update-bubble-close {
   border-radius: 999px;
@@ -1299,8 +1303,8 @@ body.has-source-bar .update-bubble {
 html[data-native-chrome="true"] .update-bubble {
   top: auto;
   right: auto;
-  bottom: 16px;
-  left: 20px;
+  bottom: 12px;
+  left: 12px;
   z-index: 960;
   color: #1d1d1f;
 }
@@ -1309,11 +1313,11 @@ html[data-native-chrome="true"] .update-bubble-close {
 }
 html[data-native-format="true"] body:is(.native-editing, .has-edit-bar, .has-source-bar) .update-bubble {
   top: auto;
-  bottom: 16px;
+  bottom: 12px;
 }
 html[data-native-outline="true"] body.has-toc .update-bubble {
-  left: calc(var(--outline-width, 204px) + 16px);
-  max-width: min(360px, calc(100vw - var(--outline-width, 204px) - 32px));
+  left: calc(var(--outline-width, 204px) + 12px);
+  max-width: min(360px, calc(100vw - var(--outline-width, 204px) - 24px));
 }
 @media (prefers-color-scheme: dark) {
   html[data-native-chrome="true"] .update-bubble {
@@ -1337,8 +1341,8 @@ html[data-native-outline="true"] body.has-toc .notice-bar {
 }
 
 html[data-native-outline="true"] body.has-toc .release-notes-notice {
-  left: calc(var(--outline-width, 204px) + 16px);
-  max-width: calc(100vw - var(--outline-width, 204px) - 32px);
+  left: calc(var(--outline-width, 204px) + 12px);
+  max-width: calc(100vw - var(--outline-width, 204px) - 24px);
 }
 
 html[data-native-format="true"] body.native-editing .modal-overlay {

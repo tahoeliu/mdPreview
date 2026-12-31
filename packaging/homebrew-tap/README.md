@@ -1,4 +1,4 @@
-# Homebrew tap for mdPreview
+# Homebrew tap for mdCanvas
 
 This folder describes how to publish the Homebrew tap. The tap itself lives in its own repository because Homebrew requires the name `homebrew-<tap>`.
 

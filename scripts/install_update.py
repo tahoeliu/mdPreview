@@ -895,12 +895,12 @@ def _show_migration(version):
     application = NSApplication.sharedApplication()
     application.activateIgnoringOtherApps_(True)
     alert = NSAlert.alloc().init()
-    alert.setMessageText_('mdPreview could not update itself / mdPreview 未能自动更新')
+    alert.setMessageText_('mdCanvas could not update itself / mdCanvas 未能自动更新')
     alert.setInformativeText_(
-        'The update could not be installed automatically. Your current mdPreview and your '
-        'documents have not been changed. To update, download the new version, quit mdPreview, '
+        'The update could not be installed automatically. Your current mdCanvas and your '
+        'documents have not been changed. To update, download the new version, quit mdCanvas, '
         'and replace the app in your Applications folder.\n\n'
-        '未能自动完成更新。当前的 mdPreview 和你的文档都没有改动。如需更新，请下载新版本，退出 mdPreview 后，在“应用程序”文件夹中替换它。')
+        '未能自动完成更新。当前的 mdCanvas 和你的文档都没有改动。如需更新，请下载新版本，退出 mdCanvas 后，在“应用程序”文件夹中替换它。')
     alert.addButtonWithTitle_('Download / 下载')
     alert.addButtonWithTitle_('Later / 稍后')
     if alert.runModal() == 1000:

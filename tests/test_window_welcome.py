@@ -35,7 +35,7 @@ class WelcomeWindowTests(unittest.TestCase):
         api.window = mock.Mock()
         with mock.patch.object(app, '_set_represented_file'):
             api.set_dirty(True)
-            api.window.set_title.assert_called_with('mdPreview')
+            api.window.set_title.assert_called_with('mdCanvas')
             api.file_path = '/tmp/example.md'
             api.set_dirty(False)
             api.window.set_title.assert_called_with('example.md')

@@ -172,7 +172,7 @@ class _Transfers:
         raise AssertionError('unreachable')
 
     def read(self, url, limit, stage, output=None, progress=None):
-        request = urllib.request.Request(url, headers={'User-Agent': 'mdPreview', 'Accept-Encoding': 'identity'})
+        request = urllib.request.Request(url, headers={'User-Agent': 'mdCanvas', 'Accept-Encoding': 'identity'})
         with urllib.request.urlopen(request, timeout=min(_REQUEST_TIMEOUT, self.remaining(stage)), context=context()) as response:
             status = getattr(response, 'status', 200)
             if status != 200:

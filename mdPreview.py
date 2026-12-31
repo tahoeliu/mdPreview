@@ -343,7 +343,7 @@ def _blend_titlebar(window):
             pass
         native_chrome = getattr(window, '_native_chrome_delegate', None)
         if native_chrome is not None:
-            native_chrome.sync({'title': str(win.title() or 'mdPreview')})
+            native_chrome.sync({'title': str(win.title() or 'mdCanvas')})
             return
         if not (win.styleMask() & (1 << 15)):
             win.setStyleMask_(win.styleMask() | (1 << 15))
@@ -536,7 +536,7 @@ def _check_draft_for_file(file_path, original, document_id=None):
 
 def _edited_title(name, dirty):
     # Append the TextEdit-style Edited marker to a window title.
-    return (name or 'mdPreview') + (' - ' + _t('Edited', '已编辑') if dirty else '')
+    return (name or 'mdCanvas') + (' - ' + _t('Edited', '已编辑') if dirty else '')
 
 
 def _remove_draft(path, document_id=None):
@@ -1300,7 +1300,7 @@ class MarkdownAPI:
             self.is_dirty = bool(dirty)
             try:
                 if self.window:
-                    name = os.path.basename(self.file_path) if self.file_path else 'mdPreview'
+                    name = os.path.basename(self.file_path) if self.file_path else 'mdCanvas'
                     self.window.set_title(_edited_title(name, self.is_dirty) if self.file_path else name)
                     _set_represented_file(self.window, self.file_path)
             except Exception:
@@ -1391,7 +1391,7 @@ class MarkdownAPI:
             self.file_content = ''
             self.close_confirmed = False
             if self.window:
-                self.window.set_title('mdPreview')
+                self.window.set_title('mdCanvas')
                 _set_represented_file(self.window, None)
         except Exception:
             log_exception('reset to untitled failed')
@@ -2060,7 +2060,7 @@ class MarkdownAPI:
             try:
                 panel = NSSavePanel.savePanel()
                 panel.setTitle_(_t('Export Diagnostics', '导出诊断信息'))
-                panel.setNameFieldStringValue_('mdPreview-diagnostics.zip')
+                panel.setNameFieldStringValue_('mdCanvas-diagnostics.zip')
                 panel.setAllowedFileTypes_(['zip'])
                 if panel.runModal() == NSOKButton:
                     selected['path'] = str(panel.URL().path())
@@ -2681,7 +2681,7 @@ class MarkdownAPI:
                 return {
                     'success': True,
                     'method': 'lsregister',
-                    'warning': 'Registered the app bundle. If macOS still opens .md elsewhere, choose mdPreview once from Finder > Open With.',
+                    'warning': 'Registered the app bundle. If macOS still opens .md elsewhere, choose mdCanvas once from Finder > Open With.',
                 }
         except Exception as e:
             log_exception('set as default failed')
@@ -3456,7 +3456,7 @@ def create_window(file_path=None, x=None, y=None):
             screen = None
 
     html_path = get_resource_path('index.html')
-    title = os.path.basename(file_path) if file_path else 'mdPreview'
+    title = os.path.basename(file_path) if file_path else 'mdCanvas'
 
     if file_path:
         with _state_lock:
@@ -3986,7 +3986,7 @@ if HAS_COCOA:
                 help_menu = NSMenu.alloc().initWithTitle_(_t('Help', '帮助'))
                 help_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(_t('Help', '帮助'), None, '')
                 help_item.setSubmenu_(help_menu)
-                for title, action in [(_t('mdPreview Help', 'mdPreview 帮助'), 'appHelp:'),
+                for title, action in [(_t('mdCanvas Help', 'mdCanvas 帮助'), 'appHelp:'),
                                       (_t('Keyboard Shortcuts', '快捷键一览'), 'keyboardShortcuts:'),
                                       (_t('Open Example', '打开示例文档'), 'openExample:'),
                                       (_t('Report Issue…', '报告问题…'), 'reportIssue:'),
@@ -4022,9 +4022,11 @@ if HAS_COCOA:
                 'Cut': _t('Cut', '剪切'), 'Copy': _t('Copy', '复制'), 'Paste': _t('Paste', '粘贴'), 'Select All': _t('Select All', '全选'),
                 'AutoFill': _t('AutoFill', '自动填充'), 'Start Dictation…': _t('Start Dictation…', '开始听写…'),
                 'Emoji & Symbols': _t('Emoji & Symbols', '表情与符号'), 'Services': _t('Services', '服务'),
-                'Hide mdPreview': _t('Hide mdPreview', '隐藏 mdPreview'), 'Hide Others': _t('Hide Others', '隐藏其他'),
-                'Show All': _t('Show All', '全部显示'), 'Quit mdPreview': _t('Quit mdPreview', '退出 mdPreview'),
-                'Quit and Keep Windows': _t('Quit and Keep Windows', '退出并保留窗口'), 'About mdPreview': _t('About mdPreview', '关于 mdPreview'),
+                'Hide mdCanvas': _t('Hide mdCanvas', '隐藏 mdCanvas'), 'Hide Others': _t('Hide Others', '隐藏其他'),
+                'Show All': _t('Show All', '全部显示'), 'Quit mdCanvas': _t('Quit mdCanvas', '退出 mdCanvas'),
+                'Quit and Keep Windows': _t('Quit and Keep Windows', '退出并保留窗口'), 'About mdCanvas': _t('About mdCanvas', '关于 mdCanvas'),
+                'Hide mdPreview': _t('Hide mdCanvas', '隐藏 mdCanvas'), 'Quit mdPreview': _t('Quit mdCanvas', '退出 mdCanvas'),
+                'About mdPreview': _t('About mdCanvas', '关于 mdCanvas'),
             }
             def localize_standard(menu):
                 for item in menu.itemArray():
@@ -4390,7 +4392,7 @@ if HAS_COCOA:
                 panel.setTitlebarAppearsTransparent_(True)
                 if hasattr(panel, 'setTitlebarSeparatorStyle_'):
                     panel.setTitlebarSeparatorStyle_(0)
-                panel.setTitle_(_t('About mdPreview', '关于 mdPreview'))
+                panel.setTitle_(_t('About mdCanvas', '关于 mdCanvas'))
                 panel.setReleasedWhenClosed_(False)
                 panel.setBackgroundColor_(NSColor.windowBackgroundColor())
                 content = panel.contentView()
@@ -4420,7 +4422,7 @@ if HAS_COCOA:
                 text_font = NSFont.systemFontOfSize_(13)
                 small_font = NSFont.systemFontOfSize_(12)
 
-                title = NSTextField.labelWithString_('mdPreview')
+                title = NSTextField.labelWithString_('mdCanvas')
                 title.setFrame_(NSMakeRect(0, 104, width, 26))
                 title.setAlignment_(NSCenterTextAlignment)
                 title.setFont_(title_font)
@@ -4705,7 +4707,7 @@ def main():
 
     main_api = MarkdownAPI(file_path)
     html_path = get_resource_path('index.html')
-    title = os.path.basename(file_path) if file_path else 'mdPreview'
+    title = os.path.basename(file_path) if file_path else 'mdCanvas'
 
     _start_log('before create_window')
     placement = _placement_for_new_window(900, 680)
@@ -4991,7 +4993,7 @@ def _fetch_latest_version():
     """
     import urllib.request
     url = 'https://github.com/tahoeliu/mdPreview/releases/latest'
-    req = urllib.request.Request(url, headers={'User-Agent': 'mdPreview'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'mdCanvas'})
     # Don't follow redirects automatically — we want the Location header
     class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -5376,7 +5378,7 @@ def _set_default_markdown_app(announce=False):
     result = MarkdownAPI().set_as_default_for_md()
     if announce:
         ok = bool(result.get('success'))
-        _dispatch_js_to_active("showStatus(%s,%s)" % (json.dumps(_t('mdPreview is now the default for Markdown files.', 'mdPreview 已设为 Markdown 文件的默认打开方式。') if ok else _t('Could not change the default app. Use Finder: Get Info → Open with.', '无法更改默认应用，请在访达中“显示简介 → 打开方式”里设置。')), 'false' if ok else 'true'))
+        _dispatch_js_to_active("showStatus(%s,%s)" % (json.dumps(_t('mdCanvas is now the default for Markdown files.', 'mdCanvas 已设为 Markdown 文件的默认打开方式。') if ok else _t('Could not change the default app. Use Finder: Get Info → Open with.', '无法更改默认应用，请在访达中“显示简介 → 打开方式”里设置。')), 'false' if ok else 'true'))
     return result
 
 
@@ -5407,8 +5409,8 @@ def _offer_default_handler():
         try:
             from AppKit import NSAlert, NSAlertFirstButtonReturn
             alert = NSAlert.alloc().init()
-            alert.setMessageText_(_t('Open Markdown files with mdPreview?', '用 mdPreview 打开 Markdown 文件？'))
-            alert.addButtonWithTitle_(_t('Use mdPreview', '使用 mdPreview'))
+            alert.setMessageText_(_t('Open Markdown files with mdCanvas?', '用 mdCanvas 打开 Markdown 文件？'))
+            alert.addButtonWithTitle_(_t('Use mdCanvas', '使用 mdCanvas'))
             alert.addButtonWithTitle_(_t('Not Now', '暂不'))
             try:
                 from AppKit import NSApp
@@ -5590,7 +5592,7 @@ def _resolve_opportunistic_outcome():
                 _discard_installed_download(_get_update_state().snapshot().get('pending'))
                 _update_change(phase='idle', version=None, pending=None, error=None, nextRetryAt=None,
                                retryCount=0, armedForQuit=False, code=None, retryable=False,
-                               detail=_t('Updated to mdPreview {version}.', '已更新到 mdPreview {version}。').format(version=version))
+                               detail=_t('Updated to mdCanvas {version}.', '已更新到 mdCanvas {version}。').format(version=version))
                 update_config(remove=('pending_staging_app', 'pending_update_version', 'pending_update_dmg'))
             else:
                 info = {'error': 'unknown', 'stage': 'quit_gap_install', 'code': 'quit-gap-install-failed',
@@ -5811,8 +5813,8 @@ def _decline_update():
     state = store.snapshot()
     if state.get('phase') != 'ready' or not state.get('pending'):
         return {'success': False, 'error': 'update-not-ready', 'state': store.snapshot(public=True)}
-    detail = _t('The update is ready and will finish the next time you quit mdPreview.',
-                '更新已就绪，将在下次退出 mdPreview 时完成安装。')
+    detail = _t('The update is ready and will finish the next time you quit mdCanvas.',
+                '更新已就绪，将在下次退出 mdCanvas 时完成安装。')
     updated = _update_change(armedForQuit=True, detail=detail, error=None, nextRetryAt=None)
     return {'success': True, 'state': updated}
 

@@ -36,6 +36,15 @@ a = Analysis(
         ('vendor', 'vendor'),
         ('packaging/icons/app_icon.icns', '.'),
         ('packaging/icons/doc_icon.icns', '.'),
+        ('packaging/lproj/Base.lproj', 'Base.lproj'),
+        ('packaging/lproj/en.lproj', 'en.lproj'),
+        ('packaging/lproj/zh-Hans.lproj', 'zh-Hans.lproj'),
+        ('packaging/lproj/zh-Hant.lproj', 'zh-Hant.lproj'),
+        ('packaging/lproj/ja.lproj', 'ja.lproj'),
+        ('packaging/lproj/ko.lproj', 'ko.lproj'),
+        ('packaging/lproj/de.lproj', 'de.lproj'),
+        ('packaging/lproj/fr.lproj', 'fr.lproj'),
+        ('packaging/lproj/es.lproj', 'es.lproj'),
         # Shown in the standard macOS About panel (bottom "Credits" area).
         # Contains a clickable "GitHub" hyperlink + "©tahoeliu".
         ('vendor/Credits.rtf', '.'),
@@ -140,8 +149,9 @@ app = BUNDLE(
         # Start as an accessory so headless self-checks never briefly register a Dock icon.
         # The normal Cocoa UI explicitly switches to Regular on initialization.
         'LSUIElement': True,
-        'CFBundleName': 'mdPreview',
-        'CFBundleDisplayName': 'mdPreview',
+        'CFBundleName': 'mdCanvas',
+        'CFBundleDisplayName': 'mdCanvas',
+        'LSHasLocalizedDisplayName': True,
         'CFBundleShortVersionString': SHORT_VERSION,
         'CFBundleVersion': SHORT_VERSION,
         'CFBundleLocalizations': ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'de', 'fr', 'es'],

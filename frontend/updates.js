@@ -9,20 +9,7 @@ window.UpdateFeedback = {
     let manualCheckResult = false, installAfterRetry = false;
     let knownVersion = null, dismissedVersion = null, presentedVersion = null;
     let consentPending = null, approvalWaiting = false;
-    let manualViewing = false, downloadTimer = null;
-
-    function scheduleDownloadHide() {
-      if (downloadTimer !== null) window.clearTimeout(downloadTimer);
-      downloadTimer = null;
-      if (current.phase !== 'downloading' || !isVisible()) return;
-      downloadTimer = window.setTimeout(() => {
-        downloadTimer = null;
-        if (current.phase === 'downloading') {
-          dismissed = true;
-          renderUpdateFeedback();
-        }
-      }, 5000);
-    }
+    let manualViewing = false;
 
     function setUpdateBubbleText(text) {
       const el = document.querySelector('#updateBubble .update-bubble-text');
@@ -161,15 +148,12 @@ window.UpdateFeedback = {
       if (newVersion || state.phase !== 'ready' || state.error || state.code) approvalWaiting = false;
       current = { ...state };
       if (state.phase !== previousPhase) {
-        if (downloadTimer !== null) window.clearTimeout(downloadTimer);
-        downloadTimer = null;
         if (state.phase === 'idle') manualViewing = false;
       }
       if (['failed', 'idle'].includes(state.phase)) installAfterRetry = false;
       authoritative = true;
       generation++;
       renderUpdateFeedback();
-      if (state.phase === 'downloading' && previousPhase !== 'downloading') scheduleDownloadHide();
       if (installAfterRetry && readyForConsent() && !retryPending) {
         installAfterRetry = false;
         void requestConsent('approve');
@@ -188,7 +172,6 @@ window.UpdateFeedback = {
       dismissed = false;
       dismissedVersion = null;
       renderUpdateFeedback();
-      scheduleDownloadHide();
     }
     async function refreshUpdateState() {
       if (!deps.Bridge.ready()) return false;
@@ -228,8 +211,6 @@ window.UpdateFeedback = {
       if (busy() || dismissed) return false;
       if (readyForConsent()) return requestConsent('decline');
       dismissed = true;
-      if (downloadTimer !== null) window.clearTimeout(downloadTimer);
-      downloadTimer = null;
       installAfterRetry = false;
       renderUpdateFeedback();
       return true;
