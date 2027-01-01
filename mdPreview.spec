@@ -140,7 +140,7 @@ coll = COLLECT(
 
 app = BUNDLE(
     coll,
-    name='mdPreview.app',
+    name='mdCanvas.app',
     icon='packaging/icons/app_icon.icns',
     bundle_identifier='tahoeliu.mdpreview',
     codesign_identity=CODESIGN_IDENTITY,

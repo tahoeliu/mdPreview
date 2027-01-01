@@ -5,7 +5,7 @@ built app itself and the real network, because a packaged app does not behave li
 tree: it carries its own Python and OpenSSL, whose default certificate folder is a path on the
 build machine. Those defaults are deliberately pointed at nothing here, as on a user's Mac.
 Nothing is installed and no window opens: the app only looks up the latest version.
-  .venv/bin/python scripts/verify-update-live.py --app path/to/mdPreview.app
+  .venv/bin/python scripts/verify-update-live.py --app path/to/mdCanvas.app
 """
 import argparse
 import json

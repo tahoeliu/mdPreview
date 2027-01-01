@@ -1,6 +1,6 @@
-"""把已构建并验收的 mdPreview.app 打成发布 ZIP：mdPreview-<版本>-<架构>.zip。
+"""把已构建并验收的 mdCanvas.app 打成发布 ZIP：mdPreview-<版本>-<架构>.zip。
 
-用法：.venv/bin/python scripts/package-release.py --app path/to/mdPreview.app --out folder
+用法：.venv/bin/python scripts/package-release.py --app path/to/mdCanvas.app --out folder
 - 架构取自主程序的 Mach-O（必须是单一架构），文件名因此不会说谎。
 - 版本必须与 VERSION 和应用内 Info.plist 一致。
 - 生成后立即用更新器同一个严格解包器再解一遍，保证用户端一定能装。
@@ -33,8 +33,8 @@ def main():
     args = parser.parse_args()
     app = Path(args.app).resolve()
     out = Path(args.out).resolve()
-    if app.name != 'mdPreview.app' or not (app / 'Contents/Info.plist').is_file():
-        raise SystemExit('--app must be a built mdPreview.app')
+    if app.name not in ('mdCanvas.app', 'mdPreview.app') or not (app / 'Contents/Info.plist').is_file():
+        raise SystemExit('--app must be a built mdCanvas.app')
     version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
     info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
     if info.get('CFBundleShortVersionString') != version:
@@ -44,9 +44,12 @@ def main():
     target = out / f'mdPreview-{version}-{arch}.zip'
     if target.exists():
         raise SystemExit(f'{target} already exists')
-    # --norsrc/--noextattr/--noqtn 避免产生 __MACOSX 成员和隔离属性；--keepParent 让成员以 mdPreview.app/ 开头。
-    subprocess.run(['ditto', '-c', '-k', '--keepParent', '--norsrc', '--noextattr', '--noqtn', str(app), str(target)], check=True)
     with tempfile.TemporaryDirectory(prefix='package-check-') as folder:
+        # Installed clients through 3.1.0 require this exact update ZIP root.
+        legacy = Path(folder) / 'mdPreview.app'
+        subprocess.run(['ditto', str(app), str(legacy)], check=True)
+        subprocess.run(['ditto', '-c', '-k', '--keepParent', '--norsrc', '--noextattr',
+                        '--noqtn', str(legacy), str(target)], check=True)
         staged = extract(target, Path(folder) / 'verified')
         if not (staged / 'Contents/MacOS/mdPreview').is_file():
             raise SystemExit('packaged archive lacks the main executable')

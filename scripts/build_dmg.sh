@@ -12,16 +12,16 @@ MOUNT="$TEMP/mount"
 cleanup() { hdiutil detach "$MOUNT" >/dev/null 2>&1 || true; rm -rf "$TEMP"; }
 trap cleanup EXIT INT TERM
 mkdir -p "$MOUNT"
-APP_KB="$(du -sk "$DIST_DIR/mdPreview.app" | awk '{print $1}')"
+APP_KB="$(du -sk "$DIST_DIR/mdCanvas.app" | awk '{print $1}')"
 SIZE_MB="$((APP_KB / 1024 + APP_KB / 4096 + 32))"
 hdiutil create -size "${SIZE_MB}m" -fs HFS+ -volname mdCanvas -ov "$TEMP/raw.dmg"
 hdiutil attach "$TEMP/raw.dmg" -nobrowse -mountpoint "$MOUNT"
-ditto "$DIST_DIR/mdPreview.app" "$MOUNT/mdPreview.app"
+ditto "$DIST_DIR/mdCanvas.app" "$MOUNT/mdCanvas.app"
 ln -s /Applications "$MOUNT/Applications"
 cp "$ROOT/packaging/INSTALL.txt" "$MOUNT/INSTALL.txt"
 hdiutil detach "$MOUNT"
 hdiutil convert "$TEMP/raw.dmg" -format UDZO -ov -o "$DIST_DIR/mdPreview-$VERSION.dmg"
-ARCH="$(lipo -archs "$DIST_DIR/mdPreview.app/Contents/MacOS/mdPreview")"
+ARCH="$(lipo -archs "$DIST_DIR/mdCanvas.app/Contents/MacOS/mdPreview")"
 case "$ARCH" in arm64|x86_64) ;; *) echo "expected a single-architecture executable, got: $ARCH" >&2; exit 1 ;; esac
 cp "$DIST_DIR/mdPreview-$VERSION.dmg" "$DIST_DIR/mdPreview-$VERSION-$ARCH.dmg"
 # 旧版本（≤1.5.0，均为 arm64）的更新器只认 mdPreview.dmg；仅 arm64 构建保留这个兼容名称。

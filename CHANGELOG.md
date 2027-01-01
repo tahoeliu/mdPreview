@@ -2,6 +2,16 @@
 
 All notable changes to mdCanvas, formerly mdPreview. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.1] - 2026-12-31
+
+### Fixed
+- Prevent startup windows from staying stuck hidden when initial JS bridge injection takes longer than 1 second, add a presentation fallback timer, and make Dock icon clicks reliably reveal pending or hidden windows.
+- Apply the reproducible macOS 26.2 SDK policy to packaged builds while preserving per-architecture deployment targets and `LSMinimumSystemVersion` (`13.0`).
+- Install the application as mdCanvas.app and migrate compatible mdPreview.app installations on normal startup, including their pinned Dock entry.
+- Preserve application identity, documents, settings, update trust and rollback records across the installation rename.
+- Keep transaction backup and extracted application bundles while a running instance holds their runtime lease.
+- Keep the legacy update ZIP layout readable by existing clients. When an older updater relaunches the application, migration waits until the next normal launch so its readiness and rollback checks can finish safely.
+
 ## [3.1.0] - 2026-12-31
 
 ### Improved

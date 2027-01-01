@@ -94,14 +94,15 @@ class ReleaseSafetyTests(unittest.TestCase):
     def test_startup_lock_problems_open_without_updates(self):
         nodes = ast.parse((ROOT / 'mdPreview.py').read_text()).body
         startup = next(node for node in nodes if isinstance(node, ast.If)
-                       and 'frozen' in ast.unparse(node.test))
+                       and 'frozen' in ast.unparse(node.test) and 'bundle_snapshot' in ast.unparse(node))
         code = compile(ast.Module(body=[startup], type_ignores=[]), str(ROOT / 'mdPreview.py'), 'exec')
         for error in (ValueError('private-directory-required'), ValueError('runtime-lock-invalid'),
                       PermissionError(errno.EPERM, 'tcc'), OSError(errno.ENOSPC, 'full')):
             with self.subTest(error=str(error)), patch('mdpreview_core.release.bundle_snapshot',
                     return_value={'path': str(self.destination)}), \
+                    patch('mdpreview_core.bundle_migration.migrate_before_startup'), \
                     patch('mdpreview_core.update_runtime.RuntimeLease', side_effect=error):
-                ns = dict(sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
+                ns = dict(os=os, sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
                                               argv=[]), _RUNTIME_LEASE=None)
                 exec(code, ns)
                 self.assertIsNone(ns['_STARTUP_BUNDLE_SNAPSHOT'])
@@ -121,21 +122,23 @@ class ReleaseSafetyTests(unittest.TestCase):
     def test_startup_readonly_disables_updates_but_identity_failure_refuses(self):
         nodes = ast.parse((ROOT / 'mdPreview.py').read_text()).body
         startup = next(node for node in nodes if isinstance(node, ast.If)
-                       and 'frozen' in ast.unparse(node.test))
+                       and 'frozen' in ast.unparse(node.test) and 'bundle_snapshot' in ast.unparse(node))
         code = compile(ast.Module(body=[startup], type_ignores=[]), str(ROOT / 'mdPreview.py'), 'exec')
         for error in (OSError(errno.EROFS, 'readonly'), PermissionError(errno.EACCES, 'denied')):
             with self.subTest(error=error.errno), patch('mdpreview_core.release.bundle_snapshot',
                     return_value={'path': str(self.destination)}), \
+                    patch('mdpreview_core.bundle_migration.migrate_before_startup'), \
                     patch('mdpreview_core.update_runtime.RuntimeLease', side_effect=error):
-                ns = dict(sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
+                ns = dict(os=os, sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
                                               argv=[]), _RUNTIME_LEASE=None)
                 exec(code, ns)
                 self.assertIsNone(ns['_STARTUP_BUNDLE_SNAPSHOT'])
         lease = Mock()
         with patch('mdpreview_core.release.bundle_snapshot', return_value={'path': str(self.destination)}), \
+                patch('mdpreview_core.bundle_migration.migrate_before_startup'), \
                 patch('mdpreview_core.update_runtime.RuntimeLease', return_value=lease), \
                 patch('mdpreview_core.release.check_startup_snapshot', side_effect=ValueError('changed')):
-            ns = dict(sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
+            ns = dict(os=os, sys=SimpleNamespace(frozen=True, executable=str(self.destination / 'Contents/MacOS/mdPreview'),
                                           argv=[]), _RUNTIME_LEASE=None)
             with self.assertRaises(SystemExit):
                 exec(code, ns)

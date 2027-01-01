@@ -88,38 +88,116 @@ def check_installation_identity(app, expected):
     return Path(app)
 
 
-def transactional_install(staged, destination, verify, launch, wait_ready, destination_identity=None):
+def transactional_install(staged, destination, verify, launch, wait_ready, destination_identity=None,
+                          previous_path=None):
     """Pre-copy on the target volume; restore the exact old path on failure."""
     staged, destination = Path(staged), Path(destination)
+    original = Path(previous_path) if previous_path is not None else destination
+    from scripts.install_update import _rename_exclusive
     token = uuid.uuid4().hex
     prepared = destination.parent / f'.mdPreview-prepared-{token}.app'
     previous = destination.parent / f'.mdPreview-previous-{token}.app'
     old_moved = False
     new_installed = False
+    lease = None
+    from .update_runtime import RuntimeLease
     try:
         shutil.copytree(staged, prepared, symlinks=True)
         verify(prepared)
+        lease = RuntimeLease(destination, exclusive=True)
+        lease.check()
         if destination_identity is not None:
-            check_installation_identity(destination, destination_identity)
-        if destination.exists():
-            os.replace(destination, previous)
+            check_installation_identity(original, destination_identity)
+        elif os.path.lexists(original):
+            raise ValueError('installation-destination-appeared')
+        if os.path.lexists(original):
+            _rename_exclusive(original, previous)
             old_moved = True
-        os.replace(prepared, destination)
+        _rename_exclusive(prepared, destination)
         new_installed = True
+        installed = bundle_snapshot(destination)
+        lease.close()
+        lease = None
         launch(destination)
         if not wait_ready(destination):
             raise RuntimeError('Updated application did not become ready')
     except Exception:
+        if new_installed:
+            if lease is None:
+                lease = RuntimeLease(destination, exclusive=True)
+            lease.check()
+            check_startup_snapshot(destination, installed)
+            _rename_exclusive(destination, prepared)
         if old_moved:
-            if destination.exists():
-                shutil.rmtree(destination)
-            os.replace(previous, destination)
-        elif new_installed and destination.exists():
-            shutil.rmtree(destination)
+            _rename_exclusive(previous, original)
         raise
+    else:
+        shutil.rmtree(previous, ignore_errors=True)
     finally:
-        shutil.rmtree(prepared, ignore_errors=True)
-    shutil.rmtree(previous, ignore_errors=True)
+        if lease is not None:
+            lease.close()
+        # Preserve a bundle whose recovery failed; never erase the only new copy.
+        if not new_installed or os.path.lexists(original):
+            shutil.rmtree(prepared, ignore_errors=True)
+
+
+def install_named_bundle(staged, destination, verify, launch, wait_ready):
+    """Install mdCanvas.app, taking over only a verified sibling legacy bundle."""
+    from .update_runtime import BUNDLE_NAME, LEGACY_BUNDLE_NAME
+    destination = Path(destination)
+    destination = destination.parent.resolve() / destination.name
+    if destination.name != BUNDLE_NAME:
+        raise ValueError('destination must be named mdCanvas.app')
+    if destination.is_symlink():
+        raise ValueError('unsafe-install-destination')
+    legacy = destination.with_name(LEGACY_BUNDLE_NAME)
+    if os.path.lexists(legacy) and os.path.lexists(destination):
+        raise ValueError('both application names are occupied')
+    original = legacy if os.path.lexists(legacy) else destination
+    import fcntl
+    import stat
+    from .update_runtime import transaction_root
+    from .update_storage import private_directory, private_read
+    root = transaction_root(destination)
+    with private_directory(root, create=True) as directory:
+        lock = os.open('lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+        try:
+            info = os.fstat(lock)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o077):
+                raise ValueError('installation-lock-invalid')
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            named = os.stat('lock', dir_fd=directory, follow_symlinks=False)
+            if (info.st_dev, info.st_ino) != (named.st_dev, named.st_ino):
+                raise ValueError('installation-lock-changed')
+            if os.path.lexists(legacy) and os.path.lexists(destination):
+                raise ValueError('both application names are occupied')
+            original = legacy if os.path.lexists(legacy) else destination
+            identity = installation_identity(original) if os.path.lexists(original) else None
+            if os.path.lexists(root / 'journal.json'):
+                journal = private_read(root / 'journal.json')
+                fields = {'schema', 'nonce', 'state', 'destination', 'previous', 'prepared',
+                          'rejected', 'oldIdentity', 'newIdentity'}
+                if (identity is None or not isinstance(journal, dict) or set(journal) != fields
+                        or type(journal['schema']) is not int or journal['schema'] != 1
+                        or journal['destination'] not in (str(legacy), str(destination))
+                        or journal['state'] not in ('ready', 'rolled-back', 'cancelled')
+                        or not isinstance(journal['nonce'], str)
+                        or not re.fullmatch(r'[a-f0-9]{32}', journal['nonce'])):
+                    raise ValueError('installation-transaction-invalid')
+                for key, name in (('previous', 'previous.app'), ('prepared', 'prepared.app'),
+                                  ('rejected', 'rejected.app')):
+                    if journal[key] != str(root / journal['nonce'] / name):
+                        raise ValueError('installation-transaction-invalid')
+                saved = journal['newIdentity' if journal['state'] == 'ready' else 'oldIdentity']
+                if not isinstance(saved, dict):
+                    raise ValueError('installation-transaction-invalid')
+                version_tuple(saved.get('version'))
+                # Terminal evidence can describe an earlier manual installation. The
+                # current destination was independently verified above; preserve the journal.
+            transactional_install(staged, destination, verify, launch, wait_ready, identity, original)
+        finally:
+            os.close(lock)
 
 
 def wait_for_exit(pid, timeout=120):

@@ -8,13 +8,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mdpreview_core.release_sig import configured
 from mdpreview_core.update_download import download
-from mdpreview_core.release import transactional_install, verify_bundle
+from mdpreview_core.release import install_named_bundle, verify_bundle
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--version')
-    parser.add_argument('--destination', default='/Applications/mdPreview.app')
+    parser.add_argument('--destination', default='/Applications/mdCanvas.app')
     args = parser.parse_args()
     if not configured():
         parser.error('release public key is not configured; installation disabled')
@@ -36,10 +36,10 @@ def main():
             parser.error('non-stable release refused')
         args.version = str(metadata.get('tag_name', '')).removeprefix('v')
     target = Path(args.destination).expanduser().absolute()
-    if target.name != 'mdPreview.app' or not target.parent.is_dir():
-        parser.error('destination must be mdPreview.app in an existing directory')
+    if target.name != 'mdCanvas.app' or not target.parent.is_dir():
+        parser.error('destination must be mdCanvas.app in an existing directory')
     if not os.access(target.parent, os.W_OK):
-        parser.error('destination not writable; choose --destination ~/Applications/mdPreview.app')
+        parser.error('destination not writable; choose --destination ~/Applications/mdCanvas.app')
     # 不自动清理失败产物，保留用于诊断；不禁用系统隔离保护。
     staging = tempfile.mkdtemp(prefix='mdpreview-signed-install-')
     result = download(args.version, '0.0.0', staging)
@@ -85,7 +85,7 @@ def main():
             stop_probe()
 
     try:
-        transactional_install(verified, target, verify, launch, ready)
+        install_named_bundle(verified, target, verify, launch, ready)
     finally:
         stop_probe()
     print('Verified installation and isolated startup check complete. Open the application manually.')

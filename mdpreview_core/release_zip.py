@@ -10,6 +10,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from .release_sig import signed_digest
 
+_BUNDLE_NAMES = ('mdPreview.app', 'mdCanvas.app')
+
 
 def verify_archive(archive, manifest, signature):
     archive = Path(archive)
@@ -52,12 +54,16 @@ def extract(archive, destination):
             raise ValueError('archive-expansion-limit')
         names = set()
         links = {}
+        root = None
         for entry in entries:
             name = entry.filename.rstrip('/')
             path = PurePosixPath(name)
             if not name or '\\' in name or '\x00' in name or name.startswith('/') or any(x in ('', '.', '..') for x in name.split('/')):
                 raise ValueError('unsafe-archive-path')
-            if path.parts[0] != 'mdPreview.app' or _canonical(name) in names or entry.flag_bits & 1:
+            if root is None:
+                root = path.parts[0]
+            if (root not in _BUNDLE_NAMES or path.parts[0] != root
+                    or _canonical(name) in names or entry.flag_bits & 1):
                 raise ValueError('unexpected-archive-member')
             names.add(_canonical(name))
             mode = entry.external_attr >> 16
@@ -71,9 +77,11 @@ def extract(archive, destination):
                 if not target or target.startswith('/') or '\\' in target or '\x00' in target:
                     raise ValueError('unsafe-symlink')
                 resolved = os.path.normpath(str(path.parent / target))
-                if resolved != 'mdPreview.app' and not resolved.startswith('mdPreview.app/'):
+                if resolved != root and not resolved.startswith(root + '/'):
                     raise ValueError('escaping-symlink')
                 links[_canonical(name)] = target
+        if root is None:
+            raise ValueError('unexpected-archive-member')
         # 按真实逐组件语义展开链接，再处理 ..；词法 normpath 不足以检查链接链。
         for name in links:
             pending = name.split('/')
@@ -96,7 +104,7 @@ def extract(archive, destination):
                         raise ValueError('cyclic-symlink')
                     resolved.pop()
                     pending = target.split('/') + pending
-            if not resolved or _canonical(resolved[0]) != 'mdpreview.app':
+            if not resolved or _canonical(resolved[0]) != _canonical(root):
                 raise ValueError('escaping-symlink-chain')
         for entry in entries:
             path = PurePosixPath(entry.filename)
@@ -121,4 +129,4 @@ def extract(archive, destination):
             link = destination / original
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(target)
-    return destination / 'mdPreview.app'
+    return destination / root

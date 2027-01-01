@@ -20,8 +20,8 @@ npx playwright install chromium webkit
 npm test                              # JavaScript unit suites (jsdom)
 .venv/bin/python scripts/test-python.py   # Python suites + coverage gate (core modules ≥ 90%)
 npm run test:e2e                      # Playwright, Chromium + WebKit
-scripts/build.sh                     # build mdPreview.app into WorkSpace/dist
-.venv/bin/python scripts/verify-headless.py --app WorkSpace/dist/release-$(cat VERSION)/mdPreview.app
+scripts/build.sh                     # build mdCanvas.app into WorkSpace/dist
+.venv/bin/python scripts/verify-headless.py --app WorkSpace/dist/release-$(cat VERSION)/mdCanvas.app
 ```
 
 `WorkSpace/` is git-ignored scratch space for build products, logs, caches and local evidence. **Tests, fixtures and CI live in `tests/` and `.github/` and are committed.** One-off probes and checks that no runner executes stay in `WorkSpace/`; `tests/test_repo_contents.py` rejects them.
@@ -52,7 +52,7 @@ scripts/build.sh                     # build mdPreview.app into WorkSpace/dist
 - No inline event handlers or `eval`; the page ships with a strict Content-Security-Policy.
 - New third-party code must come through `scripts/vendor.mjs` with its license.
 - Never commit private keys, tokens, real documents or personal paths. Release signing keys are not part of this repository.
-- Do not modify an installed `/Applications/mdPreview.app` during development.
+- Do not modify an installed `/Applications/mdCanvas.app` during development.
 
 ## Reporting security issues
 

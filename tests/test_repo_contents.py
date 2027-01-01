@@ -24,6 +24,7 @@ PLACEHOLDER_HOMES = {'me', 'SECRET', 'PRIVATE', 'private-user', 'someone'}
 # Each one is here on purpose, with the reason it is published anyway.
 STANDALONE = {
     'scripts/__init__.py': 'lets the suites import scripts.install_update',
+    'scripts/install_bundle.py': 'imported as scripts.install_bundle by mdPreview.py --install-bundle',
     'scripts/install-local.sh': 'maintainer tool: put a local build into /Applications',
     'scripts/install_signed.py': 'command-line install of a published, signed release',
     'tests/generate_output_fixtures.py': 'regenerates the synthetic samples in tests/fixtures/output',

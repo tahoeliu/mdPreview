@@ -5,6 +5,11 @@ Minimal Markdown Viewer for macOS
 
 import sys
 import os
+if getattr(sys, 'frozen', False) and len(sys.argv) == 3 and sys.argv[1] == '--install-bundle':
+    from pathlib import Path
+    from scripts.install_bundle import install
+    install(Path(sys.executable).resolve().parents[2], sys.argv[2])
+    raise SystemExit(0)
 # 在WebView/窗口/更新逻辑加载前冻结当前启动副本，采样失败永久禁用本进程更新。
 _STARTUP_BUNDLE_SNAPSHOT = None
 _RUNTIME_LEASE = None
@@ -15,11 +20,18 @@ if getattr(sys, 'frozen', False):
         from mdpreview_core.release import bundle_snapshot
         _STARTUP_BUNDLE_SNAPSHOT = MappingProxyType(bundle_snapshot(Path(sys.executable).resolve().parents[2]))
         if '--install-update-helper' not in sys.argv:
+            from mdpreview_core.bundle_migration import migrate_before_startup, refresh_registered_bundle, refresh_dock
             from mdpreview_core.update_runtime import RuntimeLease
             from mdpreview_core.release import check_startup_snapshot
+            migrate_before_startup(_STARTUP_BUNDLE_SNAPSHOT, sys.argv, os.environ)
             _RUNTIME_LEASE = RuntimeLease(_STARTUP_BUNDLE_SNAPSHOT['path'], blocking=True)
             # An installer may have exchanged this path while startup waited for the lease.
             check_startup_snapshot(_STARTUP_BUNDLE_SNAPSHOT['path'], _STARTUP_BUNDLE_SNAPSHOT)
+            renamed = os.environ.pop('MDCANVAS_RENAMED_BUNDLE', None)
+            if not os.environ.get('MDPREVIEW_DATA_DIR') and not os.environ.get('MDPREVIEW_DISABLE_UPDATES') and not any(arg.startswith('--') for arg in sys.argv[1:]):
+                if renamed:
+                    refresh_registered_bundle(_STARTUP_BUNDLE_SNAPSHOT, renamed)
+                refresh_dock(_STARTUP_BUNDLE_SNAPSHOT)
     except (OSError, ValueError) as startup_error:
         # 未取得租约（只读位置、锁目录或锁文件权限异常等）时照常打开，但本进程禁用自动安装；
         # 安装助手对同一把锁的校验同样会失败，因此不会在无租约实例运行时替换应用。
@@ -2664,7 +2676,8 @@ class MarkdownAPI:
                 # app bundle back into the LaunchServices database so Finder and
                 # Open With see the updated CFBundleDocumentTypes metadata.
                 import subprocess
-                app_path = '/Applications/mdPreview.app'
+                from pathlib import Path
+                app_path = str(Path(sys.executable).resolve().parents[2]) if getattr(sys, 'frozen', False) else '/Applications/mdCanvas.app'
                 lsregister = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
                 result = subprocess.run(
                     [lsregister, '-f', app_path],
@@ -2962,6 +2975,7 @@ def _subscribe_js_ready(window):
         window.events.loaded += (lambda: _mark_window_js_ready(window))
     except Exception:
         pass
+    _schedule_presentation_fallback(window, _window_apis.get(id(window)))
 
 
 # ── Quit safety machinery ────────────────────────────────────────────────────
@@ -2973,7 +2987,9 @@ def _subscribe_js_ready(window):
 # on_window_closing, _start_quit_watchdog).
 _QUIT_REQUESTED = threading.Event()  # set only by true app quit paths, not normal window close
 QUIT_FORCE_EXIT_DELAY = 1.5          # seconds of "quitting" before force exit
-EVALUATE_JS_TIMEOUT = 1.0            # max seconds to wait for a JS round-trip
+EVALUATE_JS_TIMEOUT = 1.0            # max seconds to wait for a JS round-trip during quit/teardown
+EVALUATE_JS_STARTUP_TIMEOUT = 8.0    # cold-start budget before the first screen reports ready
+EVALUATE_JS_RUNTIME_TIMEOUT = 2.5    # normal runtime budget once the UI is ready
 
 
 def _set_active_window(window):
@@ -3007,7 +3023,7 @@ def _get_target_window():
     return None
 
 
-def _focus_window(window):
+def _focus_window(window, force_show=False):
     """Show (or unhide) a window and remember it as the active one."""
     try:
         if not window:
@@ -3015,13 +3031,63 @@ def _focus_window(window):
         with _state_lock:
             _hidden_windows.pop(id(window), None)
         api = _window_apis.get(id(window))
-        if not api or not api.presentation_pending:
+        if force_show:
+            if api:
+                api.presentation_pending = False
+            window.show()
+        elif not api or not api.presentation_pending:
             window.show()
         _set_active_window(window)
         return True
     except Exception:
         log_exception('focus window failed')
         return False
+
+
+def _schedule_presentation_fallback(window, api, delay=2.5):
+    """Guarantee a newly opened hidden window becomes visible even if JS bridge init stalls."""
+    if not HAS_COCOA or '--headless-export' in sys.argv or window is None or api is None:
+        return None
+
+    def _reveal():
+        try:
+            if _QUIT_REQUESTED.is_set():
+                return
+            with _state_lock:
+                if id(window) not in _window_apis or id(window) in _hidden_windows:
+                    return
+            if not getattr(api, 'presentation_pending', False):
+                return
+            logging.warning('presentation fallback triggered; showing window')
+            api.presentation_pending = False
+            try:
+                from PyObjCTools import AppHelper
+                AppHelper.callAfter(window.show)
+            except Exception:
+                window.show()
+        except Exception:
+            log_exception('presentation fallback failed')
+
+    timer = threading.Timer(delay, _reveal)
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
+def _show_pending_or_unseen_windows():
+    """Reveal windows stuck in presentation_pending when the user clicks the Dock icon."""
+    shown = False
+    with _state_lock:
+        hidden_ids = set(_hidden_windows.keys())
+        apis = list(_window_apis.values())
+    for api in apis:
+        window = getattr(api, 'window', None)
+        if window is None or id(window) in hidden_ids:
+            continue
+        if getattr(api, 'presentation_pending', False):
+            if _focus_window(window, force_show=True):
+                shown = True
+    return shown
 
 
 def _focus_existing_file(file_path):
@@ -3114,11 +3180,23 @@ def _rescue_unseen_windows():
     """Dock click with no window the user can see: bring the windows back."""
     import webview.platforms.cocoa as cocoa
     from AppKit import NSScreen
+    with _state_lock:
+        hidden_ids = set(_hidden_windows.keys())
     rects = [[r.origin.x, r.origin.y, r.size.width, r.size.height]
              for r in (sc.visibleFrame() for sc in NSScreen.screens())]
     natives = [b.window for b in list(cocoa.BrowserView.instances.values())
-               if getattr(b, 'window', None) is not None and (b.window.isVisible() or b.window.isMiniaturized())]
-    return _rescue_native_windows(natives, rects, NSScreen.mainScreen().visibleFrame())
+               if getattr(b, 'window', None) is not None
+               and (b.window.isVisible() or b.window.isMiniaturized()
+                    or (getattr(b, 'pywebview_window', None) is not None
+                        and id(b.pywebview_window) in _window_apis
+                        and id(b.pywebview_window) not in hidden_ids))]
+    rescued = _rescue_native_windows(natives, rects, NSScreen.mainScreen().visibleFrame())
+    if rescued:
+        try:
+            cocoa.BrowserView.app.activateIgnoringOtherApps_(True)
+        except Exception:
+            pass
+    return rescued
 
 
 def _move_stranded_windows(natives, screen_rects, main_visible):
@@ -3337,7 +3415,9 @@ def patch_evaluate_js():
                         pass
 
             cocoa.AppHelper.callAfter(eval_)
-            if not JSResult.result_semaphore.acquire(timeout=EVALUATE_JS_TIMEOUT):
+            timeout = (EVALUATE_JS_TIMEOUT if _QUIT_REQUESTED.is_set()
+                       else (EVALUATE_JS_RUNTIME_TIMEOUT if _UI_READY.is_set() else EVALUATE_JS_STARTUP_TIMEOUT))
+            if not JSResult.result_semaphore.acquire(timeout=timeout):
                 raise TimeoutError('native-javascript-timeout')
             if JSResult.error is not None:
                 raise RuntimeError('native-javascript-execution-failed')
@@ -4519,9 +4599,9 @@ if HAS_COCOA:
                     if _reopen_hidden_window():
                         return True
                     if _window_apis:
-                        # Windows exist: normally app activation brings them
-                        # forward. If none can actually be seen (minimised or
-                        # stranded off-screen), pull them back onto this screen.
+                        # Windows exist: reveal any window stuck waiting on initial
+                        # presentation, or pull minimised/hidden/off-screen windows back.
+                        _show_pending_or_unseen_windows()
                         _rescue_unseen_windows()
                         _ensure_windows_visible()
                         return True
@@ -5035,7 +5115,8 @@ def _update_state_name(kind):
     """每个安装位置各用一份更新状态，两份应用副本互不覆盖对方的待装版本和重试计数。"""
     if not _STARTUP_BUNDLE_SNAPSHOT:
         return kind + '.json'
-    key = hashlib.sha256(os.path.abspath(_STARTUP_BUNDLE_SNAPSHOT['path']).encode()).hexdigest()[:16]
+    from mdpreview_core.update_runtime import update_key_path
+    key = hashlib.sha256(os.fsencode(update_key_path(_STARTUP_BUNDLE_SNAPSHOT['path']))).hexdigest()[:16]
     return f'{kind}-{key}.json'
 
 
@@ -5455,12 +5536,10 @@ def _opportunistic_marker_path():
 
 def _install_journal_path():
     """与安装助手同一推导：目标包父目录下的 .mdPreview-install-<key>/journal.json。"""
-    from pathlib import Path
+    from mdpreview_core.update_runtime import transaction_root
     if not _STARTUP_BUNDLE_SNAPSHOT:
         return None
-    destination = Path(os.path.abspath(_STARTUP_BUNDLE_SNAPSHOT['path']))
-    key = hashlib.sha256(destination.name.encode()).hexdigest()[:16]
-    return destination.parent / ('.mdPreview-install-' + key) / 'journal.json'
+    return transaction_root(_STARTUP_BUNDLE_SNAPSHOT['path']) / 'journal.json'
 
 
 def _resolve_opportunistic_outcome():
@@ -5470,6 +5549,7 @@ def _resolve_opportunistic_outcome():
     from pathlib import Path
     from mdpreview_core.update_storage import private_directory, private_read
     from mdpreview_core.release import check_startup_snapshot
+    from mdpreview_core.update_runtime import update_key_path
     try:
         marker = private_read(_opportunistic_marker_path())
     except FileNotFoundError:
@@ -5518,9 +5598,13 @@ def _resolve_opportunistic_outcome():
             fields = {'schema', 'nonce', 'state', 'destination', 'previous', 'prepared',
                       'rejected', 'oldIdentity', 'newIdentity'}
             destination = _STARTUP_BUNDLE_SNAPSHOT['path']
+            recorded_destination = journal.get('destination') if isinstance(journal, dict) else None
+            renamed = (recorded_destination != destination
+                       and recorded_destination == str(update_key_path(destination))
+                       and journal.get('state') in ('ready', 'rolled-back', 'cancelled'))
             if (not isinstance(journal, dict) or set(journal) != fields
                     or type(journal.get('schema')) is not int or journal['schema'] != 1
-                    or journal.get('nonce') != nonce or journal.get('destination') != destination
+                    or journal.get('nonce') != nonce or (recorded_destination != destination and not renamed)
                     or any(journal.get(key) != str(journal_path.parent / nonce / name)
                            for key, name in (('previous', 'previous.app'), ('prepared', 'prepared.app'),
                                              ('rejected', 'rejected.app')))):
@@ -5561,9 +5645,9 @@ def _resolve_opportunistic_outcome():
                                    for key in keys - {'path', 'version'})):
                         raise ValueError('transaction-identity-invalid')
                 expected_version = version if status == 'ready' else old['version']
-                if (old['path'] != destination or _get_current_version() != expected_version
+                if (old['path'] != recorded_destination or _get_current_version() != expected_version
                         or identity['version'] != expected_version
-                        or identity['path'] != (journal['prepared'] if status == 'ready' else destination)):
+                        or identity['path'] != (journal['prepared'] if status == 'ready' else recorded_destination)):
                     raise ValueError('transaction-identity-mismatch')
                 # prepared 改名后 inode 不变，路径及父目录身份改用原安装目标。
                 expected = dict(identity, path=destination, parentDevice=old['parentDevice'],

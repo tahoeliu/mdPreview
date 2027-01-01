@@ -16,7 +16,7 @@ The extension is now built into every release (`scripts/build.sh` calls `quicklo
 
 ```bash
 scripts/build.sh                                 # normal app build
-quicklook/build.sh WorkSpace/dist/release-$(cat VERSION)/mdPreview.app
+quicklook/build.sh WorkSpace/dist/release-$(cat VERSION)/mdCanvas.app
 ```
 
 Install that app, open System Settings > General > Login Items & Extensions > Quick Look and enable **mdPreview Quick Look**, then select a `.md` file in Finder and press Space.
@@ -24,7 +24,7 @@ Install that app, open System Settings > General > Login Items & Extensions > Qu
 To check it programmatically after enabling it:
 
 ```bash
-.venv/bin/python scripts/verify-quicklook.py --app path/to/mdPreview.app
+.venv/bin/python scripts/verify-quicklook.py --app path/to/mdCanvas.app
 ```
 
 It registers the extension, previews a sample file through `QLPreviewView` (the same system path Finder uses), and reads back a content-free diagnostic (`ok`, element counts, duration) the extension writes inside its own sandbox container.

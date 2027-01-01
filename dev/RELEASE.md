@@ -27,7 +27,7 @@ Distribution is GitHub Releases with an **ad-hoc code signature** (no Apple Deve
    Visible-window acceptance and cold-start profiling remain separate checks. They must not run automatically on the maintainer's active desktop. When the user explicitly agrees to a dedicated desktop test session, build the candidate and opt in once:
    ```bash
    scripts/build_dmg.sh
-   MDPREVIEW_VERIFY_APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app" MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh --allow-visible-windows
+   MDPREVIEW_VERIFY_APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdCanvas.app" MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh --allow-visible-windows
    ```
    This explicit mode includes all original local gates, real window acceptance and five fresh-process cold-start samples. Do not repeat cold-start sampling or launch older comparison builds without a separately agreed session. Without this mode, record visible acceptance and cold start as deferred or retain evidence already collected for the exact bundle; do not report them as passed. No mode installs or publishes the app.
 4. Commit, then tag with exactly `v` + the contents of `VERSION` and push the tag:

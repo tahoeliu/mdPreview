@@ -416,6 +416,8 @@ class NormalQuitTests(unittest.TestCase):
         plan = dict(self.plan, destination='/running.app', startupIdentity=old,
                     destinationIdentity=dict(old, version='1.0.0'), teamId=None)
         helper_ns = dict(release_ns, hashlib=hashlib, private_write=self.write,
+                         transaction_root=lambda destination: MemoryPath(destination).parent / ('.mdPreview-install-' + hashlib.sha256(MemoryPath(destination).name.encode()).hexdigest()[:16]),
+                         update_key_path=lambda destination: MemoryPath(destination),
                          _sync_tree=Mock(), _sync_directory=Mock(), _rename_exclusive=rename, _exchange=exchange,
                          shutil=types.SimpleNamespace(copytree=lambda src, dst, **kw:
                              bundle(dst, bundle_version, 20, 3)))

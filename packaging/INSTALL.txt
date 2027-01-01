@@ -18,7 +18,7 @@ Option A (easiest, no prompt): one-line installer
   macOS. You can read the script first at the address above.
 
 Option B: drag and drop (this disk image)
-  1. Drag mdPreview.app onto Applications.
+  1. Drag mdCanvas.app onto Applications.
   2. Open mdCanvas from Applications. If macOS blocks it:
      - macOS 15 and later: open System Settings > Privacy & Security, scroll to
        Security, click "Open Anyway" next to mdCanvas, then confirm.
@@ -29,7 +29,7 @@ Option C: Homebrew
     brew install --cask --no-quarantine tahoeliu/tap/mdpreview
 
 Option D (advanced): clear the download flag yourself
-    xattr -dr com.apple.quarantine /Applications/mdPreview.app
+    xattr -dr com.apple.quarantine /Applications/mdCanvas.app
   Only do this for a copy you downloaded from the official project page.
 
 Make it your default Markdown viewer
@@ -53,7 +53,7 @@ mdCanvas 是免费的开源软件。它使用 ad-hoc 代码签名，而不是付
   不会被 macOS 拦截。你可以先在上面的地址阅读脚本内容。
 
 方式 B：拖拽安装（本磁盘映像）
-  1. 把 mdPreview.app 拖到 Applications。
+  1. 把 mdCanvas.app 拖到 Applications。
   2. 从“应用程序”打开 mdCanvas。如果被 macOS 拦截：
      - macOS 15 及以上：打开“系统设置 > 隐私与安全性”，滚动到“安全性”，
        点击 mdCanvas 旁的“仍要打开”，再确认。
@@ -64,7 +64,7 @@ mdCanvas 是免费的开源软件。它使用 ad-hoc 代码签名，而不是付
     brew install --cask --no-quarantine tahoeliu/tap/mdpreview
 
 方式 D（进阶）：自己清除“下载来源”标记
-    xattr -dr com.apple.quarantine /Applications/mdPreview.app
+    xattr -dr com.apple.quarantine /Applications/mdCanvas.app
   仅对从官方项目页面下载的副本这样做。
 
 设为默认 Markdown 阅读器

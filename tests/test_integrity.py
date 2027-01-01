@@ -18,7 +18,7 @@ class IntegrityTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name)
+        self.root=Path(self.temp.name).resolve()
         self.patches=[mock.patch.object(app,'DRAFT_DIR',str(self.root/'drafts')),
                       mock.patch.object(app,'CONFIG_FILE',str(self.root/'config.json')),
                       mock.patch.object(app,'LEGACY_CONFIG_FILE',str(self.root/'legacy.json')),
@@ -128,21 +128,26 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):verify_asset(digest,7,{'size':7})
 
     def test_transaction_rolls_back_copy_verify_launch_failures(self):
+        from mdpreview_core.release import installation_identity
         staged=self.root/'staged.app';staged.mkdir();(staged/'version').write_text('new')
+        binary=staged/'Contents/MacOS/mdPreview';binary.parent.mkdir(parents=True);binary.write_bytes(b'new')
         destination=self.root/'app.app';destination.mkdir();(destination/'version').write_text('old')
-        with mock.patch('mdpreview_core.release.shutil.copytree',side_effect=OSError('copy failed before creating directory')):
-            with self.assertRaises(OSError):transactional_install(staged,destination,lambda p:None,lambda p:None,lambda p:True)
-        self.assertEqual((destination/'version').read_text(),'old')
-        for phase in ['verify','launch','ready']:
-            def verify(path):
-                if phase=='verify':raise RuntimeError('verification failed')
-            def launch(path):
-                if phase=='launch':raise RuntimeError('launch failed')
-            with self.assertRaises(RuntimeError):transactional_install(staged,destination,verify,launch,lambda p:False)
+        binary=destination/'Contents/MacOS/mdPreview';binary.parent.mkdir(parents=True);binary.write_bytes(b'old')
+        with mock.patch('mdpreview_core.release.verify_bundle', return_value='1.0.0'):
+            identity=installation_identity(destination)
+            with mock.patch('mdpreview_core.release.shutil.copytree',side_effect=OSError('copy failed before creating directory')):
+                with self.assertRaises(OSError):transactional_install(staged,destination,lambda p:None,lambda p:None,lambda p:True,identity)
             self.assertEqual((destination/'version').read_text(),'old')
-            self.assertFalse(list(self.root.glob('.mdPreview-*')))
-        transactional_install(staged,destination,lambda p:None,lambda p:None,lambda p:True)
-        self.assertEqual((destination/'version').read_text(),'new')
+            for phase in ['verify','launch','ready']:
+                def verify(path):
+                    if phase=='verify':raise RuntimeError('verification failed')
+                def launch(path):
+                    if phase=='launch':raise RuntimeError('launch failed')
+                with self.assertRaises(RuntimeError):transactional_install(staged,destination,verify,launch,lambda p:False,identity)
+                self.assertEqual((destination/'version').read_text(),'old')
+                self.assertFalse(list(self.root.glob('.mdPreview-prepared-*')) + list(self.root.glob('.mdPreview-previous-*')))
+            transactional_install(staged,destination,lambda p:None,lambda p:None,lambda p:True,identity)
+            self.assertEqual((destination/'version').read_text(),'new')
 
     def test_unsafe_external_protocol_rejected(self):
         with mock.patch('webbrowser.open') as opened:
@@ -255,6 +260,7 @@ class IntegrityTests(unittest.TestCase):
 
     def test_new_install_failure_removes_only_new_application(self):
         staged=self.root/'staged.app';staged.mkdir();(staged/'version').write_text('new')
+        binary=staged/'Contents/MacOS/mdPreview';binary.parent.mkdir(parents=True);binary.write_bytes(b'new')
         destination=self.root/'new.app'
         with self.assertRaises(RuntimeError):transactional_install(staged,destination,lambda p:None,lambda p:None,lambda p:False)
         self.assertFalse(destination.exists());self.assertTrue(staged.exists())

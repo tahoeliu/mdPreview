@@ -1,6 +1,6 @@
 #!/bin/bash
 # 默认仅运行不启动原生应用窗口的检查；完整本地验收须显式启用：
-#   MDPREVIEW_VERIFY_APP=path/to/mdPreview.app MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh --allow-visible-windows
+#   MDPREVIEW_VERIFY_APP=path/to/mdCanvas.app MDPREVIEW_VERIFY_ARCH=arm64 scripts/verify-all.sh --allow-visible-windows
 # 可选：MDPREVIEW_COMPAT_MATRIX=path/to/matrix.json —— 在 Word/WPS/微信等真实软件里人工验证导出文件的证据。
 # 提供了就必须通过校验；没提供则明确提示“跨软件兼容性未独立验证”，README 也不会声称它。
 set -euo pipefail

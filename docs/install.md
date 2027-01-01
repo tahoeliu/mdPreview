@@ -39,16 +39,18 @@ Read the script first if you want (about 120 lines), then run it:
 curl -fsSL https://raw.githubusercontent.com/tahoeliu/mdPreview/main/scripts/get.sh | bash
 ```
 
-Expected output ends with `Signature OK`, `Checksum OK` and `Installed /Applications/mdPreview.app` (or `~/Applications/mdPreview.app` if `/Applications` is not writable by this user; that is fine).
+Expected output ends with `Signature OK`, `Checksum OK` and `Installed /Applications/mdCanvas.app` (or `~/Applications/mdCanvas.app` if `/Applications` is not writable by this user; that is fine).
 
 Files downloaded by `curl` are not quarantined by macOS, which is why no "unidentified developer" prompt appears. That is the reason to use this installer instead of a browser download.
 
-Optional environment variables: `MDPREVIEW_VERSION=x.y.z` installs a specific version (useful if the GitHub API is rate limited and the latest version cannot be looked up); `MDPREVIEW_INSTALL_DIR=/some/folder` chooses the install folder.
+The script requires release 3.1.1 or newer; install older releases manually. Optional environment variables: `MDPREVIEW_VERSION=x.y.z` installs a specific version (useful if the GitHub API is rate limited and the latest version cannot be looked up); `MDPREVIEW_INSTALL_DIR=/some/folder` chooses the install folder.
+
+If the user installed by dragging `mdCanvas.app` from the DMG and an older `mdPreview.app` is still beside it, the first normal launch of `mdCanvas.app` moves that verified old copy into a private recovery folder (`Applications/.mdPreview-install-.../<uuid>/mdPreview.app`) instead of deleting it. Documents, settings, default handlers and the new app are not changed. If the old copy is running, newer, fails signature or application identity checks, or an update is unfinished, both apps stay in place and `mdCanvas.app` opens normally. After a successful move, only a Dock pin pointing at the old path is repointed to `mdCanvas.app` and the old Launch Services registration is removed.
 
 ## 3\. Verify and open
 
 ```bash
-APP=/Applications/mdPreview.app; [ -d "$APP" ] || APP="$HOME/Applications/mdPreview.app"
+APP=/Applications/mdCanvas.app; [ -d "$APP" ] || APP="$HOME/Applications/mdCanvas.app"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
 codesign --verify --deep --strict "$APP" && echo "signature ok"
 ```

@@ -3,7 +3,7 @@
 假 GitHub 由本地文件提供：release 元数据、SHA256SUMS、签名（一次性测试密钥）和真实应用打出的 ZIP。
 管线里的签名校验、摘要校验、安全解包和 codesign/Info.plist 校验全部是真实实现；
 最后确认暂存出来的应用与原应用逐文件一致。用法：
-  .venv/bin/python scripts/verify-update-e2e.py --app path/to/mdPreview.app
+  .venv/bin/python scripts/verify-update-e2e.py --app path/to/mdCanvas.app
 """
 import argparse
 import base64

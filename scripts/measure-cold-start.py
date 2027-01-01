@@ -1,6 +1,6 @@
 """测量已构建应用的“进程启动 → 首屏”耗时，输出发布门禁需要的 JSON。
 
-用法：.venv/bin/python scripts/measure-cold-start.py --allow-visible-windows --app mdPreview.app --out cold-start.json [--runs 5]
+用法：.venv/bin/python scripts/measure-cold-start.py --allow-visible-windows --app mdCanvas.app --out cold-start.json [--runs 5]
 每次运行使用全新的隔离数据目录；只结束自己启动的进程，不影响已打开的 mdPreview。
 取中位数，避免偶发抖动或首次运行的磁盘缓存影响结论。
 """

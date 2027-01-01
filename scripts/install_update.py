@@ -3,7 +3,6 @@ import argparse
 import ctypes
 import errno
 import fcntl
-import hashlib
 import json
 import os
 import plistlib
@@ -19,7 +18,7 @@ from mdpreview_core.release import (bundle_snapshot, check_installation_identity
                                     check_startup_snapshot, verify_bundle, version_tuple)
 from mdpreview_core.release_zip import extract_verified
 from mdpreview_core.update_storage import private_directory, private_read, private_write
-from mdpreview_core.update_runtime import RuntimeLease
+from mdpreview_core.update_runtime import RuntimeLease, transaction_root, update_key_path
 
 
 class _BSDInfo(ctypes.Structure):
@@ -270,7 +269,7 @@ def _cancel_unreplaced_transaction(journal_path, saved, startup, lock, root_iden
     """只结算可证明未替换的遗留事务；调用方持原锁，不重放安装或提交。"""
     journal_path = Path(journal_path)
     destination = Path(startup['path'])
-    root = destination.parent / ('.mdPreview-install-' + hashlib.sha256(destination.name.encode()).hexdigest()[:16])
+    root = transaction_root(destination)
     fields = {'schema', 'nonce', 'state', 'destination', 'previous', 'prepared',
               'rejected', 'oldIdentity', 'newIdentity'}
     if (not isinstance(saved, dict) or set(saved) != fields
@@ -399,8 +398,7 @@ class _Transaction:
     def __init__(self, plan):
         self.plan = plan
         self.destination = Path(plan['destination'])
-        key = hashlib.sha256(self.destination.name.encode()).hexdigest()[:16]
-        self.root = self.destination.parent / ('.mdPreview-install-' + key)
+        self.root = transaction_root(self.destination)
         self.directory = self.root / plan['transactionNonce']
         self.prepared = self.directory / 'prepared.app'
         self.previous = self.directory / 'previous.app'
@@ -454,9 +452,12 @@ class _Transaction:
             saved = None
         else:
             if (created_lock or not isinstance(saved, dict) or type(saved.get('schema')) is not int
-                    or saved['schema'] != 1 or saved.get('destination') != str(self.destination)):
+                    or saved['schema'] != 1
+                    or saved.get('destination') not in (str(self.destination), str(update_key_path(self.destination)))):
                 raise RuntimeError('interrupted-install-requires-review')
             if saved.get('state') in ('preparing', 'prepared', 'armed'):
+                if saved['destination'] != str(self.destination):
+                    raise RuntimeError('interrupted-install-requires-review')
                 _cancel_unreplaced_transaction(self.journal, saved, self.plan['startupIdentity'],
                                               self.lock, self.root_identity, self.plan['teamId'])
                 # 本次只取消旧事务；由调用方已有的有界重试另建计划。
@@ -501,17 +502,42 @@ class _Transaction:
                 continue
         for directory, identity in sorted(candidates, key=lambda item: item[1].st_mtime, reverse=True)[1:]:
             self.check_parent_directory()
-            # fd-relative deletion refuses symlink substitution; changed identities are evidence.
-            with private_directory(self.root) as descriptor:
-                named = os.stat(directory.name, dir_fd=descriptor, follow_symlinks=False)
-                if (named.st_dev, named.st_ino) != (identity.st_dev, identity.st_ino):
-                    raise ValueError('cleanup-directory-changed')
-                if not shutil.rmtree.avoids_symlink_attacks:
-                    raise ValueError('cleanup-platform-unsupported')
-                shutil.rmtree(directory.name, dir_fd=descriptor)
+            # Hold every bundle lease throughout deletion, including extracted copies.
+            from contextlib import ExitStack
+            with ExitStack() as stack:
+                try:
+                    leases = [stack.enter_context(RuntimeLease(directory / name, exclusive=True))
+                              for name in ('previous.app', 'prepared.app', 'rejected.app')]
+                    extracted = directory / 'extracted'
+                    if os.path.lexists(extracted):
+                        if extracted.is_symlink() or not extracted.is_dir():
+                            continue
+                        leases += [stack.enter_context(RuntimeLease(extracted / name, exclusive=True))
+                                   for name in ('mdPreview.app',)]
+                    for lease in leases:
+                        lease.check()
+                except (OSError, ValueError):
+                    continue
+                # fd-relative deletion refuses symlink substitution; changed identities are evidence.
+                with private_directory(self.root) as descriptor:
+                    named = os.stat(directory.name, dir_fd=descriptor, follow_symlinks=False)
+                    if (named.st_dev, named.st_ino) != (identity.st_dev, identity.st_ino):
+                        raise ValueError('cleanup-directory-changed')
+                    if not shutil.rmtree.avoids_symlink_attacks:
+                        raise ValueError('cleanup-platform-unsupported')
+                    shutil.rmtree(directory.name, dir_fd=descriptor)
         extracted = self.directory / 'extracted'
         if extracted.is_dir() and not extracted.is_symlink():
-            shutil.rmtree(extracted)
+            from contextlib import ExitStack
+            with ExitStack() as stack:
+                try:
+                    leases = [stack.enter_context(RuntimeLease(extracted / name, exclusive=True))
+                              for name in ('mdPreview.app',)]
+                    for lease in leases:
+                        lease.check()
+                except (OSError, ValueError):
+                    return
+                shutil.rmtree(extracted)
 
     def check_parent_directory(self):
         parent = self.destination.parent

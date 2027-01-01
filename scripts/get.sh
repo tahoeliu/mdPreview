@@ -80,8 +80,8 @@ info 'Checksum OK'
 mkdir "$work/extracted"
 ditto -x -k "$work/$name" "$work/extracted"
 entries="$(ls -A "$work/extracted")"
-[[ "$entries" == 'mdPreview.app' ]] || fail 'unexpected archive layout.'
-app="$work/extracted/mdPreview.app"
+[[ "$entries" == 'mdPreview.app' || "$entries" == 'mdCanvas.app' ]] || fail 'unexpected archive layout.'
+app="$work/extracted/$entries"
 plist="$app/Contents/Info.plist"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist" 2>/dev/null || true)"
 bundle_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || true)"
@@ -99,21 +99,16 @@ if [[ ! -d "$dest_dir" || ! -w "$dest_dir" ]]; then
   dest_dir="$HOME/Applications"
   mkdir -p "$dest_dir"
 fi
-dest="$dest_dir/mdPreview.app"
-
-backup=''
-if [[ -e "$dest" ]]; then
-  backup="$dest_dir/.mdPreview.app.previous.$$"
-  mv "$dest" "$backup"
+dest="$dest_dir/mdCanvas.app"
+# The signed 3.1.1+ bundle owns the transaction, runtime locks and rollback.
+# Older bundles lack this entry point and must not be executed as installers.
+IFS=. read -r major minor patch extra <<< "$version"
+if (( 10#$major < 3 || (10#$major == 3 && 10#$minor < 1) || (10#$major == 3 && 10#$minor == 1 && 10#$patch < 1) )); then
+  fail 'this installer requires mdCanvas 3.1.1 or newer; install older releases manually.'
 fi
-if ditto "$app" "$dest"; then
-  [[ -z "$backup" ]] || rm -rf "$backup"
-else
-  rm -rf "$dest"
-  [[ -z "$backup" ]] || mv "$backup" "$dest"
-  fail 'installation failed; the previous version was restored.'
-fi
+"$app/Contents/MacOS/mdPreview" --install-bundle "$dest" || fail 'installation failed; check for a running app, an existing update transaction, or a conflicting application.'
 
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$dest_dir/mdPreview.app" >/dev/null 2>&1 || true
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$dest" >/dev/null 2>&1 || true
 [[ ! -d "$dest/Contents/PlugIns/MDPreviewQuickLook.appex" ]] || { /usr/bin/pluginkit -a "$dest/Contents/PlugIns/MDPreviewQuickLook.appex" >/dev/null 2>&1; /usr/bin/pluginkit -e use -i tahoeliu.mdpreview.quicklook >/dev/null 2>&1; } || true
 info "Installed ${dest}"

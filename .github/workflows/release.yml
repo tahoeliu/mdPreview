@@ -80,13 +80,13 @@ jobs:
 
       - name: Build must be a single native architecture
         run: |
-          APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app"
+          APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdCanvas.app"
           test "$(lipo -archs "$APP/Contents/MacOS/mdPreview")" = "${{ matrix.arch }}"
           codesign --verify --deep --strict "$APP"
 
       - name: Native acceptance on this architecture
         run: |
-          APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdPreview.app"
+          APP="$PWD/WorkSpace/dist/release-$(cat VERSION)/mdCanvas.app"
           scripts/retry.sh 3 .venv/bin/python scripts/verify-headless.py --app "$APP"
           scripts/retry.sh 3 .venv/bin/python scripts/verify-update-e2e.py --app "$APP"
           scripts/retry.sh 3 .venv/bin/python scripts/verify-update-live.py --app "$APP"
@@ -104,7 +104,7 @@ jobs:
           VERSION="$(cat VERSION)"
           DIST="$PWD/WorkSpace/dist/release-$VERSION"
           mkdir -p out
-          .venv/bin/python scripts/package-release.py --app "$DIST/mdPreview.app" --out out
+          .venv/bin/python scripts/package-release.py --app "$DIST/mdCanvas.app" --out out
           cp "$DIST/mdPreview-$VERSION-${{ matrix.arch }}.dmg" out/
           # Releases up to 1.5.0 (arm64 only) look for an asset named mdPreview.dmg.
           if [ "${{ matrix.arch }}" = arm64 ]; then cp "$DIST/mdPreview.dmg" out/; fi

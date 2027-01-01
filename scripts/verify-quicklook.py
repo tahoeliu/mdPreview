@@ -1,6 +1,6 @@
 """验证已构建应用里的 Finder 空格预览扩展：结构、签名、沙盒，以及系统真的调用它并渲染成功。
 
-用法：.venv/bin/python scripts/verify-quicklook.py --app path/to/mdPreview.app [--keep-registered]
+用法：.venv/bin/python scripts/verify-quicklook.py --app path/to/mdCanvas.app [--keep-registered]
 流程：检查 appex → 向系统登记并启用 → 用系统自带的 qlmanage 预览一个 Markdown 文件 →
 读取扩展在自己沙盒容器里写下的诊断（只有成功标志、元素数、耗时，不含正文或路径）→ 取消登记。
 预览通过 quicklook/tools/preview-host.swift（QLPreviewView，与 Finder 同一条系统通道）触发；

@@ -33,7 +33,7 @@ CASK = '''cask "mdpreview" do
 
   depends_on macos: ">= :ventura"
 
-  app "mdPreview.app"
+  app "mdPreview.app", target: "mdCanvas.app"
 
   zap trash: [
     "~/Library/Application Support/mdPreview",

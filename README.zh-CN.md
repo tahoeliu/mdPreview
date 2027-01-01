@@ -239,7 +239,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements/lock.txt
 npm ci --ignore-scripts && npm run vendor
 npm test && .venv/bin/python scripts/test-python.py
-scripts/build.sh      # → WorkSpace/dist/release-<version>/mdPreview.app
+scripts/build.sh      # → WorkSpace/dist/release-<version>/mdCanvas.app
 ```
 
 项目结构见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，发布流程见 [RELEASE.md](dev/RELEASE.md)。更新校验方式见 [SECURITY.md](.github/SECURITY.md)，第三方代码清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

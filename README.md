@@ -237,7 +237,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements/lock.txt
 npm ci --ignore-scripts && npm run vendor
 npm test && .venv/bin/python scripts/test-python.py
-scripts/build.sh      # → WorkSpace/dist/release-<version>/mdPreview.app
+scripts/build.sh      # → WorkSpace/dist/release-<version>/mdCanvas.app
 ```
 
 Project layout is in [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the release process is in [RELEASE.md](dev/RELEASE.md). Update verification is described in [SECURITY.md](.github/SECURITY.md) and third-party code is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

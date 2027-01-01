@@ -13,7 +13,10 @@ else
   if [[ "$candidate" = *.app && -x "$candidate/Contents/MacOS/mdPreview" ]]; then
     APP="$candidate"
   else
-    APP='/Applications/mdPreview.app'
+    for APP in /Applications/mdCanvas.app "$HOME/Applications/mdCanvas.app" \
+               /Applications/mdPreview.app "$HOME/Applications/mdPreview.app"; do
+      [[ ! -x "$APP/Contents/MacOS/mdPreview" ]] || break
+    done
   fi
 fi
 if [[ "${1:-}" != export ]]; then

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import shlex
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -28,7 +29,14 @@ def make_app(folder, version=VERSION, bundle_id='tahoeliu.mdpreview'):
     app = Path(folder) / 'mdPreview.app'
     (app / 'Contents/MacOS').mkdir(parents=True)
     executable = app / 'Contents/MacOS/mdPreview'
-    executable.write_text('#!/bin/sh\necho mdPreview\n')
+    command = ("import sys; from pathlib import Path; "
+               "from unittest.mock import patch; from scripts.install_bundle import install; "
+               "source=Path(sys.argv[1]).resolve().parents[2]; "
+               "patcher=patch('scripts.install_bundle._selfcheck'); patcher.start(); "
+               "install(source, sys.argv[2])")
+    executable.write_text('#!/bin/sh\ncd ' + shlex.quote(str(ROOT)) + '\nexec ' +
+                          shlex.quote(sys.executable) + ' -c ' + shlex.quote(command) +
+                          ' "$0" "$2"\n')
     executable.chmod(0o755)
     (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
         'CFBundleIdentifier': bundle_id, 'CFBundleExecutable': 'mdPreview',
@@ -106,7 +114,7 @@ class GetScriptFlow(unittest.TestCase):
         return run('bash', str(self.script_copy()), env=env)
 
     def installed(self):
-        return self.install / 'mdPreview.app'
+        return self.install / 'mdCanvas.app'
 
     def test_success_installs_identical_app(self):
         result = self.run_script()
@@ -114,7 +122,36 @@ class GetScriptFlow(unittest.TestCase):
         self.assertIn('Signature OK', result.stdout)
         self.assertEqual((self.installed() / 'Contents/MacOS/mdPreview').read_text(), (self.app / 'Contents/MacOS/mdPreview').read_text())
         self.assertEqual(run('codesign', '--verify', '--deep', '--strict', str(self.installed())).returncode, 0)
-        self.assertEqual([p.name for p in self.install.iterdir()], ['mdPreview.app'])
+        self.assertTrue(self.installed().is_dir())
+        self.assertFalse((self.install / 'mdPreview.app').exists())
+
+    def test_new_archive_root_uses_same_installer(self):
+        renamed = self.app.with_name('mdCanvas.app')
+        self.app.rename(renamed)
+        (self.release / self.zip_name).unlink()
+        subprocess.run(['ditto', '-c', '-k', '--keepParent', '--norsrc', '--noextattr', '--noqtn',
+                        str(renamed), str(self.release / self.zip_name)], check=True)
+        self.sign()
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.installed().exists())
+
+    def test_old_release_is_rejected_explicitly(self):
+        old_version = '3.1.0'
+        old_release = self.release.parent / ('v' + old_version)
+        old_release.mkdir()
+        old_app_dir = self.root / 'old'
+        old_app_dir.mkdir()
+        old_app = make_app(old_app_dir, version=old_version)
+        old_zip = f'mdPreview-{old_version}-{self.arch}.zip'
+        subprocess.run(['ditto', '-c', '-k', '--keepParent', '--norsrc', '--noextattr', '--noqtn',
+                        str(old_app), str(old_release / old_zip)], check=True)
+        self.release, self.zip_name = old_release, old_zip
+        self.sign()
+        result = self.run_script(MDPREVIEW_VERSION=old_version)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('3.1.1 or newer', result.stderr)
+        self.assertFalse(self.installed().exists())
 
     def test_tampered_archive_is_rejected_and_existing_install_kept(self):
         make_app(self.install, version='1.0.0')
@@ -124,7 +161,7 @@ class GetScriptFlow(unittest.TestCase):
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('mismatch', result.stderr)
-        plist = plistlib.loads((self.installed() / 'Contents/Info.plist').read_bytes())
+        plist = plistlib.loads((self.install / 'mdPreview.app/Contents/Info.plist').read_bytes())
         self.assertEqual(plist['CFBundleShortVersionString'], '1.0.0')
 
     def test_signature_from_another_key_is_rejected(self):
@@ -181,7 +218,8 @@ class GetScriptFlow(unittest.TestCase):
         self.assertEqual(self.run_script().returncode, 0)
         plist = plistlib.loads((self.installed() / 'Contents/Info.plist').read_bytes())
         self.assertEqual(plist['CFBundleShortVersionString'], VERSION)
-        self.assertEqual([p.name for p in self.install.iterdir()], ['mdPreview.app'])
+        self.assertTrue(self.installed().is_dir())
+        self.assertFalse((self.install / 'mdPreview.app').exists())
 
 
 if __name__ == '__main__':

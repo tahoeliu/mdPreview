@@ -9,7 +9,7 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parent.parent
 parser=argparse.ArgumentParser(description='Visible native acceptance; opens a test window and may take focus.')
-parser.add_argument('--app',default=str(root/'WorkSpace/dist'/('release-'+(root/'VERSION').read_text().strip())/'mdPreview.app'))
+parser.add_argument('--app',default=str(root/'WorkSpace/dist'/('release-'+(root/'VERSION').read_text().strip())/'mdCanvas.app'))
 parser.add_argument('--allow-visible-windows', action='store_true', help='explicitly allow test windows and focus changes')
 args=parser.parse_args()
 if not args.allow_visible_windows:

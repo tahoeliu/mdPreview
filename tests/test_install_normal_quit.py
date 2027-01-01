@@ -268,6 +268,63 @@ class NormalQuitInstallerTests(unittest.TestCase):
         finally:
             transaction.close()
 
+    def test_collect_preserves_running_historical_bundles_until_lease_released(self):
+        for name in ('prepared.app', 'previous.app', 'rejected.app', 'extracted/mdPreview.app',
+                     'extracted/mdCanvas.app'):
+            with self.subTest(name=name):
+                transaction = helper._Transaction(self.plan)
+                transaction.acquire()
+                try:
+                    transaction.record('cancelled')
+                    old = transaction.root / ('a' * 32)
+                    recent = transaction.root / ('b' * 32)
+                    for directory in (old, recent):
+                        value = dict(private_read(transaction.journal), nonce=directory.name)
+                        for key in ('previous', 'prepared', 'rejected'):
+                            value[key] = str(directory / (key + '.app'))
+                        private_write(directory / 'terminal.json', value)
+                    bundle = self.make_bundle(old / name, '1.0.0')
+                    os.utime(old, (100, 100))
+                    os.utime(recent, (200, 200))
+                    with helper.RuntimeLease(bundle):
+                        os.utime(old, (100, 100))
+                        os.utime(recent, (200, 200))
+                        transaction.collect()
+                        self.assertTrue(bundle.exists())
+                        self.assertTrue((old / 'terminal.json').exists())
+                    os.utime(old, (100, 100))
+                    os.utime(recent, (200, 200))
+                    transaction.collect()
+                    self.assertFalse(old.exists())
+                    self.assertTrue(recent.exists())
+                finally:
+                    transaction.close()
+                    shutil.rmtree(transaction.root, ignore_errors=True)
+
+    def test_collect_preserves_candidate_with_unsafe_lock(self):
+        transaction = helper._Transaction(self.plan)
+        transaction.acquire()
+        try:
+            transaction.record('cancelled')
+            for name in ('a' * 32, 'b' * 32):
+                directory = transaction.root / name
+                value = dict(private_read(transaction.journal), nonce=name)
+                for key in ('previous', 'prepared', 'rejected'):
+                    value[key] = str(directory / (key + '.app'))
+                private_write(directory / 'terminal.json', value)
+            old = transaction.root / ('a' * 32)
+            recent = transaction.root / ('b' * 32)
+            with helper.RuntimeLease(old / 'prepared.app') as lease:
+                lock = lease.root / 'runtime.lock'
+            lock.chmod(0o644)
+            os.utime(old, (100, 100))
+            os.utime(recent, (200, 200))
+            transaction.collect()
+            self.assertTrue(old.exists())
+            self.assertTrue(lock.exists())
+        finally:
+            transaction.close()
+
     def test_exit_without_commit_never_installs_or_launches(self):
         helper.time.sleep.side_effect = lambda _: setattr(self, 'parent_alive', False)
         with self.assertRaisesRegex(RuntimeError, 'without-commit'):

@@ -1,11 +1,11 @@
 #!/bin/bash
-# 编译 Finder 空格预览扩展并嵌入已构建的 mdPreview.app：
-#   quicklook/build.sh path/to/mdPreview.app
+# 编译 Finder 空格预览扩展并嵌入已构建的 mdCanvas.app：
+#   quicklook/build.sh path/to/mdCanvas.app
 # 只使用 Command Line Tools 里的 swiftc；扩展与应用同为 ad-hoc 签名，架构跟随应用主程序。
 # 预览页的资源直接取自仓库里主应用使用的文件，保证两处渲染一致。
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="${1:?usage: quicklook/build.sh path/to/mdPreview.app}"
+APP="${1:?usage: quicklook/build.sh path/to/mdCanvas.app}"
 [[ -x "$APP/Contents/MacOS/mdPreview" ]] || { echo "not an application bundle: $APP" >&2; exit 1; }
 ARCH="$(lipo -archs "$APP/Contents/MacOS/mdPreview")"
 case "$ARCH" in arm64|x86_64) ;; *) echo "expected a single-architecture app, got: $ARCH" >&2; exit 1 ;; esac

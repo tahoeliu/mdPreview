@@ -41,6 +41,7 @@ class CaskTests(unittest.TestCase):
         self.assertIn(f'intel: "{INTEL}"', text)
         self.assertNotIn('c' * 64, text)  # DMG 哈希不得混入
         self.assertIn('mdPreview-#{version}-#{arch}.zip', text)
+        self.assertIn('app "mdPreview.app", target: "mdCanvas.app"', text)
         self.assertIn('--no-quarantine', text)
 
     def test_ruby_syntax_is_valid(self):

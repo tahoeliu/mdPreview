@@ -1,6 +1,6 @@
 """对已构建应用做真实无头导出验收：五种格式、产物结构与质量断言。
 
-用法：.venv/bin/python scripts/verify-headless.py --app path/to/mdPreview.app
+用法：.venv/bin/python scripts/verify-headless.py --app path/to/mdCanvas.app
 每种格式 90 秒内必须成功；产物结构（分页、书签、页码、Word 标题样式、HTML 自包含等）必须正确。
 """
 import argparse

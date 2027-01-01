@@ -7,9 +7,19 @@ import stat
 
 from .update_storage import private_directory
 
+LEGACY_BUNDLE_NAME = 'mdPreview.app'
+BUNDLE_NAME = 'mdCanvas.app'
+
+
+def update_key_path(destination):
+    destination = Path(os.path.abspath(destination))
+    if destination.name == BUNDLE_NAME:
+        return destination.with_name(LEGACY_BUNDLE_NAME)
+    return destination
+
 
 def transaction_root(destination):
-    destination = Path(os.path.abspath(destination))
+    destination = update_key_path(destination)
     return destination.parent / ('.mdPreview-install-' + hashlib.sha256(destination.name.encode()).hexdigest()[:16])
 
 
